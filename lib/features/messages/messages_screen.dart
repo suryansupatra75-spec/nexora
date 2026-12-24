@@ -1,25 +1,159 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/theme/nexora_colors.dart';
 import '../../core/widgets/state_cards.dart';
+import '../network/domain/network_models.dart';
+import 'chat_screen.dart';
 
-/// Tab 4: Messages — Private Realtime conversations shell.
-class MessagesScreen extends StatelessWidget {
-  const MessagesScreen({super.key});
+/// Tab 4: Messages list matching Stitch (`NEXORA - Messages`).
+class MessagesScreen extends StatefulWidget {
+  const MessagesScreen({
+    super.key,
+    required this.currentUserId,
+    required this.networkRepository,
+  });
+
+  final String currentUserId;
+  final NetworkRepository networkRepository;
+
+  @override
+  State<MessagesScreen> createState() => _MessagesScreenState();
+}
+
+class _MessagesScreenState extends State<MessagesScreen> {
+  final _searchController = TextEditingController();
+  StreamSubscription<void>? _sub;
+
+  @override
+  void initState() {
+    super.initState();
+    _sub = widget.networkRepository.changes.listen((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final query = _searchController.text.trim().toLowerCase();
+    final connections = widget.networkRepository.acceptedConnections
+        .where((m) => query.isEmpty || m.displayName.toLowerCase().contains(query))
+        .toList();
+
     return Scaffold(
       appBar: AppBar(title: const Text('Messages')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: const [
-          NexoraStateCard(
-            icon: Icons.chat_bubble_outline_rounded,
-            title: 'Private Messaging',
-            message:
-                '1:1 Realtime chat threads and FCM notifications connect in Phase 4 after connections are authorized via RLS.',
-            accentColor: NexoraColors.accent,
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: TextField(
+              controller: _searchController,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search_rounded),
+                hintText: 'Search conversations...',
+              ),
+            ),
+          ),
+          Expanded(
+            child: connections.isEmpty
+                ? const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: NexoraStateCard(
+                      icon: Icons.chat_bubble_outline_rounded,
+                      title: 'No conversations yet',
+                      message:
+                          'Accept a connection request in Network to start a private conversation.',
+                      accentColor: NexoraColors.accent,
+                    ),
+                  )
+                : ListView.separated(
+                    itemCount: connections.length,
+                    separatorBuilder: (_, __) => const Divider(),
+                    itemBuilder: (context, index) {
+                      final member = connections[index];
+                      final thread = widget.networkRepository.messagesWith(
+                        member.id,
+                      );
+                      final lastMessage =
+                          thread.isNotEmpty ? thread.last.body : member.headline;
+                      final unread = widget.networkRepository.unreadCountFrom(
+                        member.id,
+                      );
+                      final initial = member.displayName.isNotEmpty
+                          ? member.displayName[0].toUpperCase()
+                          : 'N';
+
+                      return ListTile(
+                        minVerticalPadding: 14,
+                        leading: CircleAvatar(
+                          backgroundColor: NexoraColors.primary.withOpacity(0.18),
+                          child: Text(
+                            initial,
+                            style: const TextStyle(
+                              color: NexoraColors.textPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        title: Text(
+                          member.displayName,
+                          style: const TextStyle(
+                            color: NexoraColors.textPrimary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: Text(
+                          lastMessage,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: NexoraColors.textSecondary,
+                            fontSize: 13,
+                          ),
+                        ),
+                        trailing: unread > 0
+                            ? Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: NexoraColors.primary,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  '$unread',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              )
+                            : null,
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => ChatScreen(
+                                member: member,
+                                currentUserId: widget.currentUserId,
+                                networkRepository: widget.networkRepository,
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
           ),
         ],
       ),

@@ -105,11 +105,11 @@ void main() {
 
     await tester.tap(find.text('Network'));
     await tester.pumpAndSettle();
-    expect(find.text('Connections & Requests'), findsOneWidget);
+    expect(find.text('No pending requests'), findsOneWidget);
 
     await tester.tap(find.text('Messages'));
     await tester.pumpAndSettle();
-    expect(find.text('Private Messaging'), findsOneWidget);
+    expect(find.text('No conversations yet'), findsOneWidget);
 
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();

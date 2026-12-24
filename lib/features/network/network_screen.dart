@@ -1,27 +1,316 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/theme/nexora_colors.dart';
 import '../../core/widgets/state_cards.dart';
+import '../messages/chat_screen.dart';
+import 'domain/network_models.dart';
+import 'presentation/safety_sheet.dart';
 
-/// Tab 3: Network — Requests & Accepted Connections shell.
-class NetworkScreen extends StatelessWidget {
-  const NetworkScreen({super.key});
+/// Tab 3: Network — Requests & Accepted Connections matching Stitch (`NEXORA - Network`).
+class NetworkScreen extends StatefulWidget {
+  const NetworkScreen({
+    super.key,
+    required this.currentUserId,
+    required this.networkRepository,
+  });
+
+  final String currentUserId;
+  final NetworkRepository networkRepository;
+
+  @override
+  State<NetworkScreen> createState() => _NetworkScreenState();
+}
+
+class _NetworkScreenState extends State<NetworkScreen> {
+  final _searchController = TextEditingController();
+  bool _showRequests = true;
+  StreamSubscription<void>? _sub;
+
+  @override
+  void initState() {
+    super.initState();
+    _sub = widget.networkRepository.changes.listen((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final query = _searchController.text.trim().toLowerCase();
+    final requests = widget.networkRepository.pendingRequests
+        .where((m) => query.isEmpty || m.displayName.toLowerCase().contains(query))
+        .toList();
+    final connections = widget.networkRepository.acceptedConnections
+        .where((m) => query.isEmpty || m.displayName.toLowerCase().contains(query))
+        .toList();
+
     return Scaffold(
       appBar: AppBar(title: const Text('Network')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: const [
-          NexoraStateCard(
-            icon: Icons.hub_rounded,
-            title: 'Connections & Requests',
-            message:
-                'Connection requests, accepted connections, blocking, and reporting connect to Supabase in Phase 4.',
-            accentColor: NexoraColors.primary,
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: TextField(
+              controller: _searchController,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search_rounded),
+                hintText: 'Search connections...',
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _SegmentButton(
+                    label: 'Requests (${requests.length})',
+                    selected: _showRequests,
+                    onTap: () => setState(() => _showRequests = true),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _SegmentButton(
+                    label: 'Connections (${connections.length})',
+                    selected: !_showRequests,
+                    onTap: () => setState(() => _showRequests = false),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: _showRequests
+                ? _buildRequests(requests)
+                : _buildConnections(connections),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildRequests(List<ConnectionMember> requests) {
+    if (requests.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: NexoraStateCard(
+          icon: Icons.hub_rounded,
+          title: 'No pending requests',
+          message:
+              'New connection requests from nearby members or opportunities will appear here.',
+        ),
+      );
+    }
+
+    return ListView.separated(
+      padding: const EdgeInsets.all(16),
+      itemCount: requests.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      itemBuilder: (context, index) {
+        final member = requests[index];
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      backgroundColor: NexoraColors.secondary.withOpacity(0.2),
+                      child: Text(
+                        member.displayName.isNotEmpty
+                            ? member.displayName[0].toUpperCase()
+                            : 'N',
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            member.displayName,
+                            style: const TextStyle(
+                              color: NexoraColors.textPrimary,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 15,
+                            ),
+                          ),
+                          Text(
+                            member.headline,
+                            style: const TextStyle(
+                              color: NexoraColors.textSecondary,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () =>
+                            widget.networkRepository.acceptRequest(member.id),
+                        child: const Text('Accept'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () =>
+                            widget.networkRepository.declineRequest(member.id),
+                        child: const Text('Decline'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildConnections(List<ConnectionMember> connections) {
+    if (connections.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: NexoraStateCard(
+          icon: Icons.people_outline_rounded,
+          title: 'No connections yet',
+          message:
+              'Accept a request or connect with people you meet to build your network.',
+        ),
+      );
+    }
+
+    return ListView.separated(
+      padding: const EdgeInsets.all(16),
+      itemCount: connections.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemBuilder: (context, index) {
+        final member = connections[index];
+        return Card(
+          child: ListTile(
+            leading: CircleAvatar(
+              backgroundColor: NexoraColors.primary.withOpacity(0.2),
+              child: Text(
+                member.displayName.isNotEmpty
+                    ? member.displayName[0].toUpperCase()
+                    : 'N',
+              ),
+            ),
+            title: Text(
+              member.displayName,
+              style: const TextStyle(
+                color: NexoraColors.textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            subtitle: Text(
+              member.headline,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: NexoraColors.textSecondary),
+            ),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  tooltip: 'Message',
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ChatScreen(
+                          member: member,
+                          currentUserId: widget.currentUserId,
+                          networkRepository: widget.networkRepository,
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(
+                    Icons.chat_bubble_outline_rounded,
+                    color: NexoraColors.primary,
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'More options',
+                  onPressed: () {
+                    showSafetyActionSheet(
+                      context: context,
+                      member: member,
+                      repository: widget.networkRepository,
+                    );
+                  },
+                  icon: const Icon(Icons.more_vert_rounded),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _SegmentButton extends StatelessWidget {
+  const _SegmentButton({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected
+          ? NexoraColors.primary.withOpacity(0.18)
+          : NexoraColors.bgSurface,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Container(
+          height: 44,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: selected ? NexoraColors.primary : NexoraColors.borderSubtle,
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: selected ? NexoraColors.primary : NexoraColors.textSecondary,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
       ),
     );
   }

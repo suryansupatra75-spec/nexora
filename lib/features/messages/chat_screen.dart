@@ -1,0 +1,259 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../core/theme/nexora_colors.dart';
+import '../../core/widgets/state_cards.dart';
+import '../network/domain/network_models.dart';
+import '../network/presentation/safety_sheet.dart';
+
+/// 1:1 private chat thread matching Stitch (`NEXORA - Chat Thread`).
+/// Intentionally renders without the bottom navigation bar.
+class ChatScreen extends StatefulWidget {
+  const ChatScreen({
+    super.key,
+    required this.member,
+    required this.currentUserId,
+    required this.networkRepository,
+  });
+
+  final ConnectionMember member;
+  final String currentUserId;
+  final NetworkRepository networkRepository;
+
+  @override
+  State<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends State<ChatScreen> {
+  final _composerController = TextEditingController();
+  StreamSubscription<void>? _sub;
+  String? _error;
+  bool _sending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.networkRepository.markConversationRead(widget.member.id);
+    _sub = widget.networkRepository.changes.listen((_) {
+      if (mounted) {
+        widget.networkRepository.markConversationRead(widget.member.id);
+        setState(() {});
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    _composerController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final text = _composerController.text.trim();
+    if (text.isEmpty || _sending) return;
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    try {
+      await widget.networkRepository.sendMessage(
+        currentUserId: widget.currentUserId,
+        recipientId: widget.member.id,
+        body: text,
+      );
+      _composerController.clear();
+    } on NetworkFailure catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isBlocked = widget.networkRepository.blockedUserIds.contains(
+      widget.member.id,
+    );
+    final messages = widget.networkRepository.messagesWith(widget.member.id);
+    final initial = widget.member.displayName.isNotEmpty
+        ? widget.member.displayName[0].toUpperCase()
+        : 'N';
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: NexoraColors.bgSurface,
+        title: Row(
+          children: [
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: NexoraColors.primary.withOpacity(0.2),
+              child: Text(
+                initial,
+                style: const TextStyle(
+                  color: NexoraColors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.member.displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const Text(
+                    'Connected via NEXORA',
+                    style: TextStyle(
+                      color: NexoraColors.textSecondary,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Safety options',
+            onPressed: () {
+              showSafetyActionSheet(
+                context: context,
+                member: widget.member,
+                repository: widget.networkRepository,
+              );
+            },
+            icon: const Icon(Icons.more_vert_rounded),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: isBlocked
+                ? const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(24),
+                      child: NexoraStateCard(
+                        icon: Icons.block_rounded,
+                        title: 'User blocked',
+                        message: 'You cannot send or receive messages with this user.',
+                        accentColor: NexoraColors.error,
+                      ),
+                    ),
+                  )
+                : messages.isEmpty
+                    ? const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(24),
+                          child: Text(
+                            'Say hello and start a meaningful conversation.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: NexoraColors.textSecondary,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: messages.length,
+                        itemBuilder: (context, index) {
+                          final msg = messages[index];
+                          final isMine = msg.senderId == widget.currentUserId;
+                          return Align(
+                            alignment: isMine
+                                ? Alignment.centerRight
+                                : Alignment.centerLeft,
+                            child: Container(
+                              margin: const EdgeInsets.only(bottom: 10),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
+                              constraints: const BoxConstraints(maxWidth: 280),
+                              decoration: BoxDecoration(
+                                color: isMine
+                                    ? NexoraColors.primary
+                                    : NexoraColors.bgSurfaceElevated,
+                                borderRadius: BorderRadius.circular(16),
+                                border: isMine
+                                    ? null
+                                    : Border.all(
+                                        color: NexoraColors.borderSubtle,
+                                      ),
+                              ),
+                              child: Text(
+                                msg.body,
+                                style: const TextStyle(
+                                  color: NexoraColors.textPrimary,
+                                  fontSize: 14,
+                                  height: 1.35,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Text(
+                _error!,
+                style: const TextStyle(color: NexoraColors.error, fontSize: 12),
+              ),
+            ),
+          if (!isBlocked)
+            Container(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
+              decoration: const BoxDecoration(
+                color: NexoraColors.bgSurface,
+                border: Border(
+                  top: BorderSide(color: NexoraColors.borderSubtle),
+                ),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _composerController,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) => _send(),
+                        decoration: const InputDecoration(
+                          hintText: 'Message...',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.filled(
+                      onPressed: _sending ? null : _send,
+                      style: IconButton.styleFrom(
+                        backgroundColor: NexoraColors.primary,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(48, 48),
+                      ),
+                      icon: const Icon(Icons.send_rounded),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
