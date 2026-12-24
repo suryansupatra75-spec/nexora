@@ -6,6 +6,7 @@ import 'domain/user_profile.dart';
 import 'presentation/edit_profile_screen.dart';
 import 'presentation/privacy_settings_screen.dart';
 import 'presentation/public_profile_screen.dart';
+import 'presentation/settings_screen.dart';
 
 /// Tab 5: My Profile & Privacy entry.
 class ProfileScreen extends StatefulWidget {
@@ -53,6 +54,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  void _openSettings() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SettingsScreen(
+          user: widget.user,
+          profile: _profile,
+          onProfileChanged: (next) {
+            if (mounted) setState(() => _profile = next);
+          },
+          authRepository: widget.authRepository,
+        ),
+      ),
+    );
+  }
+
   void _openPrivacySettings() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -78,8 +94,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         title: const Text('Profile'),
         actions: [
           IconButton(
-            tooltip: 'Privacy Settings',
-            onPressed: _openPrivacySettings,
+            tooltip: 'Settings',
+            onPressed: _openSettings,
             icon: const Icon(Icons.settings_outlined),
           ),
         ],

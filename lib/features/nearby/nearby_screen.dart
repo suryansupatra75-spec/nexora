@@ -7,6 +7,7 @@ import '../../core/ble/ble_service.dart';
 import '../../core/theme/nexora_colors.dart';
 import '../../core/widgets/nexora_logo.dart';
 import '../../core/widgets/state_cards.dart';
+import '../notifications/notifications_screen.dart';
 
 /// Tab 1: Living Network (Nearby Radar).
 /// Discovery starts OFF by default per Rule 8.
@@ -156,6 +157,19 @@ class _NearbyScreenState extends State<NearbyScreen> {
             ),
           ],
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Notifications',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const NotificationsScreen(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.notifications_none_rounded),
+          ),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),

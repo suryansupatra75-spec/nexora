@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/nexora_colors.dart';
 import '../domain/user_profile.dart';
 
-/// Privacy & Discovery Settings screen matching Stitch (`NEXORA - Privacy Settings`).
+/// Screen 17 — Privacy & Discovery Settings (granular visibility controls).
 class PrivacySettingsScreen extends StatefulWidget {
   const PrivacySettingsScreen({
     super.key,
@@ -125,6 +125,53 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                       ),
                     ),
                   ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Profile Visibility',
+            style: TextStyle(
+              color: NexoraColors.textPrimary,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Card(
+            child: Column(
+              children: [
+                SwitchListTile(
+                  value: _profile.isPublic,
+                  onChanged: (v) => _update(_profile.copyWith(isPublic: v)),
+                  title: const Text('Public profile visibility'),
+                ),
+                const Divider(),
+                SwitchListTile(
+                  value: _profile.showBio,
+                  onChanged: (v) => _update(_profile.copyWith(showBio: v)),
+                  title: const Text('Show bio'),
+                ),
+                const Divider(),
+                SwitchListTile(
+                  value: _profile.showExperience,
+                  onChanged: (v) =>
+                      _update(_profile.copyWith(showExperience: v)),
+                  title: const Text('Show experience & education'),
+                ),
+                const Divider(),
+                SwitchListTile(
+                  value: _profile.showProjects,
+                  onChanged: (v) => _update(_profile.copyWith(showProjects: v)),
+                  title: const Text('Show projects'),
+                ),
+                const Divider(),
+                SwitchListTile(
+                  value: _profile.showSocialLinks,
+                  onChanged: (v) =>
+                      _update(_profile.copyWith(showSocialLinks: v)),
+                  title: const Text('Show social links'),
                 ),
               ],
             ),
