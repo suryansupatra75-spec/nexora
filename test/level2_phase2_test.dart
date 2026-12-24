@@ -17,6 +17,20 @@ void main() {
 
     expect(find.text('Skills Offered'), findsOneWidget);
     expect(find.text('Skills Wanted'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Rust');
+    await tester.pumpAndSettle();
+
+    final offeredRust = find.widgetWithText(FilterChip, 'Rust').first;
+    await tester.tap(offeredRust);
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilterChip>(offeredRust).selected, isTrue);
+
+    await tester.scrollUntilVisible(
+      find.text('Interests'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Interests'), findsOneWidget);
   });
 
