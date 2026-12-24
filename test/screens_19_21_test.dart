@@ -62,14 +62,16 @@ void main() {
     expect(repo.expressedInterestIds.contains('opp-1'), isTrue);
   });
 
-  testWidgets('BlockedUsersScreen shows empty state and unblock action', (
+  testWidgets('BlockedUsersScreen shows empty state when empty', (
     tester,
   ) async {
     await tester.pumpWidget(
       const MaterialApp(home: BlockedUsersScreen()),
     );
     expect(find.text('No blocked accounts'), findsOneWidget);
+  });
 
+  testWidgets('BlockedUsersScreen unblocks a blocked user', (tester) async {
     String? unblocked;
     await tester.pumpWidget(
       MaterialApp(
