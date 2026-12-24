@@ -111,7 +111,8 @@ class _NearbyScreenState extends State<NearbyScreen> {
   Future<void> _persistSignals() async {
     final store = widget.localStore;
     if (store == null) return;
-    final list = _signalsByToken.values.take(30).map((s) => s.toJson()).toList();
+    final list =
+        _signalsByToken.values.take(30).map((s) => s.toJson()).toList();
     await store.writeJson('nearby_cache', {'signals': list});
   }
 
