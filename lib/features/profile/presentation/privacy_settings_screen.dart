@@ -1,0 +1,161 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/theme/nexora_colors.dart';
+import '../domain/user_profile.dart';
+
+/// Privacy & Discovery Settings screen matching Stitch (`NEXORA - Privacy Settings`).
+class PrivacySettingsScreen extends StatefulWidget {
+  const PrivacySettingsScreen({
+    super.key,
+    required this.profile,
+    required this.onProfileChanged,
+    required this.onDeleteAccount,
+  });
+
+  final UserProfile profile;
+  final ValueChanged<UserProfile> onProfileChanged;
+  final Future<void> Function() onDeleteAccount;
+
+  @override
+  State<PrivacySettingsScreen> createState() => _PrivacySettingsScreenState();
+}
+
+class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
+  late UserProfile _profile;
+  bool _deleting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _profile = widget.profile;
+  }
+
+  void _update(UserProfile next) {
+    setState(() => _profile = next);
+    widget.onProfileChanged(next);
+  }
+
+  Future<void> _confirmDeleteAccount() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: NexoraColors.bgSurfaceElevated,
+          title: const Text('Delete account?'),
+          content: const Text(
+            'This permanently deletes your profile, connections, messages, and opportunities. This action cannot be undone.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: TextButton.styleFrom(foregroundColor: NexoraColors.error),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) return;
+    setState(() => _deleting = true);
+    try {
+      await widget.onDeleteAccount();
+      if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
+    } finally {
+      if (mounted) setState(() => _deleting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Privacy Settings')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Card(
+            child: Column(
+              children: [
+                SwitchListTile(
+                  value: _profile.discoveryEnabled,
+                  onChanged: (value) {
+                    _update(_profile.copyWith(discoveryEnabled: value));
+                  },
+                  title: const Text('Living Network Discovery'),
+                  subtitle: const Text(
+                    'Off by default. Allow nearby NEXORA members to detect your temporary ID over BLE.',
+                  ),
+                ),
+                const Divider(),
+                SwitchListTile(
+                  value: _profile.showApproxPresence,
+                  onChanged: (value) {
+                    _update(_profile.copyWith(showApproxPresence: value));
+                  },
+                  title: const Text('Show approximate presence'),
+                  subtitle: const Text(
+                    'Never shows exact meter distance or personal contact details.',
+                  ),
+                ),
+                const Divider(),
+                ListTile(
+                  title: const Text('Rotate temporary BLE IDs'),
+                  subtitle: const Text(
+                    'Enforced for privacy. Personal data is never broadcast.',
+                  ),
+                  trailing: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: NexoraColors.success.withOpacity(0.14),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: const Text(
+                      'Locked ON',
+                      style: TextStyle(
+                        color: NexoraColors.success,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          Card(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: NexoraColors.error.withOpacity(0.45)),
+            ),
+            child: ListTile(
+              enabled: !_deleting,
+              leading: const Icon(
+                Icons.delete_outline_rounded,
+                color: NexoraColors.error,
+              ),
+              title: const Text(
+                'Delete Account',
+                style: TextStyle(
+                  color: NexoraColors.error,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              subtitle: const Text(
+                'Permanently remove your account and all associated data.',
+              ),
+              onTap: _confirmDeleteAccount,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

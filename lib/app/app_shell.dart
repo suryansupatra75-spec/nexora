@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/ble/ble_service.dart';
+import '../features/auth/domain/auth_models.dart';
 import '../features/explore/explore_screen.dart';
 import '../features/messages/messages_screen.dart';
 import '../features/nearby/nearby_screen.dart';
@@ -9,9 +10,16 @@ import '../features/profile/profile_screen.dart';
 
 /// Persistent 5-tab navigation shell matching docs/DESIGN.md.
 class NexoraAppShell extends StatefulWidget {
-  const NexoraAppShell({super.key, required this.bleService});
+  const NexoraAppShell({
+    super.key,
+    required this.bleService,
+    required this.authRepository,
+    required this.user,
+  });
 
   final BleService bleService;
+  final AuthRepository authRepository;
+  final AuthUser user;
 
   @override
   State<NexoraAppShell> createState() => _NexoraAppShellState();
@@ -27,7 +35,10 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
       const ExploreScreen(),
       const NetworkScreen(),
       const MessagesScreen(),
-      const ProfileScreen(),
+      ProfileScreen(
+        authRepository: widget.authRepository,
+        user: widget.user,
+      ),
     ];
 
     return Scaffold(

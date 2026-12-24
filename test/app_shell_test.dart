@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/app/app.dart';
 import 'package:nexora/core/ble/ble_models.dart';
 import 'package:nexora/core/ble/ble_service.dart';
+import 'package:nexora/features/auth/data/in_memory_auth_repository.dart';
+import 'package:nexora/features/auth/domain/auth_models.dart';
 
 class _FakeBleService implements BleService {
   DiscoveryState _state = DiscoveryState.idle;
@@ -34,11 +36,24 @@ class _FakeBleService implements BleService {
   Stream<NearbySignal> get nearbySignals => _controller.stream;
 }
 
+AuthRepository _authenticatedRepo() => InMemoryAuthRepository(
+      initialUser: const AuthUser(
+        id: 'test-user-1',
+        email: 'member@nexora.test',
+        displayName: 'Test Member',
+      ),
+    );
+
 void main() {
   testWidgets('renders 5-tab navigation shell with discovery OFF by default', (
     tester,
   ) async {
-    await tester.pumpWidget(NexoraApp(bleService: _FakeBleService()));
+    await tester.pumpWidget(
+      NexoraApp(
+        bleService: _FakeBleService(),
+        authRepository: _authenticatedRepo(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('NEXORA'), findsOneWidget);
@@ -51,7 +66,12 @@ void main() {
   });
 
   testWidgets('toggles discovery start, pause, and stop', (tester) async {
-    await tester.pumpWidget(NexoraApp(bleService: _FakeBleService()));
+    await tester.pumpWidget(
+      NexoraApp(
+        bleService: _FakeBleService(),
+        authRepository: _authenticatedRepo(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Start Discovery'));
@@ -68,7 +88,12 @@ void main() {
   });
 
   testWidgets('switches across all 5 tabs', (tester) async {
-    await tester.pumpWidget(NexoraApp(bleService: _FakeBleService()));
+    await tester.pumpWidget(
+      NexoraApp(
+        bleService: _FakeBleService(),
+        authRepository: _authenticatedRepo(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Explore'));
@@ -85,6 +110,6 @@ void main() {
 
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
-    expect(find.text('Profile & Privacy'), findsOneWidget);
+    expect(find.text('Discovery Privacy'), findsOneWidget);
   });
 }

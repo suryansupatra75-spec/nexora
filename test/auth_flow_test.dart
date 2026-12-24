@@ -1,0 +1,87 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nexora/app/app.dart';
+import 'package:nexora/core/ble/ble_models.dart';
+import 'package:nexora/core/ble/ble_service.dart';
+import 'package:nexora/features/auth/data/in_memory_auth_repository.dart';
+import 'package:nexora/features/auth/domain/auth_models.dart';
+
+class _IdleBleService implements BleService {
+  final _controller = StreamController<NearbySignal>.broadcast();
+
+  @override
+  Future<DiscoveryState> getStatus() async => DiscoveryState.idle;
+
+  @override
+  Future<DiscoveryState> startDiscovery({required String ephemeralId}) async =>
+      DiscoveryState.active;
+
+  @override
+  Future<DiscoveryState> pauseDiscovery() async => DiscoveryState.paused;
+
+  @override
+  Future<DiscoveryState> stopDiscovery() async => DiscoveryState.idle;
+
+  @override
+  Stream<NearbySignal> get nearbySignals => _controller.stream;
+}
+
+void main() {
+  testWidgets('unauthenticated user lands on Welcome screen', (tester) async {
+    final repo = InMemoryAuthRepository();
+    addTearDown(repo.dispose);
+
+    await tester.pumpWidget(
+      NexoraApp(bleService: _IdleBleService(), authRepository: repo),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Meet the right people in the same room.'), findsOneWidget);
+    expect(find.text('Get Started'), findsOneWidget);
+    expect(find.text('Discovery is always OFF by default.'), findsOneWidget);
+  });
+
+  test('in-memory auth repository enforces signup, login, and deletion', () async {
+    final repo = InMemoryAuthRepository();
+    addTearDown(repo.dispose);
+
+    final created = await repo.signUp(
+      displayName: 'Alex Rivera',
+      email: 'alex@nexora.test',
+      password: 'password123',
+    );
+    expect(repo.currentUser?.id, created.id);
+
+    await expectLater(
+      repo.signUp(
+        displayName: 'Duplicate',
+        email: 'alex@nexora.test',
+        password: 'password123',
+      ),
+      throwsA(isA<AuthFailure>()),
+    );
+
+    await repo.signOut();
+    expect(repo.currentUser, isNull);
+
+    await expectLater(
+      repo.signIn(email: 'alex@nexora.test', password: 'wrong'),
+      throwsA(isA<AuthFailure>()),
+    );
+
+    final signedIn = await repo.signIn(
+      email: 'alex@nexora.test',
+      password: 'password123',
+    );
+    expect(signedIn.id, created.id);
+
+    await repo.deleteAccount();
+    expect(repo.currentUser, isNull);
+
+    await expectLater(
+      repo.signIn(email: 'alex@nexora.test', password: 'password123'),
+      throwsA(isA<AuthFailure>()),
+    );
+  });
+}
