@@ -22,8 +22,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
   List<ConnectionMember> get pendingRequests => _members
       .where(
         (m) =>
-            m.status == ConnectionStatus.pending &&
-            !_blockedIds.contains(m.id),
+            m.status == ConnectionStatus.pending && !_blockedIds.contains(m.id),
       )
       .toList(growable: false);
 

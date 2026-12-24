@@ -40,12 +40,12 @@ jobs:
       - name: Build Android debug APK
         run: flutter build apk --debug
 
-      - name: Check formatting
-        run: dart format --output=none --set-exit-if-changed .
-
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: nexora-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 14
+
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed .
