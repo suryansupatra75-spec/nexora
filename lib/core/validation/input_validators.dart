@@ -45,7 +45,9 @@ abstract final class InputValidators {
     }
     if (trimmed.length > 500) return 'URL must be under 500 characters.';
     final uri = Uri.tryParse(trimmed);
-    if (uri == null || uri.scheme.toLowerCase() != 'https' || uri.host.isEmpty) {
+    if (uri == null ||
+        uri.scheme.toLowerCase() != 'https' ||
+        uri.host.isEmpty) {
       return 'Enter a valid https:// URL.';
     }
     return null;

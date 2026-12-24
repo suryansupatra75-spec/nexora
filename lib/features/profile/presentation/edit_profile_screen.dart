@@ -51,9 +51,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         TextEditingController(text: _draft.experienceSummary);
     _interestsController =
         TextEditingController(text: _draft.interests.join(', '));
-    _statusLabel = _statusOptions.contains(_draft.statusLabel)
-        ? _draft.statusLabel
-        : '';
+    _statusLabel =
+        _statusOptions.contains(_draft.statusLabel) ? _draft.statusLabel : '';
   }
 
   @override
