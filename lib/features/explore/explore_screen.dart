@@ -6,6 +6,7 @@ import '../../core/theme/nexora_colors.dart';
 import '../../core/widgets/state_cards.dart';
 import 'domain/explore_models.dart';
 import 'presentation/create_opportunity_screen.dart';
+import 'presentation/opportunity_detail_screen.dart';
 import 'presentation/skill_exchange_screen.dart';
 
 /// Tab 2: Explore — calm Opportunity Radar with bookmarking and filters.
@@ -291,14 +292,31 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       final isSaved = saved.contains(opp.id);
                       final visibleTags = opp.tags.take(3).toList();
 
-                      return Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: NexoraColors.bgSurface,
+                      return Material(
+                        color: NexoraColors.bgSurface,
+                        borderRadius: BorderRadius.circular(14),
+                        child: InkWell(
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: NexoraColors.borderSubtle),
-                        ),
-                        child: Column(
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => OpportunityDetailScreen(
+                                  opportunity: opp,
+                                  currentUserId: widget.currentUserId,
+                                  repository: widget.exploreRepository,
+                                ),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: NexoraColors.borderSubtle,
+                              ),
+                            ),
+                            child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
@@ -493,10 +511,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                           },
                                           child: const Text('Express Interest'),
                                         ),
+                                  ],
                                 ],
-                              ],
-                            ),
-                          ],
+                              ),
+                            ],
+                          ),
+                        ),
                         ),
                       );
                     },

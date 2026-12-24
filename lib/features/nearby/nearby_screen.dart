@@ -12,6 +12,7 @@ import '../../core/widgets/state_cards.dart';
 import '../notifications/notifications_screen.dart';
 import '../profile/domain/user_profile.dart';
 import '../profile/presentation/public_profile_screen.dart';
+import 'discovery_history_screen.dart';
 import 'widgets/nearby_user_card.dart';
 
 /// Optional backend resolver that turns rotating BLE tokens into public profiles.
@@ -270,6 +271,28 @@ class _NearbyScreenState extends State<NearbyScreen> {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Recently seen',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => DiscoveryHistoryScreen(
+                    initialSignals: _signalsByToken.values.toList(),
+                    onClearHistory: () async {
+                      await widget.localStore?.delete('nearby_cache');
+                      if (mounted) {
+                        setState(() {
+                          _signalsByToken.clear();
+                          _resolvedById.clear();
+                        });
+                      }
+                    },
+                  ),
+                ),
+              );
+            },
+            icon: const Icon(Icons.history_rounded),
+          ),
           IconButton(
             tooltip: 'Notifications',
             onPressed: () {

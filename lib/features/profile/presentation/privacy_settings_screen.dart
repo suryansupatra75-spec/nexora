@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/nexora_colors.dart';
 import '../domain/user_profile.dart';
+import 'blocked_users_screen.dart';
 
 /// Screen 17 — Privacy & Discovery Settings (granular visibility controls).
 class PrivacySettingsScreen extends StatefulWidget {
@@ -174,6 +175,25 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                   title: const Text('Show social links'),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Card(
+            child: ListTile(
+              leading: const Icon(
+                Icons.block_rounded,
+                color: NexoraColors.textSecondary,
+              ),
+              title: const Text('Blocked Users'),
+              subtitle: const Text('Manage blocked accounts'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const BlockedUsersScreen(),
+                  ),
+                );
+              },
             ),
           ),
           const SizedBox(height: 20),

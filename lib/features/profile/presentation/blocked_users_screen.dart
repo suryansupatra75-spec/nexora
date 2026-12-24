@@ -1,0 +1,94 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/theme/nexora_colors.dart';
+import '../../../core/widgets/state_cards.dart';
+
+/// Screen 21 — Blocked Users & Safety Center.
+class BlockedUsersScreen extends StatefulWidget {
+  const BlockedUsersScreen({
+    super.key,
+    this.initialBlockedIds = const {},
+    this.onUnblock,
+  });
+
+  final Set<String> initialBlockedIds;
+  final Future<void> Function(String userId)? onUnblock;
+
+  @override
+  State<BlockedUsersScreen> createState() => _BlockedUsersScreenState();
+}
+
+class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
+  late final Set<String> _blockedIds;
+
+  @override
+  void initState() {
+    super.initState();
+    _blockedIds = Set<String>.from(widget.initialBlockedIds);
+  }
+
+  Future<void> _unblock(String id) async {
+    await widget.onUnblock?.call(id);
+    if (mounted) {
+      setState(() => _blockedIds.remove(id));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('User unblocked')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ids = _blockedIds.toList()..sort();
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Blocked Users')),
+      body: ids.isEmpty
+          ? const Padding(
+              padding: EdgeInsets.all(16),
+              child: NexoraStateCard(
+                icon: Icons.shield_outlined,
+                title: 'No blocked accounts',
+                message:
+                    'Anyone you block cannot send connection requests, '
+                    'message you, or see your profile.',
+              ),
+            )
+          : ListView.separated(
+              padding: const EdgeInsets.all(16),
+              itemCount: ids.length,
+              separatorBuilder: (_, __) => const Divider(),
+              itemBuilder: (context, index) {
+                final id = ids[index];
+                return ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: NexoraColors.bgSurfaceElevated,
+                    child: Icon(
+                      Icons.block_rounded,
+                      color: NexoraColors.textSecondary,
+                      size: 20,
+                    ),
+                  ),
+                  title: const Text(
+                    'Blocked Member',
+                    style: TextStyle(color: NexoraColors.textPrimary),
+                  ),
+                  subtitle: Text(
+                    'Hidden from your network ($id)',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: NexoraColors.textMuted,
+                      fontSize: 12,
+                    ),
+                  ),
+                  trailing: TextButton(
+                    onPressed: () => _unblock(id),
+                    child: const Text('Unblock'),
+                  ),
+                );
+              },
+            ),
+    );
+  }
+}
