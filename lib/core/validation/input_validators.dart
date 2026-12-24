@@ -36,4 +36,54 @@ abstract final class InputValidators {
     if (trimmed.length > 400) return 'Keep your bio under 400 characters.';
     return null;
   }
+
+  /// Strict HTTPS-only URL validator rejecting unsafe schemes.
+  static String? httpsUrl(String? value, {bool required = true}) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      return required ? 'URL is required.' : null;
+    }
+    if (trimmed.length > 500) return 'URL must be under 500 characters.';
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null || uri.scheme.toLowerCase() != 'https' || uri.host.isEmpty) {
+      return 'Enter a valid https:// URL.';
+    }
+    return null;
+  }
+
+  static String? roleLabel(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.length > 80) return 'Keep role under 80 characters.';
+    return null;
+  }
+
+  static String? experienceSummary(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.length > 400) return 'Keep summary under 400 characters.';
+    return null;
+  }
+
+  static String? socialLabel(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) return 'Label is required.';
+    if (trimmed.length > 60) return 'Keep label under 60 characters.';
+    return null;
+  }
+
+  /// Validates image extension and max file size (5 MB default).
+  static String? imageUpload({
+    required String fileName,
+    required int sizeBytes,
+    int maxBytes = 5 * 1024 * 1024,
+  }) {
+    final lower = fileName.trim().toLowerCase();
+    final allowed = lower.endsWith('.jpg') ||
+        lower.endsWith('.jpeg') ||
+        lower.endsWith('.png') ||
+        lower.endsWith('.webp');
+    if (!allowed) return 'Only JPG, PNG, or WebP images are supported.';
+    if (sizeBytes <= 0) return 'Selected image file is empty.';
+    if (sizeBytes > maxBytes) return 'Image must be 5 MB or smaller.';
+    return null;
+  }
 }

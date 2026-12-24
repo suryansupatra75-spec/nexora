@@ -334,32 +334,26 @@ class _NearbyScreenState extends State<NearbyScreen> {
             )
           else
             ...signals.map((signal) {
-              final id = signal.ephemeralId;
-              final shortId = id.length < 6 ? id : id.substring(0, 6);
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
+              return const Padding(
+                padding: EdgeInsets.only(bottom: 10),
                 child: Card(
                   child: ListTile(
-                    leading: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: NexoraColors.primary.withOpacity(0.14),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.person_outline_rounded,
-                        color: NexoraColors.primary,
+                    leading: CircleAvatar(
+                      backgroundColor: NexoraColors.bgSurfaceElevated,
+                      child: SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
                       ),
                     ),
                     title: Text(
-                      'Nearby Member · $shortId',
-                      style: const TextStyle(
+                      'Verifying nearby profile...',
+                      style: TextStyle(
                         color: NexoraColors.textPrimary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    subtitle: const Text(
+                    subtitle: Text(
                       'Seen recently · Nearby',
                       style: TextStyle(
                         color: NexoraColors.textSecondary,

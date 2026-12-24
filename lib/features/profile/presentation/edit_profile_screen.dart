@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/nexora_colors.dart';
 import '../../../core/validation/input_validators.dart';
 import '../domain/user_profile.dart';
+import 'profile_media_screen.dart';
+import 'social_links_screen.dart';
 
-/// Edit profile screen matching `public.profiles` constraints.
+/// Screen 08 — Edit Profile: Basic Information (+ entry to Screens 09 & 10).
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key, required this.profile});
 
@@ -14,30 +17,72 @@ class EditProfileScreen extends StatefulWidget {
 }
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
+  static const List<String> _statusOptions = [
+    '',
+    'Student',
+    'Professional',
+    'Founder',
+    'Freelancer',
+  ];
+
   final _formKey = GlobalKey<FormState>();
+  late UserProfile _draft;
   late final TextEditingController _nameController;
   late final TextEditingController _headlineController;
+  late final TextEditingController _roleController;
   late final TextEditingController _bioController;
+  late final TextEditingController _expSummaryController;
   late final TextEditingController _interestsController;
+  late String _statusLabel;
 
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(text: widget.profile.displayName);
-    _headlineController = TextEditingController(text: widget.profile.headline);
-    _bioController = TextEditingController(text: widget.profile.bio);
-    _interestsController = TextEditingController(
-      text: widget.profile.interests.join(', '),
-    );
+    _draft = widget.profile;
+    _nameController = TextEditingController(text: _draft.displayName);
+    _headlineController = TextEditingController(text: _draft.headline);
+    _roleController = TextEditingController(text: _draft.roleLabel);
+    _bioController = TextEditingController(text: _draft.bio);
+    _expSummaryController =
+        TextEditingController(text: _draft.experienceSummary);
+    _interestsController =
+        TextEditingController(text: _draft.interests.join(', '));
+    _statusLabel = _statusOptions.contains(_draft.statusLabel)
+        ? _draft.statusLabel
+        : '';
   }
 
   @override
   void dispose() {
     _nameController.dispose();
     _headlineController.dispose();
+    _roleController.dispose();
     _bioController.dispose();
+    _expSummaryController.dispose();
     _interestsController.dispose();
     super.dispose();
+  }
+
+  Future<void> _openPhotos() async {
+    final updated = await Navigator.of(context).push<UserProfile>(
+      MaterialPageRoute<UserProfile>(
+        builder: (_) => ProfileMediaScreen(profile: _draft),
+      ),
+    );
+    if (updated != null && mounted) {
+      setState(() => _draft = updated);
+    }
+  }
+
+  Future<void> _openSocialLinks() async {
+    final updatedLinks = await Navigator.of(context).push<List<SocialLink>>(
+      MaterialPageRoute<List<SocialLink>>(
+        builder: (_) => SocialLinksScreen(initialLinks: _draft.socialLinks),
+      ),
+    );
+    if (updatedLinks != null && mounted) {
+      setState(() => _draft = _draft.copyWith(socialLinks: updatedLinks));
+    }
   }
 
   void _save() {
@@ -49,10 +94,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         .toList();
 
     Navigator.of(context).pop(
-      widget.profile.copyWith(
+      _draft.copyWith(
         displayName: _nameController.text.trim(),
         headline: _headlineController.text.trim(),
+        roleLabel: _roleController.text.trim(),
+        statusLabel: _statusLabel,
         bio: _bioController.text.trim(),
+        experienceSummary: _expSummaryController.text.trim(),
         interests: parsedInterests,
       ),
     );
@@ -75,36 +123,104 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Card(
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: const Icon(
+                          Icons.photo_library_outlined,
+                          color: NexoraColors.primary,
+                        ),
+                        title: const Text('Photos & Cover Image'),
+                        subtitle: const Text('Avatar and banner settings'),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: _openPhotos,
+                      ),
+                      const Divider(),
+                      ListTile(
+                        leading: const Icon(
+                          Icons.link_rounded,
+                          color: NexoraColors.secondary,
+                        ),
+                        title: const Text('Social Links'),
+                        subtitle: Text(
+                          '${_draft.socialLinks.length} link(s) configured',
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: _openSocialLinks,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
                 TextFormField(
                   controller: _nameController,
+                  maxLength: 80,
                   validator: InputValidators.displayName,
                   decoration: const InputDecoration(labelText: 'Display Name'),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 TextFormField(
                   controller: _headlineController,
+                  maxLength: 120,
                   validator: InputValidators.headline,
                   decoration: const InputDecoration(
                     labelText: 'Headline',
                     hintText: 'e.g., Flutter Developer · Indie Builder',
                   ),
                 ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _roleController,
+                  maxLength: 80,
+                  validator: InputValidators.roleLabel,
+                  decoration: const InputDecoration(
+                    labelText: 'Professional Role',
+                    hintText: 'e.g., Software Engineer',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  value: _statusLabel,
+                  dropdownColor: NexoraColors.bgSurfaceElevated,
+                  decoration: const InputDecoration(labelText: 'Status'),
+                  items: _statusOptions
+                      .map(
+                        (s) => DropdownMenuItem(
+                          value: s,
+                          child: Text(s.isEmpty ? 'Not specified' : s),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) => setState(() => _statusLabel = v ?? ''),
+                ),
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _bioController,
                   maxLines: 4,
+                  maxLength: 400,
                   validator: InputValidators.bio,
                   decoration: const InputDecoration(
                     labelText: 'Bio',
-                    hintText:
-                        'What are you building or looking to collaborate on?',
+                    hintText: 'What are you building or looking for?',
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _expSummaryController,
+                  maxLines: 3,
+                  maxLength: 400,
+                  validator: InputValidators.experienceSummary,
+                  decoration: const InputDecoration(
+                    labelText: 'Experience Summary',
+                    hintText: 'Brief overview of your work or studies',
+                  ),
+                ),
+                const SizedBox(height: 12),
                 TextFormField(
                   controller: _interestsController,
                   decoration: const InputDecoration(
-                    labelText: 'Interests (comma-separated)',
+                    labelText: 'Networking Interests (comma-separated)',
                     hintText: 'AI, Flutter, Design Systems, Startups',
                   ),
                 ),
