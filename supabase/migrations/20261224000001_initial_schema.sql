@@ -13,6 +13,7 @@ create extension if not exists pgcrypto;
 create or replace function public.set_updated_at()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
   new.updated_at = now();
@@ -55,7 +56,7 @@ begin
   insert into public.profiles (id, display_name, discovery_enabled)
   values (
     new.id,
-    coalesce(nullif(trim(new.raw_user_meta_data->>'display_name'), ''), 'NEXORA Member'),
+    left(coalesce(nullif(trim(new.raw_user_meta_data->>'display_name'), ''), 'NEXORA Member'), 80),
     false
   )
   on conflict (id) do nothing;
@@ -113,6 +114,9 @@ create table if not exists public.connections (
 create unique index if not exists idx_connections_unique_pair
   on public.connections (least(requester_id, addressee_id), greatest(requester_id, addressee_id));
 
+create index if not exists idx_connections_requester on public.connections(requester_id);
+create index if not exists idx_connections_addressee on public.connections(addressee_id);
+
 drop trigger if exists trg_connections_updated_at on public.connections;
 create trigger trg_connections_updated_at
   before update on public.connections
@@ -128,11 +132,18 @@ stable
 security definer
 set search_path = public
 as $$
-  select exists (
-    select 1 from public.blocks
-    where (blocker_id = a and blocked_id = b)
-       or (blocker_id = b and blocked_id = a)
-  );
+  select
+    case
+      when coalesce(auth.role(), '') <> 'service_role'
+           and a is distinct from auth.uid()
+           and b is distinct from auth.uid()
+        then false
+      else exists (
+        select 1 from public.blocks
+        where (blocker_id = a and blocked_id = b)
+           or (blocker_id = b and blocked_id = a)
+      )
+    end;
 $$;
 
 create or replace function public.are_connected(a uuid, b uuid)
@@ -142,13 +153,26 @@ stable
 security definer
 set search_path = public
 as $$
-  select exists (
-    select 1 from public.connections
-    where status = 'accepted'
-      and ((requester_id = a and addressee_id = b)
-        or (requester_id = b and addressee_id = a))
-  );
+  select
+    case
+      when coalesce(auth.role(), '') <> 'service_role'
+           and a is distinct from auth.uid()
+           and b is distinct from auth.uid()
+        then false
+      else exists (
+        select 1 from public.connections
+        where status = 'accepted'
+          and ((requester_id = a and addressee_id = b)
+            or (requester_id = b and addressee_id = a))
+      )
+    end;
 $$;
+
+revoke execute on function public.is_blocked(uuid, uuid) from public, anon;
+grant execute on function public.is_blocked(uuid, uuid) to authenticated;
+
+revoke execute on function public.are_connected(uuid, uuid) from public, anon;
+grant execute on function public.are_connected(uuid, uuid) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 4. skills & user_skills
@@ -202,6 +226,9 @@ create table if not exists public.messages (
 create index if not exists idx_messages_pair_time
   on public.messages (least(sender_id, recipient_id), greatest(sender_id, recipient_id), created_at desc);
 
+create index if not exists idx_messages_recipient_time
+  on public.messages (recipient_id, created_at desc);
+
 -- ---------------------------------------------------------------------------
 -- 7. opportunities & opportunity_interests
 -- ---------------------------------------------------------------------------
@@ -236,6 +263,9 @@ create table if not exists public.opportunity_interests (
   unique (opportunity_id, user_id)
 );
 
+create index if not exists idx_opportunity_interests_user
+  on public.opportunity_interests(user_id);
+
 -- ---------------------------------------------------------------------------
 -- 8. skill_exchange_requests
 -- ---------------------------------------------------------------------------
@@ -251,6 +281,11 @@ create table if not exists public.skill_exchange_requests (
   updated_at timestamptz not null default now(),
   check (requester_id <> recipient_id)
 );
+
+create index if not exists idx_skill_exchange_requester
+  on public.skill_exchange_requests(requester_id);
+create index if not exists idx_skill_exchange_recipient
+  on public.skill_exchange_requests(recipient_id);
 
 drop trigger if exists trg_skill_exchange_updated_at on public.skill_exchange_requests;
 create trigger trg_skill_exchange_updated_at
@@ -272,11 +307,128 @@ alter table public.opportunities enable row level security;
 alter table public.opportunity_interests enable row level security;
 alter table public.skill_exchange_requests enable row level security;
 
+-- ---------------------------------------------------------------------------
+-- Column-level UPDATE privileges & immutability triggers
+-- ---------------------------------------------------------------------------
+create or replace function public.enforce_connections_update()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then
+    if new.id is distinct from old.id
+       or new.requester_id is distinct from old.requester_id
+       or new.addressee_id is distinct from old.addressee_id
+       or new.created_at is distinct from old.created_at then
+      raise exception 'Only status may be updated on connections';
+    end if;
+
+    if new.status = 'accepted' and public.is_blocked(old.requester_id, old.addressee_id) then
+      raise exception 'Cannot accept connection while a block exists';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_connections_enforce_update on public.connections;
+create trigger trg_connections_enforce_update
+  before update on public.connections
+  for each row execute function public.enforce_connections_update();
+
+create or replace function public.enforce_messages_update()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then
+    if new.id is distinct from old.id
+       or new.sender_id is distinct from old.sender_id
+       or new.recipient_id is distinct from old.recipient_id
+       or new.body is distinct from old.body
+       or new.created_at is distinct from old.created_at then
+      raise exception 'Only read_at may be updated on messages';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_messages_enforce_update on public.messages;
+create trigger trg_messages_enforce_update
+  before update on public.messages
+  for each row execute function public.enforce_messages_update();
+
+create or replace function public.enforce_skill_exchange_update()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then
+    if new.id is distinct from old.id
+       or new.requester_id is distinct from old.requester_id
+       or new.recipient_id is distinct from old.recipient_id
+       or new.offered_skill_id is distinct from old.offered_skill_id
+       or new.wanted_skill_id is distinct from old.wanted_skill_id
+       or new.message is distinct from old.message
+       or new.created_at is distinct from old.created_at then
+      raise exception 'Only status may be updated on skill_exchange_requests';
+    end if;
+
+    if old.status <> 'pending' then
+      raise exception 'Only pending skill exchange requests can be updated';
+    end if;
+
+    if auth.uid() = old.recipient_id then
+      if new.status not in ('accepted', 'rejected') then
+        raise exception 'Recipient may only accept or reject a skill exchange request';
+      end if;
+      if new.status = 'accepted' and public.is_blocked(old.requester_id, old.recipient_id) then
+        raise exception 'Cannot accept skill exchange request while a block exists';
+      end if;
+    elsif auth.uid() = old.requester_id then
+      if new.status <> 'cancelled' then
+        raise exception 'Requester may only cancel a skill exchange request';
+      end if;
+    else
+      raise exception 'Not authorized to update this skill exchange request';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_skill_exchange_enforce_update on public.skill_exchange_requests;
+create trigger trg_skill_exchange_enforce_update
+  before update on public.skill_exchange_requests
+  for each row execute function public.enforce_skill_exchange_update();
+
+revoke update on public.connections from authenticated;
+grant update (status) on public.connections to authenticated;
+
+revoke update on public.messages from authenticated;
+grant update (read_at) on public.messages to authenticated;
+
+revoke update on public.skill_exchange_requests from authenticated;
+grant update (status) on public.skill_exchange_requests to authenticated;
+
+-- BLE ephemeral tokens are issued strictly server-side via Edge Function (service_role)
+revoke insert on public.ble_ephemeral_tokens from authenticated;
+
 -- profiles
 create policy "profiles_select_visible"
   on public.profiles for select
   to authenticated
-  using (id = auth.uid() or not public.is_blocked(auth.uid(), id));
+  using (
+    id = auth.uid()
+    or (
+      (discovery_enabled = true or public.are_connected(auth.uid(), id))
+      and not public.is_blocked(auth.uid(), id)
+    )
+  );
 
 create policy "profiles_insert_own"
   on public.profiles for insert
@@ -314,7 +466,11 @@ create policy "reports_select_own"
 create policy "reports_insert_own"
   on public.reports for insert
   to authenticated
-  with check (reporter_id = auth.uid() and reported_user_id <> auth.uid());
+  with check (
+    reporter_id = auth.uid()
+    and reported_user_id <> auth.uid()
+    and status = 'open'
+  );
 
 -- connections
 create policy "connections_select_participants"
@@ -336,7 +492,11 @@ create policy "connections_update_addressee"
   on public.connections for update
   to authenticated
   using (addressee_id = auth.uid() and status = 'pending')
-  with check (addressee_id = auth.uid() and status in ('accepted', 'rejected'));
+  with check (
+    addressee_id = auth.uid()
+    and status in ('accepted', 'rejected')
+    and (status <> 'accepted' or not public.is_blocked(auth.uid(), requester_id))
+  );
 
 create policy "connections_delete_participants"
   on public.connections for delete
@@ -353,7 +513,19 @@ create policy "skills_select_authenticated"
 create policy "user_skills_select_visible"
   on public.user_skills for select
   to authenticated
-  using (user_id = auth.uid() or not public.is_blocked(auth.uid(), user_id));
+  using (
+    user_id = auth.uid()
+    or (
+      not public.is_blocked(auth.uid(), user_id)
+      and (
+        public.are_connected(auth.uid(), user_id)
+        or exists (
+          select 1 from public.profiles p
+          where p.id = user_skills.user_id and p.discovery_enabled = true
+        )
+      )
+    )
+  );
 
 create policy "user_skills_insert_own"
   on public.user_skills for insert
@@ -365,16 +537,14 @@ create policy "user_skills_delete_own"
   to authenticated
   using (user_id = auth.uid());
 
--- ble_ephemeral_tokens (STRICTLY owner-only; never exposed to other users)
+-- ble_ephemeral_tokens (STRICTLY owner-only; issued via ble-ephemeral-token Edge Function)
 create policy "ble_tokens_select_own"
   on public.ble_ephemeral_tokens for select
   to authenticated
   using (user_id = auth.uid());
 
-create policy "ble_tokens_insert_own"
-  on public.ble_ephemeral_tokens for insert
-  to authenticated
-  with check (user_id = auth.uid());
+-- Direct client INSERT intentionally disallowed: tokens are issued server-side
+-- via the ble-ephemeral-token Edge Function using service_role.
 
 create policy "ble_tokens_delete_own"
   on public.ble_ephemeral_tokens for delete

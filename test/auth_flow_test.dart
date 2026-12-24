@@ -40,12 +40,17 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Meet the right people in the same room.'), findsOneWidget);
+    expect(
+      find.text('Meet the right people in the same room.'),
+      findsOneWidget,
+    );
     expect(find.text('Get Started'), findsOneWidget);
     expect(find.text('Discovery is always OFF by default.'), findsOneWidget);
   });
 
-  test('in-memory auth repository enforces signup, login, and deletion', () async {
+  test(
+    'in-memory auth repository enforces signup, login, and deletion',
+    () async {
     final repo = InMemoryAuthRepository();
     addTearDown(repo.dispose);
 

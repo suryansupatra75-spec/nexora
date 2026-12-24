@@ -47,10 +47,14 @@ class _NetworkScreenState extends State<NetworkScreen> {
   Widget build(BuildContext context) {
     final query = _searchController.text.trim().toLowerCase();
     final requests = widget.networkRepository.pendingRequests
-        .where((m) => query.isEmpty || m.displayName.toLowerCase().contains(query))
+        .where(
+          (m) => query.isEmpty || m.displayName.toLowerCase().contains(query),
+        )
         .toList();
     final connections = widget.networkRepository.acceptedConnections
-        .where((m) => query.isEmpty || m.displayName.toLowerCase().contains(query))
+        .where(
+          (m) => query.isEmpty || m.displayName.toLowerCase().contains(query),
+        )
         .toList();
 
     return Scaffold(
@@ -299,13 +303,15 @@ class _SegmentButton extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: selected ? NexoraColors.primary : NexoraColors.borderSubtle,
+              color:
+                  selected ? NexoraColors.primary : NexoraColors.borderSubtle,
             ),
           ),
           child: Text(
             label,
             style: TextStyle(
-              color: selected ? NexoraColors.primary : NexoraColors.textSecondary,
+              color:
+                  selected ? NexoraColors.primary : NexoraColors.textSecondary,
               fontSize: 13,
               fontWeight: FontWeight.w600,
             ),

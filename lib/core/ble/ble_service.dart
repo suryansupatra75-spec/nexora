@@ -31,7 +31,8 @@ class MethodChannelBleService implements BleService {
   MethodChannelBleService({
     MethodChannel? methodChannel,
     EventChannel? eventChannel,
-  })  : _methodChannel = methodChannel ?? const MethodChannel(_methodChannelName),
+  })  : _methodChannel =
+            methodChannel ?? const MethodChannel(_methodChannelName),
         _eventChannel = eventChannel ?? const EventChannel(_eventChannelName);
 
   static const String _methodChannelName = 'com.nexora.app/ble';

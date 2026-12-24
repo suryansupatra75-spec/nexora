@@ -265,7 +265,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                         (t) => Chip(
                                           label: Text(
                                             t,
-                                            style: const TextStyle(fontSize: 11),
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                            ),
                                           ),
                                           visualDensity: VisualDensity.compact,
                                         ),

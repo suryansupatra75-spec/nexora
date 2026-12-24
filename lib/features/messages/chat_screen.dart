@@ -147,7 +147,8 @@ class _ChatScreenState extends State<ChatScreen> {
                       child: NexoraStateCard(
                         icon: Icons.block_rounded,
                         title: 'User blocked',
-                        message: 'You cannot send or receive messages with this user.',
+                        message:
+                            'You cannot send or receive messages with this user.',
                         accentColor: NexoraColors.error,
                       ),
                     ),

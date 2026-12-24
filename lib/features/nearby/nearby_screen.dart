@@ -333,8 +333,10 @@ class _NearbyScreenState extends State<NearbyScreen> {
                   'Nearby signals appear here once participating devices opt in. Profiles are verified via rotating temporary IDs.',
             )
           else
-            ...signals.map(
-              (signal) => Padding(
+            ...signals.map((signal) {
+              final id = signal.ephemeralId;
+              final shortId = id.length < 6 ? id : id.substring(0, 6);
+              return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Card(
                   child: ListTile(
@@ -351,7 +353,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
                       ),
                     ),
                     title: Text(
-                      'Nearby Member · ${signal.ephemeralId.substring(0, signal.ephemeralId.length < 6 ? signal.ephemeralId.length : 6)}',
+                      'Nearby Member · $shortId',
                       style: const TextStyle(
                         color: NexoraColors.textPrimary,
                         fontWeight: FontWeight.w600,
@@ -366,8 +368,8 @@ class _NearbyScreenState extends State<NearbyScreen> {
                     ),
                   ),
                 ),
-              ),
-            ),
+              );
+            }),
         ],
       ),
     );

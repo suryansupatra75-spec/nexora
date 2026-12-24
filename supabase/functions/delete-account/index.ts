@@ -66,6 +66,11 @@ Deno.serve(async (req: Request) => {
 
   const { error: deleteError } = await adminClient.auth.admin.deleteUser(user.id);
   if (deleteError) {
+    console.error("delete-account failed", {
+      userId: user.id,
+      message: deleteError.message,
+      status: deleteError.status,
+    });
     return new Response(
       JSON.stringify({ error: "Failed to delete account" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },

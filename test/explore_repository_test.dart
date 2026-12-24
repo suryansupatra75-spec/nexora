@@ -41,7 +41,9 @@ void main() {
     expect(repo.expressedInterestIds.contains(created.id), isTrue);
   });
 
-  test('computes complementary skill matches and tracks swap requests', () async {
+  test(
+    'computes complementary skill matches and tracks swap requests',
+    () async {
     final repo = InMemoryExploreRepository(
       initialTeachingSkills: const ['Flutter'],
       initialLearningSkills: const ['Rust'],

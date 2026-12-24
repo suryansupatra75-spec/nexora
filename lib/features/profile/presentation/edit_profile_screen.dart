@@ -96,7 +96,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   validator: InputValidators.bio,
                   decoration: const InputDecoration(
                     labelText: 'Bio',
-                    hintText: 'What are you building or looking to collaborate on?',
+                    hintText:
+                        'What are you building or looking to collaborate on?',
                   ),
                 ),
                 const SizedBox(height: 16),

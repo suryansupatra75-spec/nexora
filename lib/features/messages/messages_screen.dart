@@ -45,7 +45,9 @@ class _MessagesScreenState extends State<MessagesScreen> {
   Widget build(BuildContext context) {
     final query = _searchController.text.trim().toLowerCase();
     final connections = widget.networkRepository.acceptedConnections
-        .where((m) => query.isEmpty || m.displayName.toLowerCase().contains(query))
+        .where(
+          (m) => query.isEmpty || m.displayName.toLowerCase().contains(query),
+        )
         .toList();
 
     return Scaffold(
@@ -83,8 +85,9 @@ class _MessagesScreenState extends State<MessagesScreen> {
                       final thread = widget.networkRepository.messagesWith(
                         member.id,
                       );
-                      final lastMessage =
-                          thread.isNotEmpty ? thread.last.body : member.headline;
+                      final lastMessage = thread.isNotEmpty
+                          ? thread.last.body
+                          : member.headline;
                       final unread = widget.networkRepository.unreadCountFrom(
                         member.id,
                       );
@@ -95,7 +98,8 @@ class _MessagesScreenState extends State<MessagesScreen> {
                       return ListTile(
                         minVerticalPadding: 14,
                         leading: CircleAvatar(
-                          backgroundColor: NexoraColors.primary.withOpacity(0.18),
+                          backgroundColor:
+                              NexoraColors.primary.withOpacity(0.18),
                           child: Text(
                             initial,
                             style: const TextStyle(

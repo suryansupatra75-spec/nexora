@@ -54,13 +54,19 @@ class InMemoryNetworkRepository implements NetworkRepository {
   @override
   Future<void> acceptRequest(String memberId) async {
     if (_blockedIds.contains(memberId)) {
-      throw const NetworkFailure('Cannot accept a request from a blocked user.');
+      throw const NetworkFailure(
+        'Cannot accept a request from a blocked user.',
+      );
     }
     final index = _members.indexWhere((m) => m.id == memberId);
-    if (index == -1) throw const NetworkFailure('Connection request not found.');
+    if (index == -1) {
+      throw const NetworkFailure('Connection request not found.');
+    }
     final member = _members[index];
     if (member.status != ConnectionStatus.pending || !member.isIncoming) {
-      throw const NetworkFailure('Only incoming pending requests can be accepted.');
+      throw const NetworkFailure(
+        'Only incoming pending requests can be accepted.',
+      );
     }
     _members[index] = member.copyWith(status: ConnectionStatus.accepted);
     _notify();
@@ -69,10 +75,14 @@ class InMemoryNetworkRepository implements NetworkRepository {
   @override
   Future<void> declineRequest(String memberId) async {
     final index = _members.indexWhere((m) => m.id == memberId);
-    if (index == -1) throw const NetworkFailure('Connection request not found.');
+    if (index == -1) {
+      throw const NetworkFailure('Connection request not found.');
+    }
     final member = _members[index];
     if (member.status != ConnectionStatus.pending || !member.isIncoming) {
-      throw const NetworkFailure('Only incoming pending requests can be declined.');
+      throw const NetworkFailure(
+        'Only incoming pending requests can be declined.',
+      );
     }
     _members[index] = member.copyWith(status: ConnectionStatus.rejected);
     _notify();
@@ -132,7 +142,9 @@ class InMemoryNetworkRepository implements NetworkRepository {
   }) async {
     final trimmed = body.trim();
     if (trimmed.isEmpty || trimmed.length > 2000) {
-      throw const NetworkFailure('Message must be between 1 and 2000 characters.');
+      throw const NetworkFailure(
+        'Message must be between 1 and 2000 characters.',
+      );
     }
     if (currentUserId == recipientId) {
       throw const NetworkFailure('Cannot message yourself.');

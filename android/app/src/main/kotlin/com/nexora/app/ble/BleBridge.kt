@@ -29,7 +29,6 @@ import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
-import java.nio.charset.StandardCharsets
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -139,11 +138,14 @@ class BleBridge(
     }
 
     private fun handleStartDiscovery(call: MethodCall, result: MethodChannel.Result) {
-        val rawToken = call.argument<String>("ephemeralId")?.trim().orEmpty()
-        if (rawToken.isEmpty() || rawToken.length > MAX_TOKEN_BYTES) {
+        val rawToken = call.argument<String>("ephemeralId")
+            ?.trim()
+            ?.lowercase(Locale.US)
+            .orEmpty()
+        if (!HEX_TOKEN_REGEX.matches(rawToken)) {
             result.error(
                 "INVALID_EPHEMERAL_ID",
-                "A non-empty rotating temporary identifier (<= $MAX_TOKEN_BYTES chars) is required.",
+                "A 16-character hexadecimal rotating temporary identifier is required.",
                 null,
             )
             return
@@ -157,6 +159,11 @@ class BleBridge(
         }
 
         if (!hasRequiredPermissions()) {
+            pendingPermissionResult?.error(
+                "CANCELLED",
+                "Superseded by a newer discovery request.",
+                null,
+            )
             pendingStartToken = rawToken
             pendingPermissionResult = result
             ActivityCompat.requestPermissions(
@@ -195,12 +202,17 @@ class BleBridge(
                 .setConnectable(false)
                 .build()
 
-            val payloadBytes = token.toByteArray(StandardCharsets.UTF_8)
+            val tokenBytes = decodeHexToken(token)
             val advertiseData = AdvertiseData.Builder()
                 .setIncludeDeviceName(false)
                 .setIncludeTxPowerLevel(false)
+                .addServiceData(SERVICE_PARCEL_UUID, tokenBytes)
+                .build()
+
+            val scanResponseData = AdvertiseData.Builder()
+                .setIncludeDeviceName(false)
+                .setIncludeTxPowerLevel(false)
                 .addServiceUuid(SERVICE_PARCEL_UUID)
-                .addServiceData(SERVICE_PARCEL_UUID, payloadBytes)
                 .build()
 
             val advertiseCallback = object : AdvertiseCallback() {
@@ -211,12 +223,18 @@ class BleBridge(
 
             advertiser = leAdvertiser
             activeAdvertiseCallback = advertiseCallback
-            leAdvertiser.startAdvertising(advertiseSettings, advertiseData, advertiseCallback)
+            leAdvertiser.startAdvertising(
+                advertiseSettings,
+                advertiseData,
+                scanResponseData,
+                advertiseCallback,
+            )
         }
 
         // 2. Start BLE scanning strictly scoped to NEXORA's service UUID.
         val leScanner = adapter.bluetoothLeScanner
         if (leScanner == null) {
+            stopBleOperations()
             state = STATE_UNSUPPORTED
             result.success(mapOf("state" to state))
             return
@@ -273,10 +291,9 @@ class BleBridge(
 
     private fun emitSanitizedSignal(scanResult: ScanResult) {
         val bytes = scanResult.scanRecord?.getServiceData(SERVICE_PARCEL_UUID) ?: return
-        if (bytes.isEmpty() || bytes.size > MAX_TOKEN_BYTES) return
+        if (bytes.size != TOKEN_BYTE_LENGTH) return
 
-        val ephemeralId = String(bytes, StandardCharsets.UTF_8).trim()
-        if (ephemeralId.isEmpty()) return
+        val ephemeralId = encodeHexToken(bytes)
 
         val payload = mapOf(
             "ephemeralId" to ephemeralId,
@@ -286,6 +303,24 @@ class BleBridge(
         )
 
         mainHandler.post { eventSink?.success(payload) }
+    }
+
+    private fun decodeHexToken(hex: String): ByteArray {
+        val out = ByteArray(TOKEN_BYTE_LENGTH)
+        for (i in 0 until TOKEN_BYTE_LENGTH) {
+            val high = Character.digit(hex[i * 2], 16)
+            val low = Character.digit(hex[i * 2 + 1], 16)
+            out[i] = ((high shl 4) + low).toByte()
+        }
+        return out
+    }
+
+    private fun encodeHexToken(bytes: ByteArray): String {
+        val sb = StringBuilder(bytes.size * 2)
+        for (b in bytes) {
+            sb.append(String.format(Locale.US, "%02x", b))
+        }
+        return sb.toString()
     }
 
     private fun resolveCurrentState(): String {
@@ -316,6 +351,7 @@ class BleBridge(
             arrayOf(
                 Manifest.permission.BLUETOOTH,
                 Manifest.permission.BLUETOOTH_ADMIN,
+                Manifest.permission.ACCESS_FINE_LOCATION,
             )
         }
     }
@@ -345,7 +381,9 @@ class BleBridge(
         const val STATE_BLUETOOTH_OFF = "bluetooth_off"
 
         const val REQUEST_BLE_PERMISSIONS = 4201
-        const val MAX_TOKEN_BYTES = 16
+        const val TOKEN_BYTE_LENGTH = 8
+        const val TOKEN_HEX_LENGTH = 16
+        private val HEX_TOKEN_REGEX = Regex("^[0-9a-f]{16}$")
 
         private val SERVICE_UUID: UUID = UUID.fromString("7e3a0001-6e65-786f-7261-000000000001")
         private val SERVICE_PARCEL_UUID: ParcelUuid = ParcelUuid(SERVICE_UUID)

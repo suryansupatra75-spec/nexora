@@ -9,8 +9,10 @@ class InMemoryExploreRepository implements ExploreRepository {
     List<SkillExchangeProfile>? peerProfiles,
     List<String>? initialTeachingSkills,
     List<String>? initialLearningSkills,
-  })  : _opportunities = List<Opportunity>.from(initialOpportunities ?? const []),
-        _peerProfiles = List<SkillExchangeProfile>.from(peerProfiles ?? const []),
+  })  : _opportunities =
+            List<Opportunity>.from(initialOpportunities ?? const []),
+        _peerProfiles =
+            List<SkillExchangeProfile>.from(peerProfiles ?? const []),
         _teachingSkills = _normalizeList(initialTeachingSkills ?? const []),
         _learningSkills = _normalizeList(initialLearningSkills ?? const []);
 
@@ -43,7 +45,8 @@ class InMemoryExploreRepository implements ExploreRepository {
   }
 
   @override
-  Set<String> get expressedInterestIds => Set.unmodifiable(_expressedInterestIds);
+  Set<String> get expressedInterestIds =>
+      Set.unmodifiable(_expressedInterestIds);
 
   @override
   List<String> get myTeachingSkills => List.unmodifiable(_teachingSkills);
@@ -52,7 +55,8 @@ class InMemoryExploreRepository implements ExploreRepository {
   List<String> get myLearningSkills => List.unmodifiable(_learningSkills);
 
   @override
-  Set<String> get requestedSwapPeerIds => Set.unmodifiable(_requestedSwapPeerIds);
+  Set<String> get requestedSwapPeerIds =>
+      Set.unmodifiable(_requestedSwapPeerIds);
 
   @override
   Stream<void> get changes => _changesController.stream;
@@ -91,7 +95,8 @@ class InMemoryExploreRepository implements ExploreRepository {
     final opportunity = Opportunity(
       id: 'opp-${_nextId++}',
       authorId: authorId,
-      authorName: authorName.trim().isEmpty ? 'NEXORA Member' : authorName.trim(),
+      authorName:
+          authorName.trim().isEmpty ? 'NEXORA Member' : authorName.trim(),
       kind: kind,
       category: cleanCategory,
       title: cleanTitle,
@@ -116,7 +121,9 @@ class InMemoryExploreRepository implements ExploreRepository {
         );
     if (opp == null) throw const ExploreFailure('Opportunity not found.');
     if (opp.authorId == currentUserId) {
-      throw const ExploreFailure('You cannot express interest in your own post.');
+      throw const ExploreFailure(
+        'You cannot express interest in your own post.',
+      );
     }
 
     if (!_expressedInterestIds.remove(opportunityId)) {

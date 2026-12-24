@@ -249,9 +249,9 @@ class _SkillExchangeScreenState extends State<SkillExchangeScreen> {
                         SizedBox(
                           width: double.infinity,
                           child: isRequested
-                              ? OutlinedButton(
+                              ? const OutlinedButton(
                                   onPressed: null,
-                                  child: const Text('Swap Requested'),
+                                  child: Text('Swap Requested'),
                                 )
                               : ElevatedButton(
                                   onPressed: () {

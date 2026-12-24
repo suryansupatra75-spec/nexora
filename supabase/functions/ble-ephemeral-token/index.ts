@@ -77,7 +77,6 @@ Deno.serve(async (req: Request) => {
   if (payload.action === "issue") {
     const nowIso = new Date().toISOString();
     const expiresAt = new Date(Date.now() + TOKEN_TTL_MS).toISOString();
-    const ephemeralId = generateHexToken();
 
     // Opportunistically clean up expired tokens for this user
     await adminClient
@@ -86,13 +85,30 @@ Deno.serve(async (req: Request) => {
       .eq("user_id", user.id)
       .lt("expires_at", nowIso);
 
-    const { error: insertError } = await adminClient
-      .from("ble_ephemeral_tokens")
-      .insert({
-        user_id: user.id,
-        token: ephemeralId,
-        expires_at: expiresAt,
-      });
+    let ephemeralId = generateHexToken();
+    let insertError: { code?: string; message?: string } | null = null;
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const { error } = await adminClient
+        .from("ble_ephemeral_tokens")
+        .insert({
+          user_id: user.id,
+          token: ephemeralId,
+          expires_at: expiresAt,
+        });
+
+      if (!error) {
+        insertError = null;
+        break;
+      }
+
+      insertError = error;
+      if (error.code === "23505" && attempt === 0) {
+        ephemeralId = generateHexToken();
+        continue;
+      }
+      break;
+    }
 
     if (insertError) return json({ error: "Failed to issue token" }, 500);
 
@@ -133,19 +149,30 @@ Deno.serve(async (req: Request) => {
 
     if (candidateIds.length === 0) return json({ profiles: [] });
 
-    // Exclude any user blocked in either direction
-    const { data: blockRows } = await adminClient
-      .from("blocks")
-      .select("blocker_id, blocked_id")
-      .or(
-        `and(blocker_id.eq.${user.id},blocked_id.in.(${candidateIds.join(",")})),` +
-          `and(blocked_id.eq.${user.id},blocker_id.in.(${candidateIds.join(",")}))`,
-      );
+    // Exclude any user blocked in either direction (fail closed on query error)
+    const [outgoingBlocks, incomingBlocks] = await Promise.all([
+      adminClient
+        .from("blocks")
+        .select("blocked_id")
+        .eq("blocker_id", user.id)
+        .in("blocked_id", candidateIds),
+      adminClient
+        .from("blocks")
+        .select("blocker_id")
+        .eq("blocked_id", user.id)
+        .in("blocker_id", candidateIds),
+    ]);
+
+    if (outgoingBlocks.error || incomingBlocks.error) {
+      return json({ error: "Failed to verify block status" }, 500);
+    }
 
     const blockedIds = new Set<string>();
-    for (const row of blockRows ?? []) {
-      blockedIds.add(row.blocker_id as string);
+    for (const row of outgoingBlocks.data ?? []) {
       blockedIds.add(row.blocked_id as string);
+    }
+    for (const row of incomingBlocks.data ?? []) {
+      blockedIds.add(row.blocker_id as string);
     }
 
     const allowedIds = candidateIds.filter((id) => !blockedIds.has(id));

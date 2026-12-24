@@ -146,7 +146,8 @@ class _CreateOpportunityScreenState extends State<CreateOpportunityScreen> {
                   maxLines: 4,
                   decoration: const InputDecoration(
                     labelText: 'Description',
-                    hintText: 'Share context, timeline, and ideal collaborator.',
+                    hintText:
+                        'Share context, timeline, and ideal collaborator.',
                   ),
                   validator: (value) {
                     final len = value?.trim().length ?? 0;
