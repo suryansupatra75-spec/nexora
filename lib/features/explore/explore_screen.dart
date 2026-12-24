@@ -164,8 +164,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 return FilterChip(
                   label: Text(category),
                   selected: _categoryFilter == category,
-                  onSelected: (_) =>
-                      setState(() => _categoryFilter = category),
+                  onSelected: (_) => setState(() => _categoryFilter = category),
                 );
               },
             ),
