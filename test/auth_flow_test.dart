@@ -14,7 +14,10 @@ class _IdleBleService implements BleService {
   Future<DiscoveryState> getStatus() async => DiscoveryState.idle;
 
   @override
-  Future<DiscoveryState> startDiscovery({required String ephemeralId}) async =>
+  Future<DiscoveryState> startDiscovery({
+    required String ephemeralId,
+    Map<String, Object?>? publicPreview,
+  }) async =>
       DiscoveryState.active;
 
   @override

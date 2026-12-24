@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/ble/ble_service.dart';
+import '../core/storage/local_store.dart';
 import '../core/theme/nexora_theme.dart';
 import '../features/auth/data/in_memory_auth_repository.dart';
 import '../features/auth/domain/auth_models.dart';
@@ -15,12 +16,14 @@ class NexoraApp extends StatefulWidget {
   const NexoraApp({
     super.key,
     this.bleService,
+    this.localStore,
     this.authRepository,
     this.networkRepository,
     this.exploreRepository,
   });
 
   final BleService? bleService;
+  final LocalStore? localStore;
   final AuthRepository? authRepository;
   final NetworkRepository? networkRepository;
   final ExploreRepository? exploreRepository;
@@ -31,6 +34,7 @@ class NexoraApp extends StatefulWidget {
 
 class _NexoraAppState extends State<NexoraApp> {
   late final BleService _bleService;
+  late final LocalStore _localStore;
   late final AuthRepository _authRepository;
   late final NetworkRepository _networkRepository;
   late final ExploreRepository _exploreRepository;
@@ -42,6 +46,7 @@ class _NexoraAppState extends State<NexoraApp> {
   void initState() {
     super.initState();
     _bleService = widget.bleService ?? MethodChannelBleService();
+    _localStore = widget.localStore ?? MethodChannelLocalStore();
     _ownsAuthRepository = widget.authRepository == null;
     _ownsNetworkRepository = widget.networkRepository == null;
     _ownsExploreRepository = widget.exploreRepository == null;
@@ -76,6 +81,7 @@ class _NexoraAppState extends State<NexoraApp> {
           }
           return NexoraAppShell(
             bleService: _bleService,
+            localStore: _localStore,
             authRepository: _authRepository,
             networkRepository: _networkRepository,
             exploreRepository: _exploreRepository,

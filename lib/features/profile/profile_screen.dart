@@ -9,75 +9,59 @@ import 'presentation/public_profile_screen.dart';
 import 'presentation/settings_screen.dart';
 
 /// Tab 5: My Profile & Privacy entry.
-class ProfileScreen extends StatefulWidget {
+class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
     super.key,
     required this.authRepository,
     required this.user,
+    required this.profile,
+    required this.onProfileChanged,
   });
 
   final AuthRepository authRepository;
   final AuthUser user;
+  final UserProfile profile;
+  final ValueChanged<UserProfile> onProfileChanged;
 
-  @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
-}
-
-class _ProfileScreenState extends State<ProfileScreen> {
-  late UserProfile _profile;
-
-  @override
-  void initState() {
-    super.initState();
-    _profile = UserProfile(
-      id: widget.user.id,
-      displayName: widget.user.displayName,
-    );
-  }
-
-  Future<void> _openEditProfile() async {
+  Future<void> _openEditProfile(BuildContext context) async {
     final updated = await Navigator.of(context).push<UserProfile>(
       MaterialPageRoute<UserProfile>(
-        builder: (_) => EditProfileScreen(profile: _profile),
+        builder: (_) => EditProfileScreen(profile: profile),
       ),
     );
-    if (updated != null && mounted) {
-      setState(() => _profile = updated);
+    if (updated != null) {
+      onProfileChanged(updated);
     }
   }
 
-  void _openPublicProfile() {
+  void _openPublicProfile(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => PublicProfileScreen(profile: _profile),
+        builder: (_) => PublicProfileScreen(profile: profile),
       ),
     );
   }
 
-  void _openSettings() {
+  void _openSettings(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SettingsScreen(
-          user: widget.user,
-          profile: _profile,
-          onProfileChanged: (next) {
-            if (mounted) setState(() => _profile = next);
-          },
-          authRepository: widget.authRepository,
+          user: user,
+          profile: profile,
+          onProfileChanged: onProfileChanged,
+          authRepository: authRepository,
         ),
       ),
     );
   }
 
-  void _openPrivacySettings() {
+  void _openPrivacySettings(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => PrivacySettingsScreen(
-          profile: _profile,
-          onProfileChanged: (next) {
-            if (mounted) setState(() => _profile = next);
-          },
-          onDeleteAccount: widget.authRepository.deleteAccount,
+          profile: profile,
+          onProfileChanged: onProfileChanged,
+          onDeleteAccount: authRepository.deleteAccount,
         ),
       ),
     );
@@ -85,8 +69,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final initials = _profile.displayName.trim().isNotEmpty
-        ? _profile.displayName.trim()[0].toUpperCase()
+    final initials = profile.displayName.trim().isNotEmpty
+        ? profile.displayName.trim()[0].toUpperCase()
         : 'N';
 
     return Scaffold(
@@ -95,7 +79,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         actions: [
           IconButton(
             tooltip: 'Settings',
-            onPressed: _openSettings,
+            onPressed: () => _openSettings(context),
             icon: const Icon(Icons.settings_outlined),
           ),
         ],
@@ -139,17 +123,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              _profile.displayName,
+                              profile.displayName,
                               style: const TextStyle(
                                 color: NexoraColors.textPrimary,
                                 fontSize: 18,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            if (_profile.headline.isNotEmpty) ...[
+                            if (profile.headline.isNotEmpty) ...[
                               const SizedBox(height: 2),
                               Text(
-                                _profile.headline,
+                                profile.headline,
                                 style: const TextStyle(
                                   color: NexoraColors.textSecondary,
                                   fontSize: 13,
@@ -161,10 +145,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ],
                   ),
-                  if (_profile.bio.isNotEmpty) ...[
+                  if (profile.bio.isNotEmpty) ...[
                     const SizedBox(height: 14),
                     Text(
-                      _profile.bio,
+                      profile.bio,
                       style: const TextStyle(
                         color: NexoraColors.textSecondary,
                         fontSize: 13,
@@ -177,14 +161,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     children: [
                       Expanded(
                         child: OutlinedButton(
-                          onPressed: _openEditProfile,
+                          onPressed: () => _openEditProfile(context),
                           child: const Text('Edit Profile'),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: OutlinedButton(
-                          onPressed: _openPublicProfile,
+                          onPressed: () => _openPublicProfile(context),
                           child: const Text('Preview Public'),
                         ),
                       ),
@@ -194,7 +178,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
           ),
-          if (_profile.interests.isNotEmpty) ...[
+          if (profile.interests.isNotEmpty) ...[
             const SizedBox(height: 16),
             const Text(
               'Interests',
@@ -208,7 +192,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: _profile.interests
+              children: profile.interests
                   .map(
                     (interest) => Chip(
                       label: Text(interest),
@@ -223,21 +207,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Card(
             child: ListTile(
               leading: Icon(
-                _profile.discoveryEnabled
+                profile.discoveryEnabled
                     ? Icons.radar_rounded
                     : Icons.shield_outlined,
-                color: _profile.discoveryEnabled
+                color: profile.discoveryEnabled
                     ? NexoraColors.success
                     : NexoraColors.textSecondary,
               ),
               title: const Text('Discovery Privacy'),
               subtitle: Text(
-                _profile.discoveryEnabled
+                profile.discoveryEnabled
                     ? 'Enabled · Rotating temporary IDs active'
                     : 'Off by default · Tap to manage',
               ),
               trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: _openPrivacySettings,
+              onTap: () => _openPrivacySettings(context),
             ),
           ),
           const SizedBox(height: 12),
@@ -248,7 +232,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 color: NexoraColors.textSecondary,
               ),
               title: const Text('Sign Out'),
-              onTap: widget.authRepository.signOut,
+              onTap: authRepository.signOut,
             ),
           ),
         ],

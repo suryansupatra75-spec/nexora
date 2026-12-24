@@ -19,7 +19,10 @@ String generateRotatingHexToken() {
 /// Platform-agnostic BLE discovery interface (Android Kotlin first, iOS later).
 abstract class BleService {
   Future<DiscoveryState> getStatus();
-  Future<DiscoveryState> startDiscovery({required String ephemeralId});
+  Future<DiscoveryState> startDiscovery({
+    required String ephemeralId,
+    Map<String, Object?>? publicPreview,
+  });
   Future<DiscoveryState> pauseDiscovery();
   Future<DiscoveryState> stopDiscovery();
   Future<void> openAppSettings();
@@ -50,7 +53,10 @@ class MethodChannelBleService implements BleService {
   }
 
   @override
-  Future<DiscoveryState> startDiscovery({required String ephemeralId}) async {
+  Future<DiscoveryState> startDiscovery({
+    required String ephemeralId,
+    Map<String, Object?>? publicPreview,
+  }) async {
     if (ephemeralId.trim().isEmpty) {
       throw ArgumentError.value(
         ephemeralId,
@@ -58,9 +64,13 @@ class MethodChannelBleService implements BleService {
         'A non-empty rotating temporary identifier is required.',
       );
     }
+    final args = <String, Object?>{'ephemeralId': ephemeralId};
+    if (publicPreview != null) {
+      args['publicPreview'] = publicPreview;
+    }
     final response = await _methodChannel.invokeMapMethod<String, dynamic>(
       'startDiscovery',
-      {'ephemeralId': ephemeralId},
+      args,
     );
     return DiscoveryState.fromWire(response?['state'] as String?);
   }

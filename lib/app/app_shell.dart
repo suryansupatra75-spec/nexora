@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/ble/ble_service.dart';
+import '../core/storage/local_store.dart';
 import '../features/auth/domain/auth_models.dart';
 import '../features/explore/domain/explore_models.dart';
 import '../features/explore/explore_screen.dart';
@@ -8,6 +9,7 @@ import '../features/messages/messages_screen.dart';
 import '../features/nearby/nearby_screen.dart';
 import '../features/network/domain/network_models.dart';
 import '../features/network/network_screen.dart';
+import '../features/profile/domain/user_profile.dart';
 import '../features/profile/profile_screen.dart';
 
 /// Persistent 5-tab navigation shell matching docs/DESIGN.md.
@@ -15,6 +17,7 @@ class NexoraAppShell extends StatefulWidget {
   const NexoraAppShell({
     super.key,
     required this.bleService,
+    required this.localStore,
     required this.authRepository,
     required this.networkRepository,
     required this.exploreRepository,
@@ -22,6 +25,7 @@ class NexoraAppShell extends StatefulWidget {
   });
 
   final BleService bleService;
+  final LocalStore localStore;
   final AuthRepository authRepository;
   final NetworkRepository networkRepository;
   final ExploreRepository exploreRepository;
@@ -33,14 +37,43 @@ class NexoraAppShell extends StatefulWidget {
 
 class _NexoraAppShellState extends State<NexoraAppShell> {
   int _selectedIndex = 0;
+  late UserProfile _profile;
+
+  @override
+  void initState() {
+    super.initState();
+    _profile = UserProfile(
+      id: widget.user.id,
+      displayName: widget.user.displayName,
+    );
+    _loadLocalProfile();
+  }
+
+  Future<void> _loadLocalProfile() async {
+    final json = await widget.localStore.readJson('my_profile');
+    if (json == null || !mounted) return;
+    final loaded = UserProfile.fromLocalJson(json);
+    if (loaded.displayName.trim().isNotEmpty) {
+      setState(() => _profile = loaded);
+    }
+  }
+
+  void _updateProfile(UserProfile next) {
+    setState(() => _profile = next);
+    widget.localStore.writeJson('my_profile', next.toLocalJson());
+  }
 
   @override
   Widget build(BuildContext context) {
     final screens = <Widget>[
-      NearbyScreen(bleService: widget.bleService),
+      NearbyScreen(
+        bleService: widget.bleService,
+        localStore: widget.localStore,
+        currentProfile: _profile,
+      ),
       ExploreScreen(
         currentUserId: widget.user.id,
-        currentUserName: widget.user.displayName,
+        currentUserName: _profile.displayName,
         exploreRepository: widget.exploreRepository,
       ),
       NetworkScreen(
@@ -54,6 +87,8 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
       ProfileScreen(
         authRepository: widget.authRepository,
         user: widget.user,
+        profile: _profile,
+        onProfileChanged: _updateProfile,
       ),
     ];
 

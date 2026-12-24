@@ -4,7 +4,15 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothGatt
+import android.bluetooth.BluetoothGattCallback
+import android.bluetooth.BluetoothGattCharacteristic
+import android.bluetooth.BluetoothGattServer
+import android.bluetooth.BluetoothGattServerCallback
+import android.bluetooth.BluetoothGattService
 import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothProfile
 import android.bluetooth.le.AdvertiseCallback
 import android.bluetooth.le.AdvertiseData
 import android.bluetooth.le.AdvertiseSettings
@@ -30,19 +38,26 @@ import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import org.json.JSONArray
+import org.json.JSONObject
+import java.nio.charset.StandardCharsets
 import java.text.SimpleDateFormat
+import java.util.ArrayDeque
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import java.util.UUID
 
 /**
- * Isolated native Android BLE advertiser & scanner for NEXORA Living Network.
+ * Isolated native Android BLE advertiser, scanner, and opt-in read-only GATT
+ * public-preview server/client for NEXORA Living Network.
  *
  * Privacy invariants:
  *   - Discovery starts IDLE (OFF by default) per Rule 8.
- *   - Advertises ONLY a short rotating ephemeral token inside NEXORA's service data.
- *   - Never emits MAC addresses, names, emails, phones, or exact meter distances.
+ *   - Primary advertisement broadcasts ONLY a raw 8-byte rotating hex token.
+ *   - Read-only GATT preview returns ONLY opted-in { n, h, s } public preview
+ *     (displayName, short headline, top 3 skills) while discovery is ACTIVE.
+ *   - Never emits MAC addresses, emails, phones, permanent IDs, or distances.
  */
 class BleBridge(
     private val activity: Activity,
@@ -58,10 +73,18 @@ class BleBridge(
 
     private var advertiser: BluetoothLeAdvertiser? = null
     private var scanner: BluetoothLeScanner? = null
+    private var gattServer: BluetoothGattServer? = null
+    private var activeClientGatt: BluetoothGatt? = null
     private var activeAdvertiseCallback: AdvertiseCallback? = null
     private var activeScanCallback: ScanCallback? = null
 
+    private var localPreviewBytes: ByteArray = ByteArray(0)
+    private val fetchQueue = ArrayDeque<Pair<BluetoothDevice, String>>()
+    private val lastFetchedMs = HashMap<String, Long>()
+    private var isFetching = false
+
     private var pendingStartToken: String? = null
+    private var pendingStartPreview: ByteArray = ByteArray(0)
     private var pendingPermissionResult: MethodChannel.Result? = null
 
     init {
@@ -80,6 +103,7 @@ class BleBridge(
             }
             "stopDiscovery" -> {
                 stopBleOperations()
+                lastFetchedMs.clear()
                 state = STATE_IDLE
                 result.success(mapOf("state" to state))
             }
@@ -101,8 +125,10 @@ class BleBridge(
         if (requestCode != REQUEST_BLE_PERMISSIONS) return false
         val pendingResult = pendingPermissionResult
         val pendingToken = pendingStartToken
+        val pendingPreview = pendingStartPreview
         pendingPermissionResult = null
         pendingStartToken = null
+        pendingStartPreview = ByteArray(0)
 
         val allGranted = grantResults.isNotEmpty() &&
             grantResults.all { it == PackageManager.PERMISSION_GRANTED }
@@ -114,7 +140,7 @@ class BleBridge(
         }
 
         if (pendingToken != null && pendingResult != null) {
-            startBleWithPermissions(pendingToken, pendingResult)
+            startBleWithPermissions(pendingToken, pendingPreview, pendingResult)
         } else {
             pendingResult?.success(mapOf("state" to resolveCurrentState()))
         }
@@ -136,21 +162,25 @@ class BleBridge(
         eventSink = null
         pendingPermissionResult = null
         pendingStartToken = null
+        pendingStartPreview = ByteArray(0)
     }
 
     private fun handleStartDiscovery(call: MethodCall, result: MethodChannel.Result) {
-        val rawToken = call.argument<String>("ephemeralId")
+        val normalizedToken = call.argument<String>("ephemeralId")
             ?.trim()
             ?.lowercase(Locale.US)
             .orEmpty()
-        if (!HEX_TOKEN_REGEX.matches(rawToken)) {
+        if (!HEX_TOKEN_REGEX.matches(normalizedToken)) {
             result.error(
                 "INVALID_EPHEMERAL_ID",
-                "A 16-character hexadecimal rotating temporary identifier is required.",
+                "A 16-character lowercase hex temporary identifier is required.",
                 null,
             )
             return
         }
+
+        val previewMap = call.argument<Map<*, *>>("publicPreview")
+        val previewBytes = encodePublicPreview(previewMap)
 
         val adapter = getBluetoothAdapter()
         if (adapter == null || !activity.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE)) {
@@ -162,10 +192,11 @@ class BleBridge(
         if (!hasRequiredPermissions()) {
             pendingPermissionResult?.error(
                 "CANCELLED",
-                "Superseded by a newer discovery request.",
+                "Replaced by a newer discovery request.",
                 null,
             )
-            pendingStartToken = rawToken
+            pendingStartToken = normalizedToken
+            pendingStartPreview = previewBytes
             pendingPermissionResult = result
             ActivityCompat.requestPermissions(
                 activity,
@@ -175,13 +206,18 @@ class BleBridge(
             return
         }
 
-        startBleWithPermissions(rawToken, result)
+        startBleWithPermissions(normalizedToken, previewBytes, result)
     }
 
     @SuppressLint("MissingPermission")
-    private fun startBleWithPermissions(token: String, result: MethodChannel.Result) {
-        val adapter = getBluetoothAdapter()
-        if (adapter == null) {
+    private fun startBleWithPermissions(
+        token: String,
+        previewBytes: ByteArray,
+        result: MethodChannel.Result,
+    ) {
+        val manager = activity.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
+        val adapter = manager?.adapter
+        if (manager == null || adapter == null) {
             state = STATE_UNSUPPORTED
             result.success(mapOf("state" to state))
             return
@@ -193,14 +229,20 @@ class BleBridge(
         }
 
         stopBleOperations()
+        localPreviewBytes = previewBytes
 
-        // 1. Start minimal BLE advertising with only the rotating token.
+        // 1. Start read-only GATT server for opt-in peer preview reads.
+        if (localPreviewBytes.isNotEmpty()) {
+            startGattServer(manager)
+        }
+
+        // 2. Start balanced connectable advertising carrying ONLY the 8-byte token.
         val leAdvertiser = adapter.bluetoothLeAdvertiser
         if (leAdvertiser != null) {
             val advertiseSettings = AdvertiseSettings.Builder()
                 .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_BALANCED)
                 .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM)
-                .setConnectable(false)
+                .setConnectable(localPreviewBytes.isNotEmpty())
                 .build()
 
             val tokenBytes = decodeHexToken(token)
@@ -232,7 +274,7 @@ class BleBridge(
             )
         }
 
-        // 2. Start BLE scanning strictly scoped to NEXORA's service UUID.
+        // 3. Start fast foreground BLE scan matching primary serviceData & UUID.
         val leScanner = adapter.bluetoothLeScanner
         if (leScanner == null) {
             stopBleOperations()
@@ -241,7 +283,6 @@ class BleBridge(
             return
         }
 
-        // Match BOTH primary serviceData (instant on Android) and scanResponse serviceUuid.
         val uuidFilter = ScanFilter.Builder()
             .setServiceUuid(SERVICE_PARCEL_UUID)
             .build()
@@ -255,12 +296,12 @@ class BleBridge(
 
         val scanCallback = object : ScanCallback() {
             override fun onScanResult(callbackType: Int, scanResult: ScanResult) {
-                emitSanitizedSignal(scanResult)
+                handleScanResult(scanResult)
             }
 
             override fun onBatchScanResults(results: MutableList<ScanResult>) {
                 for (item in results) {
-                    emitSanitizedSignal(item)
+                    handleScanResult(item)
                 }
             }
         }
@@ -274,11 +315,256 @@ class BleBridge(
     }
 
     @SuppressLint("MissingPermission")
+    private fun startGattServer(manager: BluetoothManager) {
+        try {
+            val server = manager.openGattServer(activity, object : BluetoothGattServerCallback() {
+                override fun onCharacteristicReadRequest(
+                    device: BluetoothDevice,
+                    requestId: Int,
+                    offset: Int,
+                    characteristic: BluetoothGattCharacteristic,
+                ) {
+                    if (characteristic.uuid != PREVIEW_CHAR_UUID) {
+                        gattServer?.sendResponse(
+                            device,
+                            requestId,
+                            BluetoothGatt.GATT_FAILURE,
+                            offset,
+                            null,
+                        )
+                        return
+                    }
+                    val data = localPreviewBytes
+                    val slice = if (offset >= data.size) {
+                        ByteArray(0)
+                    } else {
+                        data.copyOfRange(offset, data.size)
+                    }
+                    gattServer?.sendResponse(
+                        device,
+                        requestId,
+                        BluetoothGatt.GATT_SUCCESS,
+                        offset,
+                        slice,
+                    )
+                }
+            }) ?: return
+
+            val service = BluetoothGattService(
+                SERVICE_UUID,
+                BluetoothGattService.SERVICE_TYPE_PRIMARY,
+            )
+            val characteristic = BluetoothGattCharacteristic(
+                PREVIEW_CHAR_UUID,
+                BluetoothGattCharacteristic.PROPERTY_READ,
+                BluetoothGattCharacteristic.PERMISSION_READ,
+            )
+            service.addCharacteristic(characteristic)
+            server.addService(service)
+            gattServer = server
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Unable to open GATT server: ${e.message}")
+        }
+    }
+
+    private fun handleScanResult(scanResult: ScanResult) {
+        val bytes = scanResult.scanRecord?.getServiceData(SERVICE_PARCEL_UUID) ?: return
+        if (bytes.size != TOKEN_BYTE_LENGTH) return
+
+        val ephemeralId = encodeHexToken(bytes)
+        // Emit base signal immediately so UI detects the device fast.
+        mainHandler.post {
+            eventSink?.success(
+                mapOf(
+                    "ephemeralId" to ephemeralId,
+                    "seenAtIso" to utcNowIso(),
+                    "approxBand" to "nearby",
+                ),
+            )
+        }
+
+        // Queue throttled read-only GATT preview fetch (max once per 60s per token).
+        val now = System.currentTimeMillis()
+        val last = lastFetchedMs[ephemeralId] ?: 0L
+        if (now - last < FETCH_COOLDOWN_MS) return
+        lastFetchedMs[ephemeralId] = now
+
+        val device = scanResult.device ?: return
+        mainHandler.post {
+            fetchQueue.addLast(Pair(device, ephemeralId))
+            processNextFetch()
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun processNextFetch() {
+        if (isFetching || state != STATE_ACTIVE) return
+        val next = fetchQueue.pollFirst() ?: return
+        val (device, ephemeralId) = next
+        if (!hasRequiredPermissions()) return
+
+        isFetching = true
+        try {
+            val gattCallback = object : BluetoothGattCallback() {
+                override fun onConnectionStateChange(
+                    gatt: BluetoothGatt,
+                    status: Int,
+                    newState: Int,
+                ) {
+                    if (newState == BluetoothProfile.STATE_CONNECTED &&
+                        status == BluetoothGatt.GATT_SUCCESS
+                    ) {
+                        gatt.discoverServices()
+                    } else if (newState == BluetoothProfile.STATE_DISCONNECTED ||
+                        status != BluetoothGatt.GATT_SUCCESS
+                    ) {
+                        finishGattFetch(gatt)
+                    }
+                }
+
+                override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
+                    if (status != BluetoothGatt.GATT_SUCCESS) {
+                        finishGattFetch(gatt)
+                        return
+                    }
+                    val char = gatt.getService(SERVICE_UUID)
+                        ?.getCharacteristic(PREVIEW_CHAR_UUID)
+                    if (char == null || !gatt.readCharacteristic(char)) {
+                        finishGattFetch(gatt)
+                    }
+                }
+
+                @Deprecated("Deprecated in Java")
+                override fun onCharacteristicRead(
+                    gatt: BluetoothGatt,
+                    characteristic: BluetoothGattCharacteristic,
+                    status: Int,
+                ) {
+                    if (status == BluetoothGatt.GATT_SUCCESS &&
+                        characteristic.uuid == PREVIEW_CHAR_UUID
+                    ) {
+                        emitPreviewFromBytes(ephemeralId, characteristic.value)
+                    }
+                    finishGattFetch(gatt)
+                }
+
+                override fun onCharacteristicRead(
+                    gatt: BluetoothGatt,
+                    characteristic: BluetoothGattCharacteristic,
+                    value: ByteArray,
+                    status: Int,
+                ) {
+                    if (status == BluetoothGatt.GATT_SUCCESS &&
+                        characteristic.uuid == PREVIEW_CHAR_UUID
+                    ) {
+                        emitPreviewFromBytes(ephemeralId, value)
+                    }
+                    finishGattFetch(gatt)
+                }
+            }
+
+            activeClientGatt = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                device.connectGatt(
+                    activity,
+                    false,
+                    gattCallback,
+                    BluetoothDevice.TRANSPORT_LE,
+                )
+            } else {
+                device.connectGatt(activity, false, gattCallback)
+            }
+
+            // Timeout safeguard so a dropped handshake never blocks the queue.
+            mainHandler.postDelayed({
+                if (isFetching) {
+                    activeClientGatt?.let { finishGattFetch(it) }
+                }
+            }, GATT_TIMEOUT_MS)
+        } catch (e: SecurityException) {
+            isFetching = false
+            Log.w(TAG, "GATT read skipped: ${e.message}")
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun finishGattFetch(gatt: BluetoothGatt) {
+        try {
+            gatt.disconnect()
+            gatt.close()
+        } catch (_: Exception) {
+        }
+        mainHandler.post {
+            if (activeClientGatt === gatt) activeClientGatt = null
+            isFetching = false
+            processNextFetch()
+        }
+    }
+
+    private fun emitPreviewFromBytes(ephemeralId: String, bytes: ByteArray?) {
+        if (bytes == null || bytes.isEmpty() || bytes.size > MAX_PREVIEW_BYTES) return
+        try {
+            val obj = JSONObject(String(bytes, StandardCharsets.UTF_8))
+            val name = obj.optString("n", "").trim().take(48)
+            if (name.isEmpty()) return
+            val headline = obj.optString("h", "").trim().take(80)
+            val skillsArray = obj.optJSONArray("s")
+            val skills = mutableListOf<String>()
+            if (skillsArray != null) {
+                for (i in 0 until minOf(skillsArray.length(), 3)) {
+                    val s = skillsArray.optString(i, "").trim().take(24)
+                    if (s.isNotEmpty()) skills.add(s)
+                }
+            }
+
+            val payload = mapOf(
+                "ephemeralId" to ephemeralId,
+                "seenAtIso" to utcNowIso(),
+                "approxBand" to "nearby",
+                "displayName" to name,
+                "headline" to headline,
+                "skills" to skills,
+            )
+            mainHandler.post { eventSink?.success(payload) }
+        } catch (_: Exception) {
+            // Ignore malformed peer payloads safely.
+        }
+    }
+
+    private fun encodePublicPreview(previewMap: Map<*, *>?): ByteArray {
+        if (previewMap == null) return ByteArray(0)
+        val name = (previewMap["displayName"] as? String)?.trim().orEmpty().take(40)
+        if (name.isEmpty()) return ByteArray(0)
+        val headline = (previewMap["headline"] as? String)?.trim().orEmpty().take(64)
+        val skillsRaw = previewMap["skills"] as? List<*>
+        val skillsJson = JSONArray()
+        skillsRaw?.take(3)?.forEach { item ->
+            val s = (item as? String)?.trim().orEmpty().take(20)
+            if (s.isNotEmpty()) skillsJson.put(s)
+        }
+        val obj = JSONObject().apply {
+            put("n", name)
+            if (headline.isNotEmpty()) put("h", headline)
+            if (skillsJson.length() > 0) put("s", skillsJson)
+        }
+        val bytes = obj.toString().toByteArray(StandardCharsets.UTF_8)
+        return if (bytes.size <= MAX_PREVIEW_BYTES) bytes else ByteArray(0)
+    }
+
+    @SuppressLint("MissingPermission")
     private fun stopBleOperations() {
+        fetchQueue.clear()
+        isFetching = false
+        try {
+            activeClientGatt?.disconnect()
+            activeClientGatt?.close()
+        } catch (_: Exception) {
+        } finally {
+            activeClientGatt = null
+        }
+
         try {
             activeAdvertiseCallback?.let { advertiser?.stopAdvertising(it) }
         } catch (_: SecurityException) {
-            // Permission may have been revoked while app was backgrounded.
         } finally {
             activeAdvertiseCallback = null
             advertiser = null
@@ -287,43 +573,30 @@ class BleBridge(
         try {
             activeScanCallback?.let { scanner?.stopScan(it) }
         } catch (_: SecurityException) {
-            // Permission may have been revoked while app was backgrounded.
         } finally {
             activeScanCallback = null
             scanner = null
         }
-    }
 
-    private fun emitSanitizedSignal(scanResult: ScanResult) {
-        val bytes = scanResult.scanRecord?.getServiceData(SERVICE_PARCEL_UUID) ?: return
-        if (bytes.size != TOKEN_BYTE_LENGTH) return
-
-        val ephemeralId = encodeHexToken(bytes)
-
-        val payload = mapOf(
-            "ephemeralId" to ephemeralId,
-            "seenAtIso" to utcNowIso(),
-            // Never claim exact meter distance over BLE.
-            "approxBand" to "nearby",
-        )
-
-        mainHandler.post { eventSink?.success(payload) }
+        try {
+            gattServer?.clearServices()
+            gattServer?.close()
+        } catch (_: Exception) {
+        } finally {
+            gattServer = null
+        }
     }
 
     private fun decodeHexToken(hex: String): ByteArray {
-        val out = ByteArray(TOKEN_BYTE_LENGTH)
-        for (i in 0 until TOKEN_BYTE_LENGTH) {
-            val high = Character.digit(hex[i * 2], 16)
-            val low = Character.digit(hex[i * 2 + 1], 16)
-            out[i] = ((high shl 4) + low).toByte()
+        return ByteArray(TOKEN_BYTE_LENGTH) { i ->
+            hex.substring(i * 2, i * 2 + 2).toInt(16).toByte()
         }
-        return out
     }
 
     private fun encodeHexToken(bytes: ByteArray): String {
         val sb = StringBuilder(bytes.size * 2)
         for (b in bytes) {
-            sb.append(String.format(Locale.US, "%02x", b))
+            sb.append(String.format(Locale.US, "%02x", b.toInt() and 0xFF))
         }
         return sb.toString()
     }
@@ -388,10 +661,14 @@ class BleBridge(
         const val REQUEST_BLE_PERMISSIONS = 4201
         const val TOKEN_BYTE_LENGTH = 8
         const val TOKEN_HEX_LENGTH = 16
+        const val MAX_PREVIEW_BYTES = 220
+        const val FETCH_COOLDOWN_MS = 60_000L
+        const val GATT_TIMEOUT_MS = 6_000L
         private const val TAG = "NexoraBleBridge"
         private val HEX_TOKEN_REGEX = Regex("^[0-9a-f]{16}$")
 
         private val SERVICE_UUID: UUID = UUID.fromString("7e3a0001-6e65-786f-7261-000000000001")
+        private val PREVIEW_CHAR_UUID: UUID = UUID.fromString("7e3a0002-6e65-786f-7261-000000000001")
         private val SERVICE_PARCEL_UUID: ParcelUuid = ParcelUuid(SERVICE_UUID)
     }
 }

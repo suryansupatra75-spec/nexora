@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/ble/ble_models.dart';
 import '../../core/ble/ble_service.dart';
 import '../../core/config/app_config.dart';
+import '../../core/storage/local_store.dart';
 import '../../core/theme/nexora_colors.dart';
 import '../../core/widgets/nexora_logo.dart';
 import '../../core/widgets/state_cards.dart';
@@ -25,10 +26,14 @@ class NearbyScreen extends StatefulWidget {
   const NearbyScreen({
     super.key,
     required this.bleService,
+    this.localStore,
+    this.currentProfile,
     this.profileResolver,
   });
 
   final BleService bleService;
+  final LocalStore? localStore;
+  final UserProfile? currentProfile;
   final NearbyProfileResolver? profileResolver;
 
   @override
@@ -59,20 +64,64 @@ class _NearbyScreenState extends State<NearbyScreen> {
   void initState() {
     super.initState();
     _loadStatus();
+    _loadCachedSignals();
     _signalSubscription = widget.bleService.nearbySignals.listen(
       (signal) {
         if (!mounted || signal.ephemeralId.isEmpty) return;
-        final isNew = !_signalsByToken.containsKey(signal.ephemeralId);
-        _signalsByToken[signal.ephemeralId] = signal;
-        if (isNew) {
+        final existing = _signalsByToken[signal.ephemeralId];
+        final merged =
+            existing == null ? signal : existing.mergeWith(signal);
+        final isNew = existing == null;
+        final gainedPreview =
+            existing != null && !existing.hasPreview && merged.hasPreview;
+        _signalsByToken[signal.ephemeralId] = merged;
+        if (isNew || gainedPreview) {
           setState(() {});
-          _resolveNearbyProfiles();
+          _persistSignals();
+          if (!merged.hasPreview) {
+            _resolveNearbyProfiles();
+          }
         }
       },
       onError: (_) {
         // Ignore transient platform stream errors; status banner handles state.
       },
     );
+  }
+
+  Future<void> _loadCachedSignals() async {
+    final store = widget.localStore;
+    if (store == null) return;
+    final json = await store.readJson('nearby_cache');
+    final rawList = json?['signals'];
+    if (rawList is not List || !mounted) return;
+    var loaded = false;
+    for (final item in rawList) {
+      if (item is Map) {
+        final sig = NearbySignal.fromMap(item);
+        if (sig.ephemeralId.isNotEmpty) {
+          _signalsByToken[sig.ephemeralId] = sig;
+          loaded = true;
+        }
+      }
+    }
+    if (loaded && mounted) setState(() {});
+  }
+
+  Future<void> _persistSignals() async {
+    final store = widget.localStore;
+    if (store == null) return;
+    final list = _signalsByToken.values.take(30).map((s) => s.toJson()).toList();
+    await store.writeJson('nearby_cache', {'signals': list});
+  }
+
+  String _formatSeenDate(DateTime dt) {
+    final local = dt.toLocal();
+    final hh = local.hour.toString().padLeft(2, '0');
+    final mm = local.minute.toString().padLeft(2, '0');
+    final mo = local.month.toString().padLeft(2, '0');
+    final da = local.day.toString().padLeft(2, '0');
+    return 'Seen $da/$mo $hh:$mm · Nearby';
   }
 
   Future<void> _resolveNearbyProfiles() async {
@@ -149,6 +198,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
           ? await widget.bleService.pauseDiscovery()
           : await widget.bleService.startDiscovery(
               ephemeralId: generateRotatingHexToken(),
+              publicPreview: widget.currentProfile?.toBlePreview(),
             );
       if (mounted) setState(() => _state = next);
     } catch (_) {
@@ -424,6 +474,44 @@ class _NearbyScreenState extends State<NearbyScreen> {
                 ),
               ),
             )
+          else if (_signalsByToken.values.any((s) => s.hasPreview))
+            ...signals.where((s) => s.hasPreview).map((sig) {
+              final profile = UserProfile(
+                id: sig.ephemeralId,
+                displayName: sig.displayName,
+                headline: sig.headline,
+                skills: sig.skills,
+              );
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    NearbyUserCard(
+                      profile: profile,
+                      onViewProfile: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                PublicProfileScreen(profile: profile),
+                          ),
+                        );
+                      },
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 8, top: 4),
+                      child: Text(
+                        _formatSeenDate(sig.seenAt),
+                        style: const TextStyle(
+                          color: NexoraColors.textMuted,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            })
           else if (_resolving)
             const Card(
               child: ListTile(

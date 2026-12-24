@@ -50,5 +50,23 @@ void main() {
       final signal = NearbySignal.fromMap({'ephemeralId': 'temp-xyz'});
       expect(signal.approxBand, 'nearby');
     });
+
+    test('merges optional public preview fields cleanly', () {
+      final base = NearbySignal.fromMap({'ephemeralId': 'aabbccdd11223344'});
+      expect(base.hasPreview, isFalse);
+
+      final enriched = base.mergeWith(
+        NearbySignal.fromMap({
+          'ephemeralId': 'aabbccdd11223344',
+          'displayName': 'Elena Vance',
+          'headline': 'UI Designer',
+          'skills': ['Figma', 'Flutter'],
+        }),
+      );
+      expect(enriched.hasPreview, isTrue);
+      expect(enriched.displayName, 'Elena Vance');
+      expect(enriched.skills, ['Figma', 'Flutter']);
+      expect(enriched.toJson()['displayName'], 'Elena Vance');
+    });
   });
 }

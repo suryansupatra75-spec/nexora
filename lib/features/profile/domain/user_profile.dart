@@ -105,6 +105,71 @@ class UserProfile {
       ? socialLinks.where((l) => l.isVisible).toList(growable: false)
       : const [];
 
+  /// Minimal opted-in public preview served over read-only BLE GATT while
+  /// discovery is active. Never includes email, phone, or permanent IDs.
+  Map<String, Object?> toBlePreview() {
+    return {
+      'displayName': displayName.trim(),
+      'headline': headline.trim(),
+      'skills': skills.take(3).toList(),
+    };
+  }
+
+  Map<String, dynamic> toLocalJson() {
+    return {
+      'id': id,
+      'displayName': displayName,
+      'headline': headline,
+      'bio': bio,
+      'avatarUrl': avatarUrl,
+      'coverUrl': coverUrl,
+      'roleLabel': roleLabel,
+      'statusLabel': statusLabel,
+      'experienceSummary': experienceSummary,
+      'interests': interests,
+      'networkingGoals': networkingGoals,
+      'skills': skills,
+      'discoveryEnabled': discoveryEnabled,
+      'showApproxPresence': showApproxPresence,
+      'autoPauseHours': autoPauseHours,
+      'isPublic': isPublic,
+      'showBio': showBio,
+      'showExperience': showExperience,
+      'showProjects': showProjects,
+      'showSocialLinks': showSocialLinks,
+    };
+  }
+
+  factory UserProfile.fromLocalJson(Map<String, dynamic> json) {
+    List<String> strList(Object? raw) {
+      if (raw is! List) return const [];
+      return raw.map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
+    }
+
+    return UserProfile(
+      id: (json['id'] as String?) ?? '',
+      displayName: (json['displayName'] as String?) ?? '',
+      headline: (json['headline'] as String?) ?? '',
+      bio: (json['bio'] as String?) ?? '',
+      avatarUrl: json['avatarUrl'] as String?,
+      coverUrl: json['coverUrl'] as String?,
+      roleLabel: (json['roleLabel'] as String?) ?? '',
+      statusLabel: (json['statusLabel'] as String?) ?? '',
+      experienceSummary: (json['experienceSummary'] as String?) ?? '',
+      interests: strList(json['interests']),
+      networkingGoals: strList(json['networkingGoals']),
+      skills: strList(json['skills']),
+      discoveryEnabled: (json['discoveryEnabled'] as bool?) ?? false,
+      showApproxPresence: (json['showApproxPresence'] as bool?) ?? true,
+      autoPauseHours: (json['autoPauseHours'] as int?) ?? 1,
+      isPublic: (json['isPublic'] as bool?) ?? true,
+      showBio: (json['showBio'] as bool?) ?? true,
+      showExperience: (json['showExperience'] as bool?) ?? true,
+      showProjects: (json['showProjects'] as bool?) ?? true,
+      showSocialLinks: (json['showSocialLinks'] as bool?) ?? true,
+    );
+  }
+
   UserProfile copyWith({
     String? displayName,
     String? headline,

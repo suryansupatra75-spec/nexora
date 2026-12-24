@@ -15,7 +15,10 @@ class _FakeBleService implements BleService {
   Future<DiscoveryState> getStatus() async => _state;
 
   @override
-  Future<DiscoveryState> startDiscovery({required String ephemeralId}) async {
+  Future<DiscoveryState> startDiscovery({
+    required String ephemeralId,
+    Map<String, Object?>? publicPreview,
+  }) async {
     _state = DiscoveryState.active;
     return _state;
   }
