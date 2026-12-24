@@ -50,8 +50,7 @@ class InMemoryExploreRepository implements ExploreRepository {
       Set.unmodifiable(_expressedInterestIds);
 
   @override
-  Set<String> get savedOpportunityIds =>
-      Set.unmodifiable(_savedOpportunityIds);
+  Set<String> get savedOpportunityIds => Set.unmodifiable(_savedOpportunityIds);
 
   @override
   List<String> get myTeachingSkills => List.unmodifiable(_teachingSkills);
