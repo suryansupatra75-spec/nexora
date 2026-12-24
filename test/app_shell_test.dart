@@ -1,0 +1,90 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nexora/app/app.dart';
+import 'package:nexora/core/ble/ble_models.dart';
+import 'package:nexora/core/ble/ble_service.dart';
+
+class _FakeBleService implements BleService {
+  DiscoveryState _state = DiscoveryState.idle;
+  final _controller = StreamController<NearbySignal>.broadcast();
+
+  @override
+  Future<DiscoveryState> getStatus() async => _state;
+
+  @override
+  Future<DiscoveryState> startDiscovery({required String ephemeralId}) async {
+    _state = DiscoveryState.active;
+    return _state;
+  }
+
+  @override
+  Future<DiscoveryState> pauseDiscovery() async {
+    _state = DiscoveryState.paused;
+    return _state;
+  }
+
+  @override
+  Future<DiscoveryState> stopDiscovery() async {
+    _state = DiscoveryState.idle;
+    return _state;
+  }
+
+  @override
+  Stream<NearbySignal> get nearbySignals => _controller.stream;
+}
+
+void main() {
+  testWidgets('renders 5-tab navigation shell with discovery OFF by default', (
+    tester,
+  ) async {
+    await tester.pumpWidget(NexoraApp(bleService: _FakeBleService()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('NEXORA'), findsOneWidget);
+    expect(find.text('Discovery Off (Default)'), findsOneWidget);
+    expect(find.text('Nearby'), findsOneWidget);
+    expect(find.text('Explore'), findsOneWidget);
+    expect(find.text('Network'), findsOneWidget);
+    expect(find.text('Messages'), findsOneWidget);
+    expect(find.text('Profile'), findsOneWidget);
+  });
+
+  testWidgets('toggles discovery start, pause, and stop', (tester) async {
+    await tester.pumpWidget(NexoraApp(bleService: _FakeBleService()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Start Discovery'));
+    await tester.pumpAndSettle();
+    expect(find.text('Discovery Active · BLE Nearby'), findsOneWidget);
+
+    await tester.tap(find.text('Pause Discovery'));
+    await tester.pumpAndSettle();
+    expect(find.text('Discovery Paused'), findsOneWidget);
+
+    await tester.tap(find.text('Stop'));
+    await tester.pumpAndSettle();
+    expect(find.text('Discovery Off (Default)'), findsOneWidget);
+  });
+
+  testWidgets('switches across all 5 tabs', (tester) async {
+    await tester.pumpWidget(NexoraApp(bleService: _FakeBleService()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Explore'));
+    await tester.pumpAndSettle();
+    expect(find.text('Opportunity Radar'), findsOneWidget);
+
+    await tester.tap(find.text('Network'));
+    await tester.pumpAndSettle();
+    expect(find.text('Connections & Requests'), findsOneWidget);
+
+    await tester.tap(find.text('Messages'));
+    await tester.pumpAndSettle();
+    expect(find.text('Private Messaging'), findsOneWidget);
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    expect(find.text('Profile & Privacy'), findsOneWidget);
+  });
+}
