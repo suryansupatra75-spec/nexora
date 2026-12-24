@@ -46,9 +46,8 @@ class NearbySignal {
       ephemeralId: ephemeralId,
       seenAt: incoming.seenAt,
       approxBand: incoming.approxBand,
-      displayName: incoming.displayName.isNotEmpty
-          ? incoming.displayName
-          : displayName,
+      displayName:
+          incoming.displayName.isNotEmpty ? incoming.displayName : displayName,
       headline: incoming.headline.isNotEmpty ? incoming.headline : headline,
       skills: incoming.skills.isNotEmpty ? incoming.skills : skills,
     );

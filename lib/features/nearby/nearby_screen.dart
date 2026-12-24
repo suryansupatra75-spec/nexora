@@ -69,8 +69,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
       (signal) {
         if (!mounted || signal.ephemeralId.isEmpty) return;
         final existing = _signalsByToken[signal.ephemeralId];
-        final merged =
-            existing == null ? signal : existing.mergeWith(signal);
+        final merged = existing == null ? signal : existing.mergeWith(signal);
         final isNew = existing == null;
         final gainedPreview =
             existing != null && !existing.hasPreview && merged.hasPreview;
