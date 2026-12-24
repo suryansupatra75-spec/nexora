@@ -7,7 +7,7 @@ import '../domain/auth_models.dart';
 import 'forgot_password_screen.dart';
 import 'signup_screen.dart';
 
-/// Login screen matching Stitch (`NEXORA - Login`).
+/// Login screen with minimal chrome and inline error feedback.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.authRepository});
 
@@ -47,7 +47,9 @@ class _LoginScreenState extends State<LoginScreen> {
     } on AuthFailure catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Unable to sign in right now.');
+      if (mounted) {
+        setState(() => _error = 'Unable to sign in right now. Try again.');
+      }
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -56,29 +58,36 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const NexoraLogo(size: 24)),
+      appBar: AppBar(),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
           child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: NexoraLogo(size: 30),
+                ),
+                const SizedBox(height: 16),
                 const Text(
                   'Welcome back',
                   style: TextStyle(
                     color: NexoraColors.textPrimary,
-                    fontSize: 28,
+                    fontSize: 26,
                     fontWeight: FontWeight.w700,
+                    letterSpacing: -0.5,
                   ),
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Sign in to continue networking.',
+                  'Sign in to your NEXORA account.',
                   style: TextStyle(
                     color: NexoraColors.textSecondary,
                     fontSize: 14,
+                    height: 1.45,
                   ),
                 ),
                 const SizedBox(height: 28),
@@ -90,6 +99,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   decoration: const InputDecoration(
                     labelText: 'Email',
                     hintText: 'you@example.com',
+                    prefixIcon: Icon(
+                      Icons.mail_outline_rounded,
+                      size: 20,
+                      color: NexoraColors.textMuted,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -101,21 +115,36 @@ class _LoginScreenState extends State<LoginScreen> {
                   onFieldSubmitted: (_) => _submit(),
                   decoration: InputDecoration(
                     labelText: 'Password',
+                    prefixIcon: const Icon(
+                      Icons.lock_outline_rounded,
+                      size: 20,
+                      color: NexoraColors.textMuted,
+                    ),
                     suffixIcon: IconButton(
                       onPressed: () {
                         setState(() => _obscurePassword = !_obscurePassword);
                       },
+                      color: NexoraColors.textMuted,
                       icon: Icon(
                         _obscurePassword
                             ? Icons.visibility_outlined
                             : Icons.visibility_off_outlined,
+                        size: 20,
                       ),
                     ),
                   ),
                 ),
+                const SizedBox(height: 4),
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: NexoraColors.textSecondary,
+                      textStyle: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
                     onPressed: () {
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
@@ -130,22 +159,22 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 8),
-                  Text(
-                    _error!,
-                    style: const TextStyle(
-                      color: NexoraColors.error,
-                      fontSize: 13,
-                    ),
-                  ),
+                  _InlineErrorBanner(message: _error!),
                 ],
                 const SizedBox(height: 16),
                 ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(50),
+                  ),
                   onPressed: _submitting ? null : _submit,
                   child: _submitting
                       ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
                         )
                       : const Text('Log In'),
                 ),
@@ -154,8 +183,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     const Text(
-                      "Don't have an account?",
-                      style: TextStyle(color: NexoraColors.textSecondary),
+                      'New to NEXORA?',
+                      style: TextStyle(
+                        color: NexoraColors.textSecondary,
+                        fontSize: 14,
+                      ),
                     ),
                     TextButton(
                       onPressed: () {
@@ -167,7 +199,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         );
                       },
-                      child: const Text('Sign up'),
+                      child: const Text('Create account'),
                     ),
                   ],
                 ),
@@ -175,6 +207,50 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _InlineErrorBanner extends StatelessWidget {
+  const _InlineErrorBanner({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: NexoraColors.error.withOpacity(0.10),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: NexoraColors.error.withOpacity(0.30),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 1),
+            child: Icon(
+              Icons.error_outline_rounded,
+              size: 16,
+              color: NexoraColors.error,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(
+                color: NexoraColors.error,
+                fontSize: 13,
+                height: 1.35,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

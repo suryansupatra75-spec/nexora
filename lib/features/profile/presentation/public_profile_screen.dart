@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/nexora_colors.dart';
 import '../../nearby/widgets/nearby_user_card.dart';
 import '../domain/user_profile.dart';
+import 'photo_gallery_lightbox.dart';
+import 'profile_photo_view.dart';
 
 /// Screen 07 — Public User Profile.
-/// Never exposes private emails, phone numbers, hidden links, or exact location.
+/// Never exposes private emails, phone numbers, hidden links, or location.
 class PublicProfileScreen extends StatelessWidget {
   const PublicProfileScreen({
     super.key,
@@ -22,16 +24,33 @@ class PublicProfileScreen extends StatelessWidget {
   final VoidCallback? onMessage;
   final VoidCallback? onSafetyMenu;
 
+  void _openReadOnlyLightbox(BuildContext context, int index) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PhotoGalleryLightbox(
+          photos: profile.galleryPaths,
+          initialIndex: index,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final trimmedName = profile.displayName.trim();
     final safeName = trimmedName.isEmpty ? 'NEXORA Member' : trimmedName;
-    final initial = safeName[0].toUpperCase();
     final visibleLinks = profile.publicSocialLinks;
     final isConnected = connectionState == NearbyConnectionState.connected;
+    final pills = <String>[
+      if (profile.availabilityTag.isNotEmpty) profile.availabilityTag,
+      if (profile.roleLabel.isNotEmpty) profile.roleLabel,
+      if (profile.statusLabel.isNotEmpty) profile.statusLabel,
+    ];
 
     return Scaffold(
+      backgroundColor: NexoraColors.bgCanvas,
       appBar: AppBar(
+        backgroundColor: NexoraColors.bgCanvas,
         title: Text(safeName),
         actions: [
           if (onSafetyMenu != null)
@@ -45,33 +64,37 @@ class PublicProfileScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
-          // Cover banner with overlapping avatar
           SizedBox(
-            height: 176,
+            height: 184,
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                Container(
-                  height: 132,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: NexoraColors.bgSurfaceElevated,
-                    gradient: profile.coverUrl == null
-                        ? const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: 140,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ProfilePhotoView(
+                        source: profile.coverUrl,
+                        fit: BoxFit.cover,
+                        fallback: const ProfileCoverFallback(),
+                      ),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
                             colors: [
-                              NexoraColors.bgSurfaceElevated,
-                              NexoraColors.bgSurface,
+                              Colors.transparent,
+                              NexoraColors.bgCanvas.withOpacity(0.6),
                             ],
-                          )
-                        : null,
-                    image: profile.coverUrl != null
-                        ? DecorationImage(
-                            image: NetworkImage(profile.coverUrl!),
-                            fit: BoxFit.cover,
-                          )
-                        : null,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 Positioned(
@@ -83,22 +106,11 @@ class PublicProfileScreen extends StatelessWidget {
                       color: NexoraColors.bgCanvas,
                       shape: BoxShape.circle,
                     ),
-                    child: CircleAvatar(
-                      radius: 40,
-                      backgroundColor: NexoraColors.primary.withOpacity(0.22),
-                      backgroundImage: profile.avatarUrl != null
-                          ? NetworkImage(profile.avatarUrl!)
-                          : null,
-                      child: profile.avatarUrl == null
-                          ? Text(
-                              initial,
-                              style: const TextStyle(
-                                color: NexoraColors.textPrimary,
-                                fontSize: 28,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            )
-                          : null,
+                    child: ProfileAvatar(
+                      name: safeName,
+                      source: profile.avatarUrl,
+                      size: 80,
+                      fontSize: 28,
                     ),
                   ),
                 ),
@@ -117,10 +129,19 @@ class PublicProfileScreen extends StatelessWidget {
                     color: NexoraColors.textPrimary,
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
+                    letterSpacing: -0.4,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '@${profile.effectiveHandle}',
+                  style: const TextStyle(
+                    color: NexoraColors.textMuted,
+                    fontSize: 13,
                   ),
                 ),
                 if (profile.headline.isNotEmpty) ...[
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
                   Text(
                     profile.headline,
                     style: const TextStyle(
@@ -129,18 +150,14 @@ class PublicProfileScreen extends StatelessWidget {
                     ),
                   ),
                 ],
-                if (profile.roleLabel.isNotEmpty ||
-                    profile.statusLabel.isNotEmpty) ...[
-                  const SizedBox(height: 8),
+                if (pills.isNotEmpty) ...[
+                  const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,
                     runSpacing: 6,
-                    children: [
-                      if (profile.roleLabel.isNotEmpty)
-                        Chip(label: Text(profile.roleLabel)),
-                      if (profile.statusLabel.isNotEmpty)
-                        Chip(label: Text(profile.statusLabel)),
-                    ],
+                    children: pills
+                        .map((label) => _QuietPill(label: label))
+                        .toList(growable: false),
                   ),
                 ],
                 const SizedBox(height: 16),
@@ -174,93 +191,123 @@ class PublicProfileScreen extends StatelessWidget {
                     ),
                   ],
                 ),
+              ],
+            ),
+          ),
+          if (profile.galleryPaths.isNotEmpty) ...[
+            const SizedBox(height: 22),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: _SectionTitle('Photos'),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 112,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: profile.galleryPaths.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (context, index) {
+                  return GestureDetector(
+                    onTap: () => _openReadOnlyLightbox(context, index),
+                    child: Container(
+                      width: 96,
+                      height: 112,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: NexoraColors.borderSubtle),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: ProfilePhotoView(
+                        source: profile.galleryPaths[index],
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 if (profile.showBio && profile.bio.isNotEmpty) ...[
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 22),
                   const _SectionTitle('About'),
                   const SizedBox(height: 8),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(
-                        profile.bio,
-                        style: const TextStyle(
-                          color: NexoraColors.textSecondary,
-                          fontSize: 14,
-                          height: 1.45,
-                        ),
-                      ),
+                  Text(
+                    profile.bio,
+                    style: TextStyle(
+                      color: NexoraColors.textPrimary.withOpacity(0.85),
+                      fontSize: 14,
+                      height: 1.45,
                     ),
                   ),
                 ],
                 if (profile.skills.isNotEmpty) ...[
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 22),
                   const _SectionTitle('Skills'),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: profile.skills
-                        .map((skill) => Chip(label: Text(skill)))
-                        .toList(),
+                        .map((skill) => _QuietPill(label: skill))
+                        .toList(growable: false),
                   ),
                 ],
                 if (profile.interests.isNotEmpty) ...[
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 22),
                   const _SectionTitle('Interests'),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: profile.interests
-                        .map((interest) => Chip(label: Text(interest)))
-                        .toList(),
+                        .map((interest) => _QuietPill(label: interest))
+                        .toList(growable: false),
                   ),
                 ],
                 if (profile.showExperience &&
                     profile.experienceSummary.isNotEmpty) ...[
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 22),
                   const _SectionTitle('Experience'),
                   const SizedBox(height: 8),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(
-                        profile.experienceSummary,
-                        style: const TextStyle(
-                          color: NexoraColors.textSecondary,
-                          fontSize: 14,
-                          height: 1.45,
-                        ),
-                      ),
+                  Text(
+                    profile.experienceSummary,
+                    style: const TextStyle(
+                      color: NexoraColors.textSecondary,
+                      fontSize: 14,
+                      height: 1.45,
                     ),
                   ),
                 ],
                 if (visibleLinks.isNotEmpty) ...[
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 22),
                   const _SectionTitle('Social Links'),
                   const SizedBox(height: 8),
-                  Card(
-                    child: Column(
-                      children: [
-                        for (var i = 0; i < visibleLinks.length; i++) ...[
-                          if (i > 0) const Divider(),
-                          ListTile(
-                            leading: const Icon(
-                              Icons.link_rounded,
-                              color: NexoraColors.accent,
-                            ),
-                            title: Text(visibleLinks[i].label),
-                            subtitle: Text(
-                              '${visibleLinks[i].platform.label}'
-                              ' · ${visibleLinks[i].url}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ],
+                  const Divider(height: 1),
+                  for (var i = 0; i < visibleLinks.length; i++) ...[
+                    if (i > 0) const Divider(height: 1),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(
+                        Icons.link_rounded,
+                        color: NexoraColors.textSecondary,
+                      ),
+                      title: Text(visibleLinks[i].label),
+                      subtitle: Text(
+                        '${visibleLinks[i].platform.label}'
+                        ' · ${visibleLinks[i].url}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
+                  ],
+                  const Divider(height: 1),
                 ],
               ],
             ),
@@ -281,8 +328,33 @@ class _SectionTitle extends StatelessWidget {
       text,
       style: const TextStyle(
         color: NexoraColors.textPrimary,
-        fontSize: 16,
+        fontSize: 15,
         fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+}
+
+class _QuietPill extends StatelessWidget {
+  const _QuietPill({required this.label});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: NexoraColors.bgSurfaceElevated,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: NexoraColors.borderSubtle),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: NexoraColors.textSecondary,
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+        ),
       ),
     );
   }

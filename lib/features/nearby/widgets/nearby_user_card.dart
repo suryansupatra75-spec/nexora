@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/nexora_colors.dart';
 import '../../profile/domain/user_profile.dart';
+import '../../profile/presentation/profile_photo_view.dart';
 
 enum NearbyConnectionState { none, pending, connected }
 
@@ -27,7 +28,6 @@ class NearbyUserCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final trimmedName = profile.displayName.trim();
     final safeName = trimmedName.isEmpty ? 'NEXORA Member' : trimmedName;
-    final initial = safeName[0].toUpperCase();
     final topSkills = profile.skills.take(3).toList();
 
     final connectLabel = switch (connectionState) {
@@ -37,12 +37,14 @@ class NearbyUserCard extends StatelessWidget {
     };
 
     return Card(
+      color: NexoraColors.bgSurface,
+      elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: NexoraColors.primary.withOpacity(0.35)),
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: NexoraColors.borderSubtle),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         onTap: onViewProfile,
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -52,22 +54,11 @@ class NearbyUserCard extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  CircleAvatar(
-                    radius: 24,
-                    backgroundColor: NexoraColors.primary.withOpacity(0.2),
-                    backgroundImage: profile.avatarUrl != null
-                        ? NetworkImage(profile.avatarUrl!)
-                        : null,
-                    child: profile.avatarUrl == null
-                        ? Text(
-                            initial,
-                            style: const TextStyle(
-                              color: NexoraColors.textPrimary,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          )
-                        : null,
+                  ProfileAvatar(
+                    name: safeName,
+                    source: profile.avatarUrl,
+                    size: 48,
+                    fontSize: 18,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -81,7 +72,7 @@ class NearbyUserCard extends StatelessWidget {
                           style: const TextStyle(
                             color: NexoraColors.textPrimary,
                             fontSize: 16,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                         if (profile.headline.isNotEmpty) ...[
@@ -97,13 +88,27 @@ class NearbyUserCard extends StatelessWidget {
                           ),
                         ],
                         const SizedBox(height: 4),
-                        const Text(
-                          'Seen recently · Nearby',
-                          style: TextStyle(
-                            color: NexoraColors.accent,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                          ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: const BoxDecoration(
+                                color: NexoraColors.success,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            const Text(
+                              'Seen recently · Nearby',
+                              style: TextStyle(
+                                color: NexoraColors.textMuted,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -119,7 +124,7 @@ class NearbyUserCard extends StatelessWidget {
                   style: const TextStyle(
                     color: NexoraColors.textSecondary,
                     fontSize: 13,
-                    height: 1.35,
+                    height: 1.4,
                   ),
                 ),
               ],
@@ -130,15 +135,26 @@ class NearbyUserCard extends StatelessWidget {
                   runSpacing: 6,
                   children: topSkills
                       .map(
-                        (skill) => Chip(
-                          label: Text(
-                            skill,
-                            style: const TextStyle(fontSize: 11),
+                        (skill) => Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
                           ),
-                          visualDensity: VisualDensity.compact,
+                          decoration: BoxDecoration(
+                            color: NexoraColors.bgSurfaceElevated,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            skill,
+                            style: const TextStyle(
+                              color: NexoraColors.textSecondary,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
                         ),
                       )
-                      .toList(),
+                      .toList(growable: false),
                 ),
               ],
               if (sharedInterests.isNotEmpty) ...[
@@ -148,7 +164,7 @@ class NearbyUserCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: NexoraColors.secondary,
+                    color: NexoraColors.textSecondary,
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                   ),

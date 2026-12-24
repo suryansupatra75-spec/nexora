@@ -48,15 +48,18 @@ class SocialLink {
 }
 
 /// User profile & privacy settings mirroring `public.profiles` in PostgreSQL.
-/// Never stores raw image bytes; uses storage URLs only.
+/// Never stores raw image bytes; uses storage URLs or app-private file paths.
 class UserProfile {
   const UserProfile({
     required this.id,
     required this.displayName,
+    this.handle = '',
+    this.availabilityTag = '',
     this.headline = '',
     this.bio = '',
     this.avatarUrl,
     this.coverUrl,
+    this.galleryPaths = const [],
     this.roleLabel = '',
     this.statusLabel = '',
     this.experienceSummary = '',
@@ -76,10 +79,13 @@ class UserProfile {
 
   final String id;
   final String displayName;
+  final String handle;
+  final String availabilityTag;
   final String headline;
   final String bio;
   final String? avatarUrl;
   final String? coverUrl;
+  final List<String> galleryPaths;
   final String roleLabel;
   final String statusLabel;
   final String experienceSummary;
@@ -105,6 +111,57 @@ class UserProfile {
       ? socialLinks.where((l) => l.isVisible).toList(growable: false)
       : const [];
 
+  bool get _hasAvatar => (avatarUrl ?? '').trim().isNotEmpty;
+  bool get _hasCover => (coverUrl ?? '').trim().isNotEmpty;
+  bool get _hasGallery => galleryPaths.isNotEmpty;
+  bool get _hasHeadline => headline.trim().isNotEmpty;
+  bool get _hasBio => bio.trim().isNotEmpty;
+  bool get _hasTwoTags => (skills.length + interests.length) >= 2;
+
+  /// Honest profile completeness across avatar, cover, gallery, headline,
+  /// bio, and at least 2 combined skills/interests.
+  int get completionPercent {
+    var done = 0;
+    if (_hasAvatar) done++;
+    if (_hasCover) done++;
+    if (_hasGallery) done++;
+    if (_hasHeadline) done++;
+    if (_hasBio) done++;
+    if (_hasTwoTags) done++;
+    return ((done / 6) * 100).round();
+  }
+
+  /// Next concise prompt to improve profile completeness.
+  String get nextMissingPrompt {
+    if (!_hasAvatar) return 'Add photo';
+    if (!_hasHeadline) return 'Add headline';
+    if (!_hasBio) return 'Add bio';
+    if (!_hasCover) return 'Add cover';
+    if (!_hasGallery) return 'Add gallery photo';
+    if (!_hasTwoTags) return 'Add 2+ skills';
+    return '';
+  }
+
+  /// Safe lowercase handle (`a-z0-9_`), falling back to displayName slug.
+  String get effectiveHandle {
+    final explicit = _sanitizeHandle(handle);
+    if (explicit.isNotEmpty) return explicit;
+    final fromName = _sanitizeHandle(displayName);
+    if (fromName.isNotEmpty) return fromName;
+    return 'nexora_member';
+  }
+
+  static String _sanitizeHandle(String raw) {
+    final cleaned = raw
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'^@+'), '')
+        .replaceAll(RegExp(r'[^a-z0-9_]+'), '_')
+        .replaceAll(RegExp(r'_+'), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '');
+    return cleaned;
+  }
+
   /// Minimal opted-in public preview served over read-only BLE GATT while
   /// discovery is active. Never includes email, phone, or permanent IDs.
   Map<String, Object?> toBlePreview() {
@@ -119,10 +176,13 @@ class UserProfile {
     return {
       'id': id,
       'displayName': displayName,
+      'handle': handle,
+      'availabilityTag': availabilityTag,
       'headline': headline,
       'bio': bio,
       'avatarUrl': avatarUrl,
       'coverUrl': coverUrl,
+      'galleryPaths': galleryPaths,
       'roleLabel': roleLabel,
       'statusLabel': statusLabel,
       'experienceSummary': experienceSummary,
@@ -149,10 +209,13 @@ class UserProfile {
     return UserProfile(
       id: (json['id'] as String?) ?? '',
       displayName: (json['displayName'] as String?) ?? '',
+      handle: (json['handle'] as String?) ?? '',
+      availabilityTag: (json['availabilityTag'] as String?) ?? '',
       headline: (json['headline'] as String?) ?? '',
       bio: (json['bio'] as String?) ?? '',
       avatarUrl: json['avatarUrl'] as String?,
       coverUrl: json['coverUrl'] as String?,
+      galleryPaths: strList(json['galleryPaths']),
       roleLabel: (json['roleLabel'] as String?) ?? '',
       statusLabel: (json['statusLabel'] as String?) ?? '',
       experienceSummary: (json['experienceSummary'] as String?) ?? '',
@@ -172,12 +235,15 @@ class UserProfile {
 
   UserProfile copyWith({
     String? displayName,
+    String? handle,
+    String? availabilityTag,
     String? headline,
     String? bio,
     String? avatarUrl,
     bool clearAvatarUrl = false,
     String? coverUrl,
     bool clearCoverUrl = false,
+    List<String>? galleryPaths,
     String? roleLabel,
     String? statusLabel,
     String? experienceSummary,
@@ -197,10 +263,13 @@ class UserProfile {
     return UserProfile(
       id: id,
       displayName: displayName ?? this.displayName,
+      handle: handle ?? this.handle,
+      availabilityTag: availabilityTag ?? this.availabilityTag,
       headline: headline ?? this.headline,
       bio: bio ?? this.bio,
       avatarUrl: clearAvatarUrl ? null : (avatarUrl ?? this.avatarUrl),
       coverUrl: clearCoverUrl ? null : (coverUrl ?? this.coverUrl),
+      galleryPaths: galleryPaths ?? this.galleryPaths,
       roleLabel: roleLabel ?? this.roleLabel,
       statusLabel: statusLabel ?? this.statusLabel,
       experienceSummary: experienceSummary ?? this.experienceSummary,

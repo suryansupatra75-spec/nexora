@@ -63,10 +63,11 @@ class ExploreFailure implements Exception {
 }
 
 /// Backend-agnostic repository for Opportunity Radar & Skill Exchange.
-/// Mirrors PostgreSQL constraints & RLS rules in `20261224000001_initial_schema.sql`.
+/// Mirrors PostgreSQL constraints & RLS rules in the initial schema migration.
 abstract class ExploreRepository {
   List<Opportunity> get opportunities;
   Set<String> get expressedInterestIds;
+  Set<String> get savedOpportunityIds;
   List<String> get myTeachingSkills;
   List<String> get myLearningSkills;
   Set<String> get requestedSwapPeerIds;
@@ -87,6 +88,8 @@ abstract class ExploreRepository {
     required String currentUserId,
     required String opportunityId,
   });
+
+  Future<void> toggleSaved(String opportunityId);
 
   Future<void> updateMySkills({
     required List<String> canTeach,

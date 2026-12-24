@@ -2,7 +2,7 @@ import 'dart:async';
 
 import '../domain/explore_models.dart';
 
-/// Deterministic in-memory ExploreRepository for offline preview mode and tests.
+/// Deterministic in-memory ExploreRepository for preview mode and tests.
 class InMemoryExploreRepository implements ExploreRepository {
   InMemoryExploreRepository({
     List<Opportunity>? initialOpportunities,
@@ -19,6 +19,7 @@ class InMemoryExploreRepository implements ExploreRepository {
   final List<Opportunity> _opportunities;
   final List<SkillExchangeProfile> _peerProfiles;
   final Set<String> _expressedInterestIds = {};
+  final Set<String> _savedOpportunityIds = {};
   final Set<String> _requestedSwapPeerIds = {};
   List<String> _teachingSkills;
   List<String> _learningSkills;
@@ -47,6 +48,10 @@ class InMemoryExploreRepository implements ExploreRepository {
   @override
   Set<String> get expressedInterestIds =>
       Set.unmodifiable(_expressedInterestIds);
+
+  @override
+  Set<String> get savedOpportunityIds =>
+      Set.unmodifiable(_savedOpportunityIds);
 
   @override
   List<String> get myTeachingSkills => List.unmodifiable(_teachingSkills);
@@ -128,6 +133,17 @@ class InMemoryExploreRepository implements ExploreRepository {
 
     if (!_expressedInterestIds.remove(opportunityId)) {
       _expressedInterestIds.add(opportunityId);
+    }
+    _notify();
+  }
+
+  @override
+  Future<void> toggleSaved(String opportunityId) async {
+    final exists = _opportunities.any((o) => o.id == opportunityId);
+    if (!exists) throw const ExploreFailure('Opportunity not found.');
+
+    if (!_savedOpportunityIds.remove(opportunityId)) {
+      _savedOpportunityIds.add(opportunityId);
     }
     _notify();
   }

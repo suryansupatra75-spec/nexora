@@ -68,4 +68,40 @@ void main() {
       expect(repo.requestedSwapPeerIds.contains('peer-1'), isTrue);
     },
   );
+
+  test('toggles saved opportunities and rejects unknown IDs', () async {
+    final repo = InMemoryExploreRepository();
+    addTearDown(repo.dispose);
+
+    var notifications = 0;
+    final sub = repo.changes.listen((_) => notifications++);
+    addTearDown(sub.cancel);
+
+    expect(repo.savedOpportunityIds, isEmpty);
+
+    await expectLater(
+      repo.toggleSaved('missing-id'),
+      throwsA(isA<ExploreFailure>()),
+    );
+
+    final created = await repo.createOpportunity(
+      authorId: 'u1',
+      authorName: 'Alex',
+      kind: OpportunityKind.offer,
+      category: 'Design',
+      title: 'UI critique session',
+      description: 'Happy to review mobile flows for 30 minutes.',
+      tags: const ['Design'],
+      visibleNearby: true,
+    );
+
+    await repo.toggleSaved(created.id);
+    expect(repo.savedOpportunityIds.contains(created.id), isTrue);
+
+    await repo.toggleSaved(created.id);
+    expect(repo.savedOpportunityIds.contains(created.id), isFalse);
+
+    await Future<void>.delayed(Duration.zero);
+    expect(notifications, greaterThanOrEqualTo(3));
+  });
 }

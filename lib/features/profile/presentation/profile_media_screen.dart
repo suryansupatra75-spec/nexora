@@ -1,65 +1,272 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../../../core/media/media_picker_service.dart';
 import '../../../core/theme/nexora_colors.dart';
-import '../../../core/validation/input_validators.dart';
 import '../domain/user_profile.dart';
+import 'photo_gallery_lightbox.dart';
+import 'profile_photo_view.dart';
 
-/// Screen 09 — Profile Photo & Cover Image Manager.
-/// Uses validated storage URLs only; never stores raw image bytes in DB.
+/// Screen 09 — Photos & Cover manager backed by native device gallery picker.
+///
+/// Images are copied to app-private storage by [MediaPickerService] so they
+/// work offline without broad gallery permissions or URL paste fields.
 class ProfileMediaScreen extends StatefulWidget {
-  const ProfileMediaScreen({super.key, required this.profile});
+  const ProfileMediaScreen({
+    super.key,
+    required this.profile,
+    this.mediaPickerService,
+  });
 
   final UserProfile profile;
+  final MediaPickerService? mediaPickerService;
 
   @override
   State<ProfileMediaScreen> createState() => _ProfileMediaScreenState();
 }
 
 class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
-  final _avatarUrlCtrl = TextEditingController();
-  final _coverUrlCtrl = TextEditingController();
+  static const int _maxGalleryCount = MediaPickerService.maxGallerySelection;
+
+  late final MediaPickerService _picker;
   late UserProfile _profile;
   String? _error;
+  bool _busy = false;
 
   @override
   void initState() {
     super.initState();
+    _picker = widget.mediaPickerService ?? MethodChannelMediaPickerService();
     _profile = widget.profile;
-    _avatarUrlCtrl.text = _profile.avatarUrl ?? '';
-    _coverUrlCtrl.text = _profile.coverUrl ?? '';
   }
 
-  @override
-  void dispose() {
-    _avatarUrlCtrl.dispose();
-    _coverUrlCtrl.dispose();
-    super.dispose();
-  }
-
-  void _applyAvatarUrl() {
-    final raw = _avatarUrlCtrl.text.trim();
-    final err = InputValidators.httpsUrl(raw, required: true);
-    if (err != null) {
-      setState(() => _error = err);
-      return;
+  String _friendlyError(Object error) {
+    if (error is PlatformException) {
+      return switch (error.code) {
+        'UNSUPPORTED_FORMAT' =>
+          'Unsupported format. Choose a JPG, PNG, or WebP image.',
+        'FILE_TOO_LARGE' => 'Image is too large. Max file size is 8 MB.',
+        'PICKER_UNAVAILABLE' => 'Photo picker is unavailable on this device.',
+        'PERMISSION_DENIED' => 'Permission was denied for the selected photo.',
+        _ => error.message ?? 'Could not import photo. Please try again.',
+      };
     }
+    return 'Could not import photo. Please try again.';
+  }
+
+  bool _isLocalPath(String? path) {
+    final trimmed = (path ?? '').trim();
+    return trimmed.isNotEmpty && !trimmed.startsWith('https://');
+  }
+
+  Future<void> _deleteIfUnused(String? path, UserProfile next) async {
+    if (!_isLocalPath(path)) return;
+    final stillUsed = path == next.avatarUrl ||
+        path == next.coverUrl ||
+        next.galleryPaths.contains(path);
+    if (stillUsed) return;
+    try {
+      await _picker.deleteMedia(path!);
+    } catch (_) {
+      // Keep UI responsive if a previously deleted file is already absent.
+    }
+  }
+
+  Future<void> _pickCover() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final path = await _picker.pickImage();
+      if (!mounted) return;
+      if (path != null) {
+        final previous = _profile.coverUrl;
+        final next = _profile.copyWith(coverUrl: path);
+        setState(() => _profile = next);
+        await _deleteIfUnused(previous, next);
+      }
+    } catch (err) {
+      if (mounted) setState(() => _error = _friendlyError(err));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _removeCover() async {
+    final previous = _profile.coverUrl;
+    final next = _profile.copyWith(clearCoverUrl: true);
     setState(() {
       _error = null;
-      _profile = _profile.copyWith(avatarUrl: raw);
+      _profile = next;
     });
+    await _deleteIfUnused(previous, next);
   }
 
-  void _applyCoverUrl() {
-    final raw = _coverUrlCtrl.text.trim();
-    final err = InputValidators.httpsUrl(raw, required: true);
-    if (err != null) {
-      setState(() => _error = err);
-      return;
+  Future<void> _pickAvatar() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final path = await _picker.pickImage();
+      if (!mounted) return;
+      if (path != null) {
+        final previous = _profile.avatarUrl;
+        final next = _profile.copyWith(avatarUrl: path);
+        setState(() => _profile = next);
+        await _deleteIfUnused(previous, next);
+      }
+    } catch (err) {
+      if (mounted) setState(() => _error = _friendlyError(err));
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _removeAvatar() async {
+    final previous = _profile.avatarUrl;
+    final next = _profile.copyWith(clearAvatarUrl: true);
     setState(() {
       _error = null;
-      _profile = _profile.copyWith(coverUrl: raw);
+      _profile = next;
     });
+    await _deleteIfUnused(previous, next);
+  }
+
+  Future<void> _addGalleryPhotos() async {
+    final remaining = _maxGalleryCount - _profile.galleryPaths.length;
+    if (_busy || remaining <= 0) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final picked = await _picker.pickMultipleImages(maxCount: remaining);
+      if (!mounted) return;
+      if (picked.isNotEmpty) {
+        final merged = List<String>.from(_profile.galleryPaths);
+        for (final path in picked) {
+          if (merged.length >= _maxGalleryCount) break;
+          if (!merged.contains(path)) merged.add(path);
+        }
+        setState(() => _profile = _profile.copyWith(galleryPaths: merged));
+      }
+    } catch (err) {
+      if (mounted) setState(() => _error = _friendlyError(err));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _removeGalleryPhoto(String path) async {
+    final updated = _profile.galleryPaths
+        .where((item) => item != path)
+        .toList(growable: false);
+    final next = _profile.copyWith(galleryPaths: updated);
+    setState(() {
+      _error = null;
+      _profile = next;
+    });
+    await _deleteIfUnused(path, next);
+  }
+
+  void _openLightbox(int index) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PhotoGalleryLightbox(
+          photos: _profile.galleryPaths,
+          initialIndex: index,
+          onSetAsAvatar: (path) {
+            setState(() => _profile = _profile.copyWith(avatarUrl: path));
+          },
+          onSetAsCover: (path) {
+            setState(() => _profile = _profile.copyWith(coverUrl: path));
+          },
+          onRemove: _removeGalleryPhoto,
+        ),
+      ),
+    );
+  }
+
+  void _openTileActions(String path, int index) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: NexoraColors.bgSurfaceElevated,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 8),
+              Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: NexoraColors.borderSubtle,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 8),
+              ListTile(
+                leading: const Icon(
+                  Icons.account_circle_outlined,
+                  color: NexoraColors.textSecondary,
+                ),
+                title: const Text('Set as Profile Photo'),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  setState(() => _profile = _profile.copyWith(avatarUrl: path));
+                },
+              ),
+              ListTile(
+                leading: const Icon(
+                  Icons.panorama_outlined,
+                  color: NexoraColors.textSecondary,
+                ),
+                title: const Text('Set as Cover Image'),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  setState(() => _profile = _profile.copyWith(coverUrl: path));
+                },
+              ),
+              ListTile(
+                leading: const Icon(
+                  Icons.fullscreen_rounded,
+                  color: NexoraColors.textSecondary,
+                ),
+                title: const Text('View Full Size'),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _openLightbox(index);
+                },
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: NexoraColors.error,
+                ),
+                title: const Text(
+                  'Remove from Gallery',
+                  style: TextStyle(color: NexoraColors.error),
+                ),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _removeGalleryPhoto(path);
+                },
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   void _save() {
@@ -68,176 +275,525 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final initial = _profile.displayName.trim().isNotEmpty
-        ? _profile.displayName.trim()[0].toUpperCase()
-        : 'N';
+    final photos = _profile.galleryPaths;
+    final hasRoom = photos.length < _maxGalleryCount;
+    final itemCount = hasRoom ? photos.length + 1 : photos.length;
+    final safeName = _profile.displayName.trim().isEmpty
+        ? 'NEXORA Member'
+        : _profile.displayName.trim();
 
     return Scaffold(
+      backgroundColor: NexoraColors.bgCanvas,
       appBar: AppBar(
+        backgroundColor: NexoraColors.bgCanvas,
         title: const Text('Photos & Cover'),
         actions: [
-          TextButton(onPressed: _save, child: const Text('Done')),
+          TextButton(
+            onPressed: _save,
+            child: const Text(
+              'Done',
+              style: TextStyle(
+                color: NexoraColors.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Cover Image',
-                    style: TextStyle(
-                      color: NexoraColors.textPrimary,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 15,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Container(
-                    height: 120,
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: NexoraColors.bgSurfaceElevated,
-                      borderRadius: BorderRadius.circular(12),
-                      image: _profile.coverUrl != null
-                          ? DecorationImage(
-                              image: NetworkImage(_profile.coverUrl!),
-                              fit: BoxFit.cover,
-                            )
-                          : null,
-                    ),
-                    alignment: Alignment.center,
-                    child: _profile.coverUrl == null
-                        ? const Text(
-                            'No cover image',
-                            style: TextStyle(color: NexoraColors.textMuted),
-                          )
-                        : null,
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _coverUrlCtrl,
-                    keyboardType: TextInputType.url,
-                    decoration: const InputDecoration(
-                      labelText: 'Cover Image URL (https://)',
-                      hintText: 'https://your-storage/cover.jpg',
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: _applyCoverUrl,
-                          child: const Text('Update Cover'),
-                        ),
-                      ),
-                      if (_profile.coverUrl != null) ...[
-                        const SizedBox(width: 8),
-                        TextButton(
-                          onPressed: () {
-                            _coverUrlCtrl.clear();
-                            setState(() {
-                              _profile = _profile.copyWith(clearCoverUrl: true);
-                            });
-                          },
-                          child: const Text('Remove'),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Profile Photo',
-                    style: TextStyle(
-                      color: NexoraColors.textPrimary,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 15,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Center(
-                    child: CircleAvatar(
-                      radius: 44,
-                      backgroundColor: NexoraColors.primary.withOpacity(0.2),
-                      backgroundImage: _profile.avatarUrl != null
-                          ? NetworkImage(_profile.avatarUrl!)
-                          : null,
-                      child: _profile.avatarUrl == null
-                          ? Text(
-                              initial,
-                              style: const TextStyle(
-                                color: NexoraColors.textPrimary,
-                                fontSize: 28,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            )
-                          : null,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _avatarUrlCtrl,
-                    keyboardType: TextInputType.url,
-                    decoration: const InputDecoration(
-                      labelText: 'Profile Photo URL (https://)',
-                      hintText: 'https://your-storage/avatar.jpg',
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: _applyAvatarUrl,
-                          child: const Text('Update Photo'),
-                        ),
-                      ),
-                      if (_profile.avatarUrl != null) ...[
-                        const SizedBox(width: 8),
-                        TextButton(
-                          onPressed: () {
-                            _avatarUrlCtrl.clear();
-                            setState(() {
-                              _profile =
-                                  _profile.copyWith(clearAvatarUrl: true);
-                            });
-                          },
-                          child: const Text('Remove'),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
           if (_error != null) ...[
+            _ErrorBanner(
+              message: _error!,
+              onDismiss: () => setState(() => _error = null),
+            ),
             const SizedBox(height: 12),
-            Text(
-              _error!,
-              style: const TextStyle(color: NexoraColors.error, fontSize: 13),
+          ],
+          _LivePreviewCard(
+            profile: _profile,
+            safeName: safeName,
+            busy: _busy,
+            onPickCover: _pickCover,
+            onRemoveCover: _profile.coverUrl != null ? _removeCover : null,
+            onPickAvatar: _pickAvatar,
+            onRemoveAvatar: _profile.avatarUrl != null ? _removeAvatar : null,
+          ),
+          const SizedBox(height: 8),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              'Tap cover or photo to choose from your gallery.',
+              style: TextStyle(
+                color: NexoraColors.textMuted,
+                fontSize: 12,
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              const Text(
+                'Gallery',
+                style: TextStyle(
+                  color: NexoraColors.textPrimary,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: NexoraColors.bgSurfaceElevated,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: NexoraColors.borderSubtle),
+                ),
+                child: Text(
+                  '${photos.length} / $_maxGalleryCount',
+                  style: const TextStyle(
+                    color: NexoraColors.textSecondary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              TextButton.icon(
+                onPressed: hasRoom && !_busy ? _addGalleryPhotos : null,
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('Add Photos'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
+              childAspectRatio: 0.85,
+            ),
+            itemCount: itemCount,
+            itemBuilder: (context, index) {
+              if (index >= photos.length) {
+                return _EmptyGallerySlot(
+                  onTap: _busy ? null : _addGalleryPhotos,
+                );
+              }
+              final path = photos[index];
+              return _GalleryTile(
+                path: path,
+                onTap: () => _openTileActions(path, index),
+                onRemove: () => _removeGalleryPhoto(path),
+              );
+            },
+          ),
+          const SizedBox(height: 20),
+          const Text(
+            'JPG, PNG, or WebP · Max 8 MB each · Stored privately on device.',
+            style: TextStyle(color: NexoraColors.textMuted, fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LivePreviewCard extends StatelessWidget {
+  const _LivePreviewCard({
+    required this.profile,
+    required this.safeName,
+    required this.busy,
+    required this.onPickCover,
+    required this.onPickAvatar,
+    this.onRemoveCover,
+    this.onRemoveAvatar,
+  });
+
+  final UserProfile profile;
+  final String safeName;
+  final bool busy;
+  final VoidCallback onPickCover;
+  final VoidCallback onPickAvatar;
+  final VoidCallback? onRemoveCover;
+  final VoidCallback? onRemoveAvatar;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasCover = (profile.coverUrl ?? '').trim().isNotEmpty;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: NexoraColors.bgSurface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: NexoraColors.borderSubtle),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            height: 152,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: 120,
+                  child: GestureDetector(
+                    onTap: busy ? null : onPickCover,
+                    onLongPress: onRemoveCover,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ProfilePhotoView(
+                          source: profile.coverUrl,
+                          fit: BoxFit.cover,
+                          fallback: const ProfileCoverFallback(),
+                        ),
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.transparent,
+                                NexoraColors.bgCanvas.withOpacity(0.55),
+                              ],
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          right: 10,
+                          bottom: 10,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (hasCover && onRemoveCover != null) ...[
+                                _SmallOverlayPill(
+                                  icon: Icons.delete_outline_rounded,
+                                  label: 'Remove',
+                                  onTap: onRemoveCover!,
+                                ),
+                                const SizedBox(width: 6),
+                              ],
+                              _SmallOverlayPill(
+                                icon: Icons.camera_alt_outlined,
+                                label: hasCover ? 'Change' : 'Add cover',
+                                onTap: onPickCover,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 16,
+                  bottom: 0,
+                  child: GestureDetector(
+                    onTap: busy ? null : onPickAvatar,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: const BoxDecoration(
+                            color: NexoraColors.bgSurface,
+                            shape: BoxShape.circle,
+                          ),
+                          child: ProfileAvatar(
+                            name: safeName,
+                            source: profile.avatarUrl,
+                            size: 64,
+                            fontSize: 24,
+                          ),
+                        ),
+                        Positioned(
+                          right: 0,
+                          bottom: 2,
+                          child: Container(
+                            width: 24,
+                            height: 24,
+                            decoration: BoxDecoration(
+                              color: NexoraColors.bgSurfaceElevated,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: NexoraColors.bgSurface,
+                                width: 2,
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.camera_alt_outlined,
+                              size: 12,
+                              color: NexoraColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        safeName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: NexoraColors.textPrimary,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '@${profile.effectiveHandle}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: NexoraColors.textMuted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (onRemoveAvatar != null)
+                  TextButton(
+                    onPressed: busy ? null : onRemoveAvatar,
+                    child: const Text(
+                      'Remove photo',
+                      style: TextStyle(
+                        color: NexoraColors.textSecondary,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SmallOverlayPill extends StatelessWidget {
+  const _SmallOverlayPill({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: NexoraColors.bgCanvas.withOpacity(0.72),
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 13, color: NexoraColors.textPrimary),
+              const SizedBox(width: 4),
+              Text(
+                label,
+                style: const TextStyle(
+                  color: NexoraColors.textPrimary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GalleryTile extends StatelessWidget {
+  const _GalleryTile({
+    required this.path,
+    required this.onTap,
+    required this.onRemove,
+  });
+
+  final String path;
+  final VoidCallback onTap;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: NexoraColors.bgSurface,
+      borderRadius: BorderRadius.circular(12),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ProfilePhotoView(source: path, fit: BoxFit.cover),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 36,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      NexoraColors.bgCanvas.withOpacity(0.5),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 6,
+              right: 6,
+              child: GestureDetector(
+                onTap: onRemove,
+                child: Container(
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    color: NexoraColors.bgCanvas.withOpacity(0.72),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.close_rounded,
+                    size: 14,
+                    color: NexoraColors.textPrimary,
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              right: 6,
+              bottom: 4,
+              child: Icon(
+                Icons.more_horiz_rounded,
+                size: 16,
+                color: NexoraColors.textPrimary.withOpacity(0.85),
+              ),
             ),
           ],
-          const SizedBox(height: 12),
-          const Text(
-            'Supported formats: JPG, PNG, WebP (max 5 MB). '
-            'Direct uploads connect to Supabase Storage bucket profile-media.',
-            style: TextStyle(color: NexoraColors.textMuted, fontSize: 12),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyGallerySlot extends StatelessWidget {
+  const _EmptyGallerySlot({required this.onTap});
+
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: NexoraColors.bgSurface,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: NexoraColors.borderSubtle),
+          ),
+          child: const Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.add_photo_alternate_outlined,
+                color: NexoraColors.textSecondary,
+                size: 24,
+              ),
+              SizedBox(height: 6),
+              Text(
+                'Add',
+                style: TextStyle(
+                  color: NexoraColors.textSecondary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ErrorBanner extends StatelessWidget {
+  const _ErrorBanner({required this.message, required this.onDismiss});
+
+  final String message;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+      decoration: BoxDecoration(
+        color: NexoraColors.error.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: NexoraColors.error.withOpacity(0.32)),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.error_outline_rounded,
+            size: 18,
+            color: NexoraColors.error,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(color: NexoraColors.error, fontSize: 12),
+            ),
+          ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            tooltip: 'Dismiss',
+            onPressed: onDismiss,
+            icon: const Icon(
+              Icons.close_rounded,
+              size: 16,
+              color: NexoraColors.error,
+            ),
           ),
         ],
       ),

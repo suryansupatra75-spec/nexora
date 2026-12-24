@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../../core/media/media_picker_service.dart';
 import '../../core/theme/nexora_colors.dart';
 import '../auth/domain/auth_models.dart';
 import 'domain/user_profile.dart';
 import 'presentation/edit_profile_screen.dart';
+import 'presentation/photo_gallery_lightbox.dart';
 import 'presentation/privacy_settings_screen.dart';
+import 'presentation/profile_media_screen.dart';
+import 'presentation/profile_photo_view.dart';
 import 'presentation/public_profile_screen.dart';
 import 'presentation/settings_screen.dart';
 
@@ -16,17 +21,36 @@ class ProfileScreen extends StatelessWidget {
     required this.user,
     required this.profile,
     required this.onProfileChanged,
+    this.mediaPickerService,
   });
 
   final AuthRepository authRepository;
   final AuthUser user;
   final UserProfile profile;
   final ValueChanged<UserProfile> onProfileChanged;
+  final MediaPickerService? mediaPickerService;
 
   Future<void> _openEditProfile(BuildContext context) async {
     final updated = await Navigator.of(context).push<UserProfile>(
       MaterialPageRoute<UserProfile>(
-        builder: (_) => EditProfileScreen(profile: profile),
+        builder: (_) => EditProfileScreen(
+          profile: profile,
+          mediaPickerService: mediaPickerService,
+        ),
+      ),
+    );
+    if (updated != null) {
+      onProfileChanged(updated);
+    }
+  }
+
+  Future<void> _openMediaManager(BuildContext context) async {
+    final updated = await Navigator.of(context).push<UserProfile>(
+      MaterialPageRoute<UserProfile>(
+        builder: (_) => ProfileMediaScreen(
+          profile: profile,
+          mediaPickerService: mediaPickerService,
+        ),
       ),
     );
     if (updated != null) {
@@ -67,55 +91,109 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final initials = profile.displayName.trim().isNotEmpty
-        ? profile.displayName.trim()[0].toUpperCase()
-        : 'N';
+  void _copyHandle(BuildContext context) {
+    final handleText = '@${profile.effectiveHandle}';
+    Clipboard.setData(ClipboardData(text: handleText));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Handle copied')),
+    );
+  }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Profile'),
-        actions: [
-          IconButton(
-            tooltip: 'Settings',
-            onPressed: () => _openSettings(context),
-            icon: const Icon(Icons.settings_outlined),
-          ),
-        ],
+  Future<void> _deleteMediaSafely(String path) async {
+    final picker = mediaPickerService ?? MethodChannelMediaPickerService();
+    try {
+      await picker.deleteMedia(path);
+    } catch (_) {
+      // Ignore cleanup errors when the file is already absent.
+    }
+  }
+
+  void _openLightbox(BuildContext context, int index) {
+    var current = profile;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PhotoGalleryLightbox(
+          photos: current.galleryPaths,
+          initialIndex: index,
+          onSetAsAvatar: (path) {
+            current = current.copyWith(avatarUrl: path);
+            onProfileChanged(current);
+          },
+          onSetAsCover: (path) {
+            current = current.copyWith(coverUrl: path);
+            onProfileChanged(current);
+          },
+          onRemove: (path) {
+            final nextPaths = current.galleryPaths
+                .where((item) => item != path)
+                .toList(growable: false);
+            current = current.copyWith(galleryPaths: nextPaths);
+            onProfileChanged(current);
+            final stillUsed =
+                path == current.avatarUrl || path == current.coverUrl;
+            if (!stillUsed && !path.startsWith('https://')) {
+              _deleteMediaSafely(path);
+            }
+          },
+        ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+    );
+  }
+
+  void _openShareSheet(BuildContext context) {
+    final handle = '@${profile.effectiveHandle}';
+    final safeName = profile.displayName.trim().isEmpty
+        ? 'NEXORA Member'
+        : profile.displayName.trim();
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: NexoraColors.bgSurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: NexoraColors.borderSubtle,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                const Text(
+                  'Share profile',
+                  style: TextStyle(
+                    color: NexoraColors.textPrimary,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: NexoraColors.bgSurfaceElevated,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: NexoraColors.borderSubtle),
+                  ),
+                  child: Row(
                     children: [
-                      Container(
-                        width: 56,
-                        height: 56,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: LinearGradient(
-                            colors: [
-                              NexoraColors.primary,
-                              NexoraColors.secondary,
-                            ],
-                          ),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          initials,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 22,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                      ProfileAvatar(
+                        name: safeName,
+                        source: profile.avatarUrl,
+                        size: 52,
+                        fontSize: 20,
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -123,20 +201,32 @@ class ProfileScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              profile.displayName,
+                              safeName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 color: NexoraColors.textPrimary,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              handle,
+                              style: const TextStyle(
+                                color: NexoraColors.textSecondary,
+                                fontSize: 13,
                               ),
                             ),
                             if (profile.headline.isNotEmpty) ...[
-                              const SizedBox(height: 2),
+                              const SizedBox(height: 4),
                               Text(
                                 profile.headline,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  color: NexoraColors.textSecondary,
-                                  fontSize: 13,
+                                  color: NexoraColors.textMuted,
+                                  fontSize: 12,
                                 ),
                               ),
                             ],
@@ -145,97 +235,737 @@ class ProfileScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  if (profile.bio.isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    Text(
-                      profile.bio,
-                      style: const TextStyle(
-                        color: NexoraColors.textSecondary,
-                        fontSize: 13,
-                        height: 1.4,
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.of(sheetContext).pop();
+                    _copyHandle(context);
+                  },
+                  icon: const Icon(Icons.copy_rounded, size: 18),
+                  label: Text('Copy $handle'),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  onPressed: () {
+                    Navigator.of(sheetContext).pop();
+                    _openPublicProfile(context);
+                  },
+                  child: const Text('Preview Public Profile'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _openCompletionTarget(BuildContext context) {
+    final prompt = profile.nextMissingPrompt;
+    if (prompt == 'Add photo' ||
+        prompt == 'Add cover' ||
+        prompt == 'Add gallery photo') {
+      _openMediaManager(context);
+    } else {
+      _openEditProfile(context);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final safeName = profile.displayName.trim().isEmpty
+        ? 'NEXORA Member'
+        : profile.displayName.trim();
+    final handle = '@${profile.effectiveHandle}';
+    final statusColor = profile.discoveryEnabled
+        ? NexoraColors.success
+        : NexoraColors.textMuted;
+    final statusText = profile.discoveryEnabled
+        ? 'Visible nearby · Rotating ID'
+        : 'Hidden nearby · Tap to turn on';
+    final completion = profile.completionPercent;
+    final tags = <String>[...profile.skills, ...profile.interests];
+
+    return Scaffold(
+      backgroundColor: NexoraColors.bgCanvas,
+      appBar: AppBar(
+        backgroundColor: NexoraColors.bgCanvas,
+        title: Text(
+          handle,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Share profile',
+            onPressed: () => _openShareSheet(context),
+            icon: const Icon(Icons.share_outlined),
+          ),
+          IconButton(
+            tooltip: 'Settings',
+            onPressed: () => _openSettings(context),
+            icon: const Icon(Icons.settings_outlined),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 32),
+        children: [
+          _ProfileHeroHeader(
+            profile: profile,
+            safeName: safeName,
+            statusColor: statusColor,
+            onManageMedia: () => _openMediaManager(context),
+            onEditProfile: () => _openEditProfile(context),
+            onPreviewPublic: () => _openPublicProfile(context),
+          ),
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  safeName,
+                  style: const TextStyle(
+                    color: NexoraColors.textPrimary,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.4,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _HandleCopyPill(
+                      handle: handle,
+                      onTap: () => _copyHandle(context),
+                    ),
+                    if (profile.availabilityTag.isNotEmpty)
+                      _QuietTag(label: profile.availabilityTag),
+                  ],
+                ),
+                if (profile.headline.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    profile.headline,
+                    style: const TextStyle(
+                      color: NexoraColors.textSecondary,
+                      fontSize: 14,
+                    ),
+                  ),
+                ],
+                if (profile.bio.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    profile.bio,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: NexoraColors.textPrimary.withOpacity(0.85),
+                      fontSize: 14,
+                      height: 1.45,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                _AvailabilityPill(
+                  dotColor: statusColor,
+                  label: statusText,
+                  onTap: () => _openPrivacySettings(context),
+                ),
+                if (completion < 100) ...[
+                  const SizedBox(height: 16),
+                  _CompletionMeter(
+                    percent: completion,
+                    nextPrompt: profile.nextMissingPrompt,
+                    onTap: () => _openCompletionTarget(context),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                const Text(
+                  'Photos',
+                  style: TextStyle(
+                    color: NexoraColors.textPrimary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const Spacer(),
+                TextButton(
+                  onPressed: () => _openMediaManager(context),
+                  child: const Text(
+                    'Manage',
+                    style: TextStyle(
+                      color: NexoraColors.primary,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 4),
+          if (profile.galleryPaths.isNotEmpty)
+            SizedBox(
+              height: 112,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: profile.galleryPaths.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (context, index) {
+                  return GestureDetector(
+                    onTap: () => _openLightbox(context, index),
+                    child: Container(
+                      width: 96,
+                      height: 112,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: NexoraColors.borderSubtle),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: ProfilePhotoView(
+                        source: profile.galleryPaths[index],
+                        fit: BoxFit.cover,
                       ),
                     ),
-                  ],
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () => _openEditProfile(context),
-                          child: const Text('Edit Profile'),
+                  );
+                },
+              ),
+            )
+          else
+            SizedBox(
+              height: 112,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  Material(
+                    color: NexoraColors.bgSurface,
+                    borderRadius: BorderRadius.circular(12),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => _openMediaManager(context),
+                      child: Container(
+                        width: 140,
+                        height: 112,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: NexoraColors.borderSubtle),
+                        ),
+                        child: const Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.add_photo_alternate_outlined,
+                              color: NexoraColors.textSecondary,
+                              size: 24,
+                            ),
+                            SizedBox(height: 6),
+                            Text(
+                              'Add photos',
+                              style: TextStyle(
+                                color: NexoraColors.textSecondary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () => _openPublicProfile(context),
-                          child: const Text('Preview Public'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const _EmptyPlaceholderFrame(),
+                  const SizedBox(width: 8),
+                  const _EmptyPlaceholderFrame(),
+                ],
+              ),
+            ),
+          if (tags.isNotEmpty) ...[
+            const SizedBox(height: 22),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Skills & Interests',
+                    style: TextStyle(
+                      color: NexoraColors.textPrimary,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: tags
+                        .map((tag) => _QuietTag(label: tag))
+                        .toList(growable: false),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 24),
+          const Divider(height: 1),
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+            leading: Icon(
+              profile.discoveryEnabled
+                  ? Icons.radar_rounded
+                  : Icons.shield_outlined,
+              color: profile.discoveryEnabled
+                  ? NexoraColors.success
+                  : NexoraColors.textSecondary,
+            ),
+            title: const Text('Discovery Privacy'),
+            subtitle: Text(
+              profile.discoveryEnabled
+                  ? 'Visible · Rotating temporary IDs active'
+                  : 'Hidden · Tap to change',
+              style: const TextStyle(
+                color: NexoraColors.textSecondary,
+                fontSize: 12,
+              ),
+            ),
+            trailing: const Icon(
+              Icons.chevron_right_rounded,
+              color: NexoraColors.textMuted,
+            ),
+            onTap: () => _openPrivacySettings(context),
+          ),
+          const Divider(height: 1),
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+            leading: const Icon(
+              Icons.logout_rounded,
+              color: NexoraColors.textSecondary,
+            ),
+            title: const Text(
+              'Sign Out',
+              style: TextStyle(color: NexoraColors.textSecondary),
+            ),
+            onTap: authRepository.signOut,
+          ),
+          const Divider(height: 1),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProfileHeroHeader extends StatelessWidget {
+  const _ProfileHeroHeader({
+    required this.profile,
+    required this.safeName,
+    required this.statusColor,
+    required this.onManageMedia,
+    required this.onEditProfile,
+    required this.onPreviewPublic,
+  });
+
+  final UserProfile profile;
+  final String safeName;
+  final Color statusColor;
+  final VoidCallback onManageMedia;
+  final VoidCallback onEditProfile;
+  final VoidCallback onPreviewPublic;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 184,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 140,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                ProfilePhotoView(
+                  source: profile.coverUrl,
+                  fit: BoxFit.cover,
+                  fallback: const ProfileCoverFallback(),
+                ),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.transparent,
+                        NexoraColors.bgCanvas.withOpacity(0.6),
+                      ],
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: 12,
+                  bottom: 12,
+                  child: Material(
+                    color: NexoraColors.bgCanvas.withOpacity(0.72),
+                    shape: const CircleBorder(),
+                    child: IconButton(
+                      constraints: const BoxConstraints.tightFor(
+                        width: 32,
+                        height: 32,
+                      ),
+                      padding: EdgeInsets.zero,
+                      tooltip: 'Manage photos',
+                      onPressed: onManageMedia,
+                      icon: const Icon(
+                        Icons.camera_alt_outlined,
+                        size: 16,
+                        color: NexoraColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 16,
+            bottom: 0,
+            child: GestureDetector(
+              onTap: onManageMedia,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: const BoxDecoration(
+                      color: NexoraColors.bgCanvas,
+                      shape: BoxShape.circle,
+                    ),
+                    child: ProfileAvatar(
+                      name: safeName,
+                      source: profile.avatarUrl,
+                      size: 80,
+                      fontSize: 28,
+                    ),
+                  ),
+                  Positioned(
+                    right: 4,
+                    bottom: 4,
+                    child: Container(
+                      width: 14,
+                      height: 14,
+                      decoration: BoxDecoration(
+                        color: statusColor,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: NexoraColors.bgCanvas,
+                          width: 2,
                         ),
                       ),
-                    ],
+                    ),
                   ),
                 ],
               ),
             ),
           ),
-          if (profile.interests.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            const Text(
-              'Interests',
-              style: TextStyle(
-                color: NexoraColors.textPrimary,
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: profile.interests
-                  .map(
-                    (interest) => Chip(
-                      label: Text(interest),
-                      backgroundColor: NexoraColors.bgSurfaceElevated,
-                      side: const BorderSide(color: NexoraColors.borderSubtle),
+          Positioned(
+            right: 16,
+            bottom: 4,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Material(
+                  color: NexoraColors.bgSurfaceElevated,
+                  borderRadius: BorderRadius.circular(10),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: onEditProfile,
+                    child: Container(
+                      height: 36,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: NexoraColors.borderSubtle),
+                      ),
+                      alignment: Alignment.center,
+                      child: const Text(
+                        'Edit Profile',
+                        style: TextStyle(
+                          color: NexoraColors.textPrimary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
-                  )
-                  .toList(),
-            ),
-          ],
-          const SizedBox(height: 16),
-          Card(
-            child: ListTile(
-              leading: Icon(
-                profile.discoveryEnabled
-                    ? Icons.radar_rounded
-                    : Icons.shield_outlined,
-                color: profile.discoveryEnabled
-                    ? NexoraColors.success
-                    : NexoraColors.textSecondary,
-              ),
-              title: const Text('Discovery Privacy'),
-              subtitle: Text(
-                profile.discoveryEnabled
-                    ? 'Enabled · Rotating temporary IDs active'
-                    : 'Off by default · Tap to manage',
-              ),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => _openPrivacySettings(context),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: ListTile(
-              leading: const Icon(
-                Icons.logout_rounded,
-                color: NexoraColors.textSecondary,
-              ),
-              title: const Text('Sign Out'),
-              onTap: authRepository.signOut,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Material(
+                  color: NexoraColors.bgSurfaceElevated,
+                  borderRadius: BorderRadius.circular(10),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: onPreviewPublic,
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: NexoraColors.borderSubtle),
+                      ),
+                      child: const Tooltip(
+                        message: 'Preview Public',
+                        child: Icon(
+                          Icons.visibility_outlined,
+                          size: 18,
+                          color: NexoraColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _HandleCopyPill extends StatelessWidget {
+  const _HandleCopyPill({required this.handle, required this.onTap});
+
+  final String handle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(6),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                handle,
+                style: const TextStyle(
+                  color: NexoraColors.textSecondary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(width: 5),
+              const Icon(
+                Icons.copy_rounded,
+                size: 13,
+                color: NexoraColors.textMuted,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AvailabilityPill extends StatelessWidget {
+  const _AvailabilityPill({
+    required this.dotColor,
+    required this.label,
+    required this.onTap,
+  });
+
+  final Color dotColor;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: NexoraColors.bgSurface,
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: onTap,
+        child: Container(
+          height: 28,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: NexoraColors.borderSubtle),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: dotColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 7),
+              Text(
+                label,
+                style: const TextStyle(
+                  color: NexoraColors.textSecondary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CompletionMeter extends StatelessWidget {
+  const _CompletionMeter({
+    required this.percent,
+    required this.nextPrompt,
+    required this.onTap,
+  });
+
+  final int percent;
+  final String nextPrompt;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final factor = (percent / 100).clamp(0.0, 1.0).toDouble();
+    return Material(
+      color: NexoraColors.bgSurface,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: NexoraColors.borderSubtle),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Profile $percent% complete',
+                      style: const TextStyle(
+                        color: NexoraColors.textPrimary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  if (nextPrompt.isNotEmpty)
+                    Text(
+                      '$nextPrompt →',
+                      style: const TextStyle(
+                        color: NexoraColors.primary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Container(
+                height: 4,
+                decoration: BoxDecoration(
+                  color: NexoraColors.bgSurfaceElevated,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                alignment: Alignment.centerLeft,
+                child: FractionallySizedBox(
+                  widthFactor: factor,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: NexoraColors.primary,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuietTag extends StatelessWidget {
+  const _QuietTag({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 30,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: NexoraColors.bgSurfaceElevated,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: NexoraColors.borderSubtle),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: NexoraColors.textSecondary,
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyPlaceholderFrame extends StatelessWidget {
+  const _EmptyPlaceholderFrame();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 96,
+      height: 112,
+      decoration: BoxDecoration(
+        color: NexoraColors.bgSurface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: NexoraColors.borderSubtle.withOpacity(0.55),
+        ),
       ),
     );
   }

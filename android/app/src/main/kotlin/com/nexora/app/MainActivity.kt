@@ -1,6 +1,8 @@
 package com.nexora.app
 
+import android.content.Intent
 import com.nexora.app.ble.BleBridge
+import com.nexora.app.media.MediaPickerBridge
 import com.nexora.app.storage.LocalStoreBridge
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -8,12 +10,26 @@ import io.flutter.embedding.engine.FlutterEngine
 class MainActivity : FlutterActivity() {
     private var bleBridge: BleBridge? = null
     private var localStoreBridge: LocalStoreBridge? = null
+    private var mediaPickerBridge: MediaPickerBridge? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         bleBridge = BleBridge(this, messenger)
         localStoreBridge = LocalStoreBridge(applicationContext, messenger)
+        mediaPickerBridge = MediaPickerBridge(this, messenger)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?,
+    ) {
+        if (mediaPickerBridge?.onActivityResult(requestCode, resultCode, data) == true) {
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun onRequestPermissionsResult(
@@ -32,6 +48,8 @@ class MainActivity : FlutterActivity() {
         bleBridge = null
         localStoreBridge?.dispose()
         localStoreBridge = null
+        mediaPickerBridge?.dispose()
+        mediaPickerBridge = null
         super.onDestroy()
     }
 }

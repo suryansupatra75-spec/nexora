@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/media/media_picker_service.dart';
 import '../../../core/theme/nexora_colors.dart';
 import '../../../core/validation/input_validators.dart';
 import '../domain/profile_sections.dart';
@@ -12,9 +13,14 @@ import 'social_links_screen.dart';
 
 /// Screen 08 — Edit Profile: Basic Information (+ entry to Screens 09 & 10).
 class EditProfileScreen extends StatefulWidget {
-  const EditProfileScreen({super.key, required this.profile});
+  const EditProfileScreen({
+    super.key,
+    required this.profile,
+    this.mediaPickerService,
+  });
 
   final UserProfile profile;
+  final MediaPickerService? mediaPickerService;
 
   @override
   State<EditProfileScreen> createState() => _EditProfileScreenState();
@@ -29,21 +35,33 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     'Freelancer',
   ];
 
+  static const List<String> _availabilityOptions = [
+    '',
+    'Open to connect',
+    'Hiring',
+    'Looking for co-founder',
+    'Mentoring',
+    'Just exploring',
+  ];
+
   final _formKey = GlobalKey<FormState>();
   late UserProfile _draft;
   late final TextEditingController _nameController;
+  late final TextEditingController _handleController;
   late final TextEditingController _headlineController;
   late final TextEditingController _roleController;
   late final TextEditingController _bioController;
   late final TextEditingController _expSummaryController;
   late final TextEditingController _interestsController;
   late String _statusLabel;
+  late String _availabilityTag;
 
   @override
   void initState() {
     super.initState();
     _draft = widget.profile;
     _nameController = TextEditingController(text: _draft.displayName);
+    _handleController = TextEditingController(text: _draft.handle);
     _headlineController = TextEditingController(text: _draft.headline);
     _roleController = TextEditingController(text: _draft.roleLabel);
     _bioController = TextEditingController(text: _draft.bio);
@@ -53,11 +71,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         TextEditingController(text: _draft.interests.join(', '));
     _statusLabel =
         _statusOptions.contains(_draft.statusLabel) ? _draft.statusLabel : '';
+    _availabilityTag = _availabilityOptions.contains(_draft.availabilityTag)
+        ? _draft.availabilityTag
+        : '';
   }
 
   @override
   void dispose() {
     _nameController.dispose();
+    _handleController.dispose();
     _headlineController.dispose();
     _roleController.dispose();
     _bioController.dispose();
@@ -69,7 +91,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Future<void> _openPhotos() async {
     final updated = await Navigator.of(context).push<UserProfile>(
       MaterialPageRoute<UserProfile>(
-        builder: (_) => ProfileMediaScreen(profile: _draft),
+        builder: (_) => ProfileMediaScreen(
+          profile: _draft,
+          mediaPickerService: widget.mediaPickerService,
+        ),
       ),
     );
     if (updated != null && mounted) {
@@ -135,6 +160,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     Navigator.of(context).pop(
       _draft.copyWith(
         displayName: _nameController.text.trim(),
+        handle: _handleController.text.trim(),
+        availabilityTag: _availabilityTag,
         headline: _headlineController.text.trim(),
         roleLabel: _roleController.text.trim(),
         statusLabel: _statusLabel,
@@ -168,10 +195,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ListTile(
                         leading: const Icon(
                           Icons.photo_library_outlined,
-                          color: NexoraColors.primary,
+                          color: NexoraColors.textSecondary,
                         ),
                         title: const Text('Photos & Cover Image'),
-                        subtitle: const Text('Avatar and banner settings'),
+                        subtitle: Text(
+                          '${_draft.galleryPaths.length} gallery photo(s)',
+                        ),
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: _openPhotos,
                       ),
@@ -179,7 +208,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ListTile(
                         leading: const Icon(
                           Icons.link_rounded,
-                          color: NexoraColors.secondary,
+                          color: NexoraColors.textSecondary,
                         ),
                         title: const Text('Social Links'),
                         subtitle: Text(
@@ -192,7 +221,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ListTile(
                         leading: const Icon(
                           Icons.auto_awesome_outlined,
-                          color: NexoraColors.accent,
+                          color: NexoraColors.textSecondary,
                         ),
                         title: const Text('Skills & Interests'),
                         subtitle: Text(
@@ -205,7 +234,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ListTile(
                         leading: const Icon(
                           Icons.work_outline_rounded,
-                          color: NexoraColors.primary,
+                          color: NexoraColors.textSecondary,
                         ),
                         title: const Text('Experience & Education'),
                         trailing: const Icon(Icons.chevron_right_rounded),
@@ -215,7 +244,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ListTile(
                         leading: const Icon(
                           Icons.rocket_launch_outlined,
-                          color: NexoraColors.secondary,
+                          color: NexoraColors.textSecondary,
                         ),
                         title: const Text('Project Showcase'),
                         trailing: const Icon(Icons.chevron_right_rounded),
@@ -230,6 +259,31 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   maxLength: 80,
                   validator: InputValidators.displayName,
                   decoration: const InputDecoration(labelText: 'Display Name'),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _handleController,
+                  maxLength: 32,
+                  decoration: InputDecoration(
+                    labelText: 'Handle',
+                    prefixText: '@',
+                    hintText: _draft.effectiveHandle,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  value: _availabilityTag,
+                  dropdownColor: NexoraColors.bgSurfaceElevated,
+                  decoration: const InputDecoration(labelText: 'Availability'),
+                  items: _availabilityOptions
+                      .map(
+                        (item) => DropdownMenuItem(
+                          value: item,
+                          child: Text(item.isEmpty ? 'Not specified' : item),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) => setState(() => _availabilityTag = v ?? ''),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/ble/ble_service.dart';
+import '../core/media/media_picker_service.dart';
 import '../core/storage/local_store.dart';
 import '../core/theme/nexora_theme.dart';
 import '../features/auth/data/in_memory_auth_repository.dart';
@@ -20,6 +21,7 @@ class NexoraApp extends StatefulWidget {
     this.authRepository,
     this.networkRepository,
     this.exploreRepository,
+    this.mediaPickerService,
   });
 
   final BleService? bleService;
@@ -27,6 +29,7 @@ class NexoraApp extends StatefulWidget {
   final AuthRepository? authRepository;
   final NetworkRepository? networkRepository;
   final ExploreRepository? exploreRepository;
+  final MediaPickerService? mediaPickerService;
 
   @override
   State<NexoraApp> createState() => _NexoraAppState();
@@ -38,6 +41,7 @@ class _NexoraAppState extends State<NexoraApp> {
   late final AuthRepository _authRepository;
   late final NetworkRepository _networkRepository;
   late final ExploreRepository _exploreRepository;
+  late final MediaPickerService _mediaPickerService;
   late final bool _ownsAuthRepository;
   late final bool _ownsNetworkRepository;
   late final bool _ownsExploreRepository;
@@ -47,6 +51,8 @@ class _NexoraAppState extends State<NexoraApp> {
     super.initState();
     _bleService = widget.bleService ?? MethodChannelBleService();
     _localStore = widget.localStore ?? MethodChannelLocalStore();
+    _mediaPickerService =
+        widget.mediaPickerService ?? MethodChannelMediaPickerService();
     _ownsAuthRepository = widget.authRepository == null;
     _ownsNetworkRepository = widget.networkRepository == null;
     _ownsExploreRepository = widget.exploreRepository == null;
@@ -86,6 +92,7 @@ class _NexoraAppState extends State<NexoraApp> {
             networkRepository: _networkRepository,
             exploreRepository: _exploreRepository,
             user: user,
+            mediaPickerService: _mediaPickerService,
           );
         },
       ),

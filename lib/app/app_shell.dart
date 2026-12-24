@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/ble/ble_service.dart';
+import '../core/media/media_picker_service.dart';
 import '../core/storage/local_store.dart';
 import '../features/auth/domain/auth_models.dart';
 import '../features/explore/domain/explore_models.dart';
@@ -22,6 +23,7 @@ class NexoraAppShell extends StatefulWidget {
     required this.networkRepository,
     required this.exploreRepository,
     required this.user,
+    this.mediaPickerService,
   });
 
   final BleService bleService;
@@ -30,6 +32,7 @@ class NexoraAppShell extends StatefulWidget {
   final NetworkRepository networkRepository;
   final ExploreRepository exploreRepository;
   final AuthUser user;
+  final MediaPickerService? mediaPickerService;
 
   @override
   State<NexoraAppShell> createState() => _NexoraAppShellState();
@@ -38,10 +41,13 @@ class NexoraAppShell extends StatefulWidget {
 class _NexoraAppShellState extends State<NexoraAppShell> {
   int _selectedIndex = 0;
   late UserProfile _profile;
+  late final MediaPickerService _mediaPickerService;
 
   @override
   void initState() {
     super.initState();
+    _mediaPickerService =
+        widget.mediaPickerService ?? MethodChannelMediaPickerService();
     _profile = UserProfile(
       id: widget.user.id,
       displayName: widget.user.displayName,
@@ -89,6 +95,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         user: widget.user,
         profile: _profile,
         onProfileChanged: _updateProfile,
+        mediaPickerService: _mediaPickerService,
       ),
     ];
 

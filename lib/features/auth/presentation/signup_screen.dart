@@ -6,7 +6,7 @@ import '../../../core/widgets/nexora_logo.dart';
 import '../domain/auth_models.dart';
 import 'login_screen.dart';
 
-/// Account creation screen with strict client-side validation.
+/// Account creation screen with password strength and privacy strip.
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key, required this.authRepository});
 
@@ -31,6 +31,20 @@ class _SignupScreenState extends State<SignupScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  int _passwordStrength(String value) {
+    if (value.isEmpty) return 0;
+    if (value.length < 8) return 1;
+    var score = 1;
+    final hasLower = RegExp('[a-z]').hasMatch(value);
+    final hasUpper = RegExp('[A-Z]').hasMatch(value);
+    final hasDigit = RegExp('[0-9]').hasMatch(value);
+    final hasSymbol = RegExp('[^A-Za-z0-9]').hasMatch(value);
+    if ((hasLower && hasUpper) || hasDigit) score++;
+    if (value.length >= 12 || hasSymbol) score++;
+    if (score > 3) return 3;
+    return score;
   }
 
   Future<void> _submit() async {
@@ -59,30 +73,39 @@ class _SignupScreenState extends State<SignupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final strength = _passwordStrength(_passwordController.text);
+
     return Scaffold(
-      appBar: AppBar(title: const NexoraLogo(size: 24)),
+      appBar: AppBar(),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
           child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: NexoraLogo(size: 30),
+                ),
+                const SizedBox(height: 16),
                 const Text(
-                  'Create your account',
+                  'Create account',
                   style: TextStyle(
                     color: NexoraColors.textPrimary,
-                    fontSize: 28,
+                    fontSize: 26,
                     fontWeight: FontWeight.w700,
+                    letterSpacing: -0.5,
                   ),
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Discovery stays OFF by default until you enable it.',
+                  'Start privately — discovery stays off until you enable it.',
                   style: TextStyle(
                     color: NexoraColors.textSecondary,
                     fontSize: 14,
+                    height: 1.45,
                   ),
                 ),
                 const SizedBox(height: 28),
@@ -93,6 +116,11 @@ class _SignupScreenState extends State<SignupScreen> {
                   decoration: const InputDecoration(
                     labelText: 'Full Name',
                     hintText: 'Your display name',
+                    prefixIcon: Icon(
+                      Icons.person_outline_rounded,
+                      size: 20,
+                      color: NexoraColors.textMuted,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -104,6 +132,11 @@ class _SignupScreenState extends State<SignupScreen> {
                   decoration: const InputDecoration(
                     labelText: 'Email',
                     hintText: 'you@example.com',
+                    prefixIcon: Icon(
+                      Icons.mail_outline_rounded,
+                      size: 20,
+                      color: NexoraColors.textMuted,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -112,40 +145,118 @@ class _SignupScreenState extends State<SignupScreen> {
                   obscureText: _obscurePassword,
                   textInputAction: TextInputAction.done,
                   validator: InputValidators.password,
+                  onChanged: (_) => setState(() {}),
                   onFieldSubmitted: (_) => _submit(),
                   decoration: InputDecoration(
                     labelText: 'Password',
-                    hintText: 'Minimum 8 characters',
+                    hintText: '8+ characters',
+                    prefixIcon: const Icon(
+                      Icons.lock_outline_rounded,
+                      size: 20,
+                      color: NexoraColors.textMuted,
+                    ),
                     suffixIcon: IconButton(
                       onPressed: () {
                         setState(() => _obscurePassword = !_obscurePassword);
                       },
+                      color: NexoraColors.textMuted,
                       icon: Icon(
                         _obscurePassword
                             ? Icons.visibility_outlined
                             : Icons.visibility_off_outlined,
+                        size: 20,
                       ),
                     ),
                   ),
                 ),
+                const SizedBox(height: 10),
+                _PasswordStrengthBar(strength: strength),
+                const SizedBox(height: 18),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: NexoraColors.bgSurface,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: NexoraColors.borderSubtle),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(
+                        Icons.shield_outlined,
+                        size: 16,
+                        color: NexoraColors.textSecondary,
+                      ),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Your email is never shown on your public profile.',
+                          style: TextStyle(
+                            color: NexoraColors.textSecondary,
+                            fontSize: 12,
+                            height: 1.35,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 if (_error != null) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    _error!,
-                    style: const TextStyle(
-                      color: NexoraColors.error,
-                      fontSize: 13,
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: NexoraColors.error.withOpacity(0.10),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: NexoraColors.error.withOpacity(0.30),
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(top: 1),
+                          child: Icon(
+                            Icons.error_outline_rounded,
+                            size: 16,
+                            color: NexoraColors.error,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _error!,
+                            style: const TextStyle(
+                              color: NexoraColors.error,
+                              fontSize: 13,
+                              height: 1.35,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
                 ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(50),
+                  ),
                   onPressed: _submitting ? null : _submit,
                   child: _submitting
                       ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
                         )
                       : const Text('Create Account'),
                 ),
@@ -155,7 +266,10 @@ class _SignupScreenState extends State<SignupScreen> {
                   children: [
                     const Text(
                       'Already have an account?',
-                      style: TextStyle(color: NexoraColors.textSecondary),
+                      style: TextStyle(
+                        color: NexoraColors.textSecondary,
+                        fontSize: 14,
+                      ),
                     ),
                     TextButton(
                       onPressed: () {
@@ -176,6 +290,59 @@ class _SignupScreenState extends State<SignupScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _PasswordStrengthBar extends StatelessWidget {
+  const _PasswordStrengthBar({required this.strength});
+
+  final int strength;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color activeColor = switch (strength) {
+      1 => NexoraColors.error,
+      2 => NexoraColors.warning,
+      3 => NexoraColors.success,
+      _ => NexoraColors.borderSubtle,
+    };
+    final String label = switch (strength) {
+      1 => 'Weak',
+      2 => 'Fair',
+      3 => 'Strong',
+      _ => '8+ characters',
+    };
+
+    return Row(
+      children: [
+        Expanded(
+          child: Row(
+            children: List.generate(3, (index) {
+              final filled = index < strength;
+              return Expanded(
+                child: Container(
+                  height: 3,
+                  margin: EdgeInsets.only(right: index < 2 ? 4 : 0),
+                  decoration: BoxDecoration(
+                    color: filled ? activeColor : NexoraColors.borderSubtle,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Text(
+          label,
+          style: TextStyle(
+            color: strength == 0 ? NexoraColors.textMuted : activeColor,
+            fontSize: 11,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
     );
   }
 }
