@@ -137,18 +137,16 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   label: const Text('I NEED'),
                   selected: _kindFilter == OpportunityKind.need,
                   selectedColor: NexoraColors.secondary.withOpacity(0.24),
-                  onSelected: (_) => setState(
-                    () => _kindFilter = OpportunityKind.need,
-                  ),
+                  onSelected: (_) =>
+                      setState(() => _kindFilter = OpportunityKind.need),
                 ),
                 const SizedBox(width: 8),
                 ChoiceChip(
                   label: const Text('I OFFER'),
                   selected: _kindFilter == OpportunityKind.offer,
                   selectedColor: NexoraColors.primary.withOpacity(0.24),
-                  onSelected: (_) => setState(
-                    () => _kindFilter = OpportunityKind.offer,
-                  ),
+                  onSelected: (_) =>
+                      setState(() => _kindFilter = OpportunityKind.offer),
                 ),
               ],
             ),

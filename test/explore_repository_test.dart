@@ -44,27 +44,28 @@ void main() {
   test(
     'computes complementary skill matches and tracks swap requests',
     () async {
-    final repo = InMemoryExploreRepository(
-      initialTeachingSkills: const ['Flutter'],
-      initialLearningSkills: const ['Rust'],
-      peerProfiles: const [
-        SkillExchangeProfile(
-          userId: 'peer-1',
-          displayName: 'Kenji',
-          headline: 'Systems Engineer',
-          canTeach: ['Rust'],
-          wantToLearn: ['Flutter'],
-        ),
-      ],
-    );
-    addTearDown(repo.dispose);
+      final repo = InMemoryExploreRepository(
+        initialTeachingSkills: const ['Flutter'],
+        initialLearningSkills: const ['Rust'],
+        peerProfiles: const [
+          SkillExchangeProfile(
+            userId: 'peer-1',
+            displayName: 'Kenji',
+            headline: 'Systems Engineer',
+            canTeach: ['Rust'],
+            wantToLearn: ['Flutter'],
+          ),
+        ],
+      );
+      addTearDown(repo.dispose);
 
-    final matches = repo.findComplementaryMatches();
-    expect(matches.length, 1);
-    expect(matches.first.theyTeachYou, ['Rust']);
-    expect(matches.first.youTeachThem, ['Flutter']);
+      final matches = repo.findComplementaryMatches();
+      expect(matches.length, 1);
+      expect(matches.first.theyTeachYou, ['Rust']);
+      expect(matches.first.youTeachThem, ['Flutter']);
 
-    await repo.requestSkillSwap('peer-1');
-    expect(repo.requestedSwapPeerIds.contains('peer-1'), isTrue);
-  });
+      await repo.requestSkillSwap('peer-1');
+      expect(repo.requestedSwapPeerIds.contains('peer-1'), isTrue);
+    },
+  );
 }

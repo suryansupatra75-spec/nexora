@@ -97,18 +97,16 @@ abstract final class NexoraTheme {
           return TextStyle(
             fontSize: 11,
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-            color: isSelected
-                ? NexoraColors.primary
-                : NexoraColors.textSecondary,
+            color:
+                isSelected ? NexoraColors.primary : NexoraColors.textSecondary,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final isSelected = states.contains(WidgetState.selected);
           return IconThemeData(
             size: 22,
-            color: isSelected
-                ? NexoraColors.primary
-                : NexoraColors.textSecondary,
+            color:
+                isSelected ? NexoraColors.primary : NexoraColors.textSecondary,
           );
         }),
       ),

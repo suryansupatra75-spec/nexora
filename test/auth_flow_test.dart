@@ -51,45 +51,46 @@ void main() {
   test(
     'in-memory auth repository enforces signup, login, and deletion',
     () async {
-    final repo = InMemoryAuthRepository();
-    addTearDown(repo.dispose);
+      final repo = InMemoryAuthRepository();
+      addTearDown(repo.dispose);
 
-    final created = await repo.signUp(
-      displayName: 'Alex Rivera',
-      email: 'alex@nexora.test',
-      password: 'password123',
-    );
-    expect(repo.currentUser?.id, created.id);
-
-    await expectLater(
-      repo.signUp(
-        displayName: 'Duplicate',
+      final created = await repo.signUp(
+        displayName: 'Alex Rivera',
         email: 'alex@nexora.test',
         password: 'password123',
-      ),
-      throwsA(isA<AuthFailure>()),
-    );
+      );
+      expect(repo.currentUser?.id, created.id);
 
-    await repo.signOut();
-    expect(repo.currentUser, isNull);
+      await expectLater(
+        repo.signUp(
+          displayName: 'Duplicate',
+          email: 'alex@nexora.test',
+          password: 'password123',
+        ),
+        throwsA(isA<AuthFailure>()),
+      );
 
-    await expectLater(
-      repo.signIn(email: 'alex@nexora.test', password: 'wrong'),
-      throwsA(isA<AuthFailure>()),
-    );
+      await repo.signOut();
+      expect(repo.currentUser, isNull);
 
-    final signedIn = await repo.signIn(
-      email: 'alex@nexora.test',
-      password: 'password123',
-    );
-    expect(signedIn.id, created.id);
+      await expectLater(
+        repo.signIn(email: 'alex@nexora.test', password: 'wrong'),
+        throwsA(isA<AuthFailure>()),
+      );
 
-    await repo.deleteAccount();
-    expect(repo.currentUser, isNull);
+      final signedIn = await repo.signIn(
+        email: 'alex@nexora.test',
+        password: 'password123',
+      );
+      expect(signedIn.id, created.id);
 
-    await expectLater(
-      repo.signIn(email: 'alex@nexora.test', password: 'password123'),
-      throwsA(isA<AuthFailure>()),
-    );
-  });
+      await repo.deleteAccount();
+      expect(repo.currentUser, isNull);
+
+      await expectLater(
+        repo.signIn(email: 'alex@nexora.test', password: 'password123'),
+        throwsA(isA<AuthFailure>()),
+      );
+    },
+  );
 }

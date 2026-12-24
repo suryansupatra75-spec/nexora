@@ -129,9 +129,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
   @override
   int unreadCountFrom(String memberId) {
     if (_blockedIds.contains(memberId)) return 0;
-    return _messages
-        .where((m) => m.senderId == memberId && !m.isRead)
-        .length;
+    return _messages.where((m) => m.senderId == memberId && !m.isRead).length;
   }
 
   @override
