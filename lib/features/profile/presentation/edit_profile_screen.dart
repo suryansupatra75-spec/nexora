@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/nexora_colors.dart';
 import '../../../core/validation/input_validators.dart';
+import '../domain/profile_sections.dart';
 import '../domain/user_profile.dart';
+import 'experience_education_screen.dart';
 import 'profile_media_screen.dart';
+import 'project_showcase_screen.dart';
+import 'skills_interests_screen.dart';
 import 'social_links_screen.dart';
 
 /// Screen 08 — Edit Profile: Basic Information (+ entry to Screens 09 & 10).
@@ -85,6 +89,42 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
+  Future<void> _openSkillsEditor() async {
+    final result = await Navigator.of(context).push<SkillsInterestsResult>(
+      MaterialPageRoute<SkillsInterestsResult>(
+        builder: (_) => SkillsInterestsScreen(
+          initialOffered: _draft.skills,
+          initialInterests: _draft.interests,
+        ),
+      ),
+    );
+    if (result != null && mounted) {
+      _interestsController.text = result.interests.join(', ');
+      setState(
+        () => _draft = _draft.copyWith(
+          skills: result.offeredSkills,
+          interests: result.interests,
+        ),
+      );
+    }
+  }
+
+  void _openExperience() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const ExperienceEducationScreen(),
+      ),
+    );
+  }
+
+  void _openProjects() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const ProjectShowcaseScreen(),
+      ),
+    );
+  }
+
   void _save() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final parsedInterests = _interestsController.text
@@ -148,6 +188,39 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         ),
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: _openSocialLinks,
+                      ),
+                      const Divider(),
+                      ListTile(
+                        leading: const Icon(
+                          Icons.auto_awesome_outlined,
+                          color: NexoraColors.accent,
+                        ),
+                        title: const Text('Skills & Interests'),
+                        subtitle: Text(
+                          '${_draft.skills.length} skill(s) selected',
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: _openSkillsEditor,
+                      ),
+                      const Divider(),
+                      ListTile(
+                        leading: const Icon(
+                          Icons.work_outline_rounded,
+                          color: NexoraColors.primary,
+                        ),
+                        title: const Text('Experience & Education'),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: _openExperience,
+                      ),
+                      const Divider(),
+                      ListTile(
+                        leading: const Icon(
+                          Icons.rocket_launch_outlined,
+                          color: NexoraColors.secondary,
+                        ),
+                        title: const Text('Project Showcase'),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: _openProjects,
                       ),
                     ],
                   ),

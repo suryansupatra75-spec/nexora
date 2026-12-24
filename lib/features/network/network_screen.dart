@@ -6,6 +6,7 @@ import '../../core/theme/nexora_colors.dart';
 import '../../core/widgets/state_cards.dart';
 import '../messages/chat_screen.dart';
 import 'domain/network_models.dart';
+import 'presentation/connection_details_screen.dart';
 import 'presentation/safety_sheet.dart';
 
 /// Tab 3: Network — Requests & Accepted Connections matching Stitch (`NEXORA - Network`).
@@ -214,6 +215,17 @@ class _NetworkScreenState extends State<NetworkScreen> {
         final member = connections[index];
         return Card(
           child: ListTile(
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ConnectionDetailsScreen(
+                    member: member,
+                    currentUserId: widget.currentUserId,
+                    networkRepository: widget.networkRepository,
+                  ),
+                ),
+              );
+            },
             leading: CircleAvatar(
               backgroundColor: NexoraColors.primary.withOpacity(0.2),
               child: Text(
