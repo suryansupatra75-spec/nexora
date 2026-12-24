@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/app/app.dart';
 import 'package:nexora/core/ble/ble_models.dart';
@@ -116,6 +117,12 @@ void main() {
 
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
+    expect(find.text('Edit Profile'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Discovery Privacy'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Discovery Privacy'), findsOneWidget);
   });
 }
