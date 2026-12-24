@@ -4,17 +4,32 @@ import 'package:flutter/material.dart';
 
 import '../../core/ble/ble_models.dart';
 import '../../core/ble/ble_service.dart';
+import '../../core/config/app_config.dart';
 import '../../core/theme/nexora_colors.dart';
 import '../../core/widgets/nexora_logo.dart';
 import '../../core/widgets/state_cards.dart';
 import '../notifications/notifications_screen.dart';
+import '../profile/domain/user_profile.dart';
+import '../profile/presentation/public_profile_screen.dart';
+import 'widgets/nearby_user_card.dart';
+
+/// Optional backend resolver that turns rotating BLE tokens into public profiles.
+/// Wire to Supabase `ble-ephemeral-token` (`action: "resolve"`) once configured.
+typedef NearbyProfileResolver = Future<List<UserProfile>> Function(
+  List<String> tokens,
+);
 
 /// Tab 1: Living Network (Nearby Radar).
 /// Discovery starts OFF by default per Rule 8.
 class NearbyScreen extends StatefulWidget {
-  const NearbyScreen({super.key, required this.bleService});
+  const NearbyScreen({
+    super.key,
+    required this.bleService,
+    this.profileResolver,
+  });
 
   final BleService bleService;
+  final NearbyProfileResolver? profileResolver;
 
   @override
   State<NearbyScreen> createState() => _NearbyScreenState();
@@ -35,6 +50,9 @@ class _NearbyScreenState extends State<NearbyScreen> {
   String? _error;
 
   final Map<String, NearbySignal> _signalsByToken = {};
+  final Map<String, UserProfile> _resolvedById = {};
+  bool _resolving = false;
+  String? _resolveMessage;
   StreamSubscription<NearbySignal>? _signalSubscription;
 
   @override
@@ -44,14 +62,56 @@ class _NearbyScreenState extends State<NearbyScreen> {
     _signalSubscription = widget.bleService.nearbySignals.listen(
       (signal) {
         if (!mounted || signal.ephemeralId.isEmpty) return;
-        setState(() {
-          _signalsByToken[signal.ephemeralId] = signal;
-        });
+        final isNew = !_signalsByToken.containsKey(signal.ephemeralId);
+        _signalsByToken[signal.ephemeralId] = signal;
+        if (isNew) {
+          setState(() {});
+          _resolveNearbyProfiles();
+        }
       },
       onError: (_) {
         // Ignore transient platform stream errors; status banner handles state.
       },
     );
+  }
+
+  Future<void> _resolveNearbyProfiles() async {
+    final resolver = widget.profileResolver;
+    if (resolver == null) {
+      if (!AppConfig.hasSupabaseConfig && mounted) {
+        setState(() {
+          _resolving = false;
+          _resolveMessage =
+              'Backend not connected yet. Configure Supabase to load profiles.';
+        });
+      }
+      return;
+    }
+    if (_resolving || _signalsByToken.isEmpty) return;
+    setState(() {
+      _resolving = true;
+      _resolveMessage = null;
+    });
+    try {
+      final profiles = await resolver(_signalsByToken.keys.toList());
+      if (!mounted) return;
+      setState(() {
+        for (final p in profiles) {
+          _resolvedById[p.id] = p;
+        }
+        _resolveMessage = profiles.isEmpty
+            ? 'Waiting for verified nearby profiles to appear.'
+            : null;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _resolveMessage = 'Could not load nearby profiles. Tap retry.';
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _resolving = false);
+    }
   }
 
   @override
@@ -111,6 +171,8 @@ class _NearbyScreenState extends State<NearbyScreen> {
         setState(() {
           _state = next;
           _signalsByToken.clear();
+          _resolvedById.clear();
+          _resolveMessage = null;
         });
       }
     } finally {
@@ -346,38 +408,58 @@ class _NearbyScreenState extends State<NearbyScreen> {
               message:
                   'Nearby signals appear here once participating devices opt in. Profiles are verified via rotating temporary IDs.',
             )
-          else
-            ...signals.map((signal) {
-              return const Padding(
-                padding: EdgeInsets.only(bottom: 10),
-                child: Card(
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: NexoraColors.bgSurfaceElevated,
-                      child: SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+          else if (_resolvedById.isNotEmpty)
+            ..._resolvedById.values.map(
+              (profile) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: NearbyUserCard(
+                  profile: profile,
+                  onViewProfile: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => PublicProfileScreen(profile: profile),
                       ),
-                    ),
-                    title: Text(
-                      'Verifying nearby profile...',
-                      style: TextStyle(
-                        color: NexoraColors.textPrimary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    subtitle: Text(
-                      'Seen recently · Nearby',
-                      style: TextStyle(
-                        color: NexoraColors.textSecondary,
-                        fontSize: 12,
-                      ),
-                    ),
+                    );
+                  },
+                ),
+              ),
+            )
+          else if (_resolving)
+            const Card(
+              child: ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: NexoraColors.bgSurfaceElevated,
+                  child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   ),
                 ),
-              );
-            }),
+                title: Text(
+                  'Verifying nearby profile...',
+                  style: TextStyle(
+                    color: NexoraColors.textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                subtitle: Text(
+                  'Seen recently · Nearby',
+                  style: TextStyle(
+                    color: NexoraColors.textSecondary,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            )
+          else
+            NexoraStateCard(
+              icon: Icons.bluetooth_connected_rounded,
+              title: '${signals.length} nearby device(s) detected',
+              message: _resolveMessage ??
+                  'Raw BLE IDs stay hidden for privacy until verified.',
+              actionLabel: 'Retry',
+              onAction: _resolveNearbyProfiles,
+            ),
         ],
       ),
     );

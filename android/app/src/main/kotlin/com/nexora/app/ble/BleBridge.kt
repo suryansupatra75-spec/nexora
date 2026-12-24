@@ -23,6 +23,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.ParcelUuid
 import android.provider.Settings
+import android.util.Log
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import io.flutter.plugin.common.BinaryMessenger
@@ -197,8 +198,8 @@ class BleBridge(
         val leAdvertiser = adapter.bluetoothLeAdvertiser
         if (leAdvertiser != null) {
             val advertiseSettings = AdvertiseSettings.Builder()
-                .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_POWER)
-                .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_LOW)
+                .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_BALANCED)
+                .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM)
                 .setConnectable(false)
                 .build()
 
@@ -217,7 +218,7 @@ class BleBridge(
 
             val advertiseCallback = object : AdvertiseCallback() {
                 override fun onStartFailure(errorCode: Int) {
-                    // Advertising failure does not crash scanning; state still reflects cleanly.
+                    Log.w(TAG, "BLE advertise failed with errorCode=$errorCode")
                 }
             }
 
@@ -240,12 +241,16 @@ class BleBridge(
             return
         }
 
-        val scanFilter = ScanFilter.Builder()
+        // Match BOTH primary serviceData (instant on Android) and scanResponse serviceUuid.
+        val uuidFilter = ScanFilter.Builder()
             .setServiceUuid(SERVICE_PARCEL_UUID)
+            .build()
+        val dataFilter = ScanFilter.Builder()
+            .setServiceData(SERVICE_PARCEL_UUID, ByteArray(0), ByteArray(0))
             .build()
 
         val scanSettings = ScanSettings.Builder()
-            .setScanMode(ScanSettings.SCAN_MODE_LOW_POWER)
+            .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
             .build()
 
         val scanCallback = object : ScanCallback() {
@@ -262,7 +267,7 @@ class BleBridge(
 
         scanner = leScanner
         activeScanCallback = scanCallback
-        leScanner.startScan(listOf(scanFilter), scanSettings, scanCallback)
+        leScanner.startScan(listOf(uuidFilter, dataFilter), scanSettings, scanCallback)
 
         state = STATE_ACTIVE
         result.success(mapOf("state" to state))
@@ -383,6 +388,7 @@ class BleBridge(
         const val REQUEST_BLE_PERMISSIONS = 4201
         const val TOKEN_BYTE_LENGTH = 8
         const val TOKEN_HEX_LENGTH = 16
+        private const val TAG = "NexoraBleBridge"
         private val HEX_TOKEN_REGEX = Regex("^[0-9a-f]{16}$")
 
         private val SERVICE_UUID: UUID = UUID.fromString("7e3a0001-6e65-786f-7261-000000000001")
