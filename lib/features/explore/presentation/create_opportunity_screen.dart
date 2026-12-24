@@ -1,0 +1,204 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/theme/nexora_colors.dart';
+import '../domain/explore_models.dart';
+
+/// Create Opportunity modal screen matching Stitch (`NEXORA - Create Opportunity`).
+class CreateOpportunityScreen extends StatefulWidget {
+  const CreateOpportunityScreen({
+    super.key,
+    required this.authorId,
+    required this.authorName,
+    required this.repository,
+  });
+
+  final String authorId;
+  final String authorName;
+  final ExploreRepository repository;
+
+  @override
+  State<CreateOpportunityScreen> createState() =>
+      _CreateOpportunityScreenState();
+}
+
+class _CreateOpportunityScreenState extends State<CreateOpportunityScreen> {
+  static const List<String> _categories = [
+    'Tech',
+    'Design',
+    'Startups',
+    'AI',
+    'Study',
+    'Freelance',
+  ];
+
+  final _formKey = GlobalKey<FormState>();
+  final _titleController = TextEditingController();
+  final _descriptionController = TextEditingController();
+  final _tagsController = TextEditingController();
+
+  OpportunityKind _kind = OpportunityKind.need;
+  String _category = _categories.first;
+  bool _visibleNearby = true;
+  bool _submitting = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _descriptionController.dispose();
+    _tagsController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!(_formKey.currentState?.validate() ?? false) || _submitting) return;
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    try {
+      final tags = _tagsController.text
+          .split(',')
+          .map((t) => t.trim())
+          .where((t) => t.isNotEmpty)
+          .toList();
+
+      await widget.repository.createOpportunity(
+        authorId: widget.authorId,
+        authorName: widget.authorName,
+        kind: _kind,
+        category: _category,
+        title: _titleController.text,
+        description: _descriptionController.text,
+        tags: tags,
+        visibleNearby: _visibleNearby,
+      );
+      if (mounted) Navigator.of(context).pop(true);
+    } on ExploreFailure catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Create Opportunity'),
+        actions: [
+          TextButton(
+            onPressed: _submitting ? null : _submit,
+            child: const Text('Post'),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: ChoiceChip(
+                        label: const Center(child: Text('I NEED')),
+                        selected: _kind == OpportunityKind.need,
+                        selectedColor: NexoraColors.secondary.withOpacity(0.24),
+                        onSelected: (_) {
+                          setState(() => _kind = OpportunityKind.need);
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ChoiceChip(
+                        label: const Center(child: Text('I OFFER')),
+                        selected: _kind == OpportunityKind.offer,
+                        selectedColor: NexoraColors.primary.withOpacity(0.24),
+                        onSelected: (_) {
+                          setState(() => _kind = OpportunityKind.offer);
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                TextFormField(
+                  controller: _titleController,
+                  decoration: const InputDecoration(
+                    labelText: 'Title',
+                    hintText: 'e.g., Looking for Flutter co-builder',
+                  ),
+                  validator: (value) {
+                    final len = value?.trim().length ?? 0;
+                    if (len < 3) return 'Enter at least 3 characters.';
+                    if (len > 120) return 'Keep title under 120 characters.';
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _descriptionController,
+                  maxLines: 4,
+                  decoration: const InputDecoration(
+                    labelText: 'Description',
+                    hintText: 'Share context, timeline, and ideal collaborator.',
+                  ),
+                  validator: (value) {
+                    final len = value?.trim().length ?? 0;
+                    if (len < 10) return 'Enter at least 10 characters.';
+                    if (len > 2000) return 'Keep description under 2000 chars.';
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  value: _category,
+                  dropdownColor: NexoraColors.bgSurfaceElevated,
+                  decoration: const InputDecoration(labelText: 'Category'),
+                  items: _categories
+                      .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) setState(() => _category = value);
+                  },
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _tagsController,
+                  decoration: const InputDecoration(
+                    labelText: 'Skill Tags (comma-separated)',
+                    hintText: 'Flutter, Supabase, UI/UX',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _visibleNearby,
+                  onChanged: (v) => setState(() => _visibleNearby = v),
+                  title: const Text('Visible to nearby matches'),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    _error!,
+                    style: const TextStyle(color: NexoraColors.error),
+                  ),
+                ],
+                const SizedBox(height: 20),
+                ElevatedButton(
+                  onPressed: _submitting ? null : _submit,
+                  child: const Text('Publish Opportunity'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

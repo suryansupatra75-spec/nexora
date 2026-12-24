@@ -1,0 +1,275 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../../core/theme/nexora_colors.dart';
+import '../../../core/widgets/state_cards.dart';
+import '../domain/explore_models.dart';
+
+/// Skill Exchange dashboard matching Stitch (`NEXORA - Skill Exchange`).
+class SkillExchangeScreen extends StatefulWidget {
+  const SkillExchangeScreen({super.key, required this.repository});
+
+  final ExploreRepository repository;
+
+  @override
+  State<SkillExchangeScreen> createState() => _SkillExchangeScreenState();
+}
+
+class _SkillExchangeScreenState extends State<SkillExchangeScreen> {
+  StreamSubscription<void>? _sub;
+
+  @override
+  void initState() {
+    super.initState();
+    _sub = widget.repository.changes.listen((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _editSkillsDialog() async {
+    final teachCtrl = TextEditingController(
+      text: widget.repository.myTeachingSkills.join(', '),
+    );
+    final learnCtrl = TextEditingController(
+      text: widget.repository.myLearningSkills.join(', '),
+    );
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: NexoraColors.bgSurfaceElevated,
+          title: const Text('Edit My Skills'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: teachCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Can Teach (comma-separated)',
+                  hintText: 'Flutter, Design Systems',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: learnCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Want to Learn (comma-separated)',
+                  hintText: 'Rust, WebGPU',
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (saved == true) {
+      await widget.repository.updateMySkills(
+        canTeach: teachCtrl.text.split(','),
+        wantToLearn: learnCtrl.text.split(','),
+      );
+    }
+    teachCtrl.dispose();
+    learnCtrl.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final teaching = widget.repository.myTeachingSkills;
+    final learning = widget.repository.myLearningSkills;
+    final matches = widget.repository.findComplementaryMatches();
+    final requested = widget.repository.requestedSwapPeerIds;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Skill Exchange'),
+        actions: [
+          TextButton(
+            onPressed: _editSkillsDialog,
+            child: const Text('Edit Skills'),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'My Teaching Skills',
+                    style: TextStyle(
+                      color: NexoraColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  if (teaching.isEmpty)
+                    const Text(
+                      'Add skills you can teach to match with learners.',
+                      style: TextStyle(
+                        color: NexoraColors.textMuted,
+                        fontSize: 12,
+                      ),
+                    )
+                  else
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: teaching
+                          .map(
+                            (s) => Chip(
+                              label: Text(s),
+                              backgroundColor:
+                                  NexoraColors.primary.withOpacity(0.16),
+                            ),
+                          )
+                          .toList(),
+                    ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Want to Learn',
+                    style: TextStyle(
+                      color: NexoraColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  if (learning.isEmpty)
+                    const Text(
+                      'Add skills you want to learn to discover mentors.',
+                      style: TextStyle(
+                        color: NexoraColors.textMuted,
+                        fontSize: 12,
+                      ),
+                    )
+                  else
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: learning
+                          .map(
+                            (s) => Chip(
+                              label: Text(s),
+                              backgroundColor:
+                                  NexoraColors.secondary.withOpacity(0.16),
+                            ),
+                          )
+                          .toList(),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          const Text(
+            'Complementary Matches',
+            style: TextStyle(
+              color: NexoraColors.textPrimary,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (matches.isEmpty)
+            NexoraStateCard(
+              icon: Icons.swap_horiz_rounded,
+              title: 'No skill matches yet',
+              message:
+                  'Add skills you can teach and want to learn to find complementary peers.',
+              accentColor: NexoraColors.secondary,
+              actionLabel: 'Edit Skills',
+              onAction: _editSkillsDialog,
+            )
+          else
+            ...matches.map((match) {
+              final isRequested = requested.contains(match.peer.userId);
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          match.peer.displayName,
+                          style: const TextStyle(
+                            color: NexoraColors.textPrimary,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          match.peer.headline,
+                          style: const TextStyle(
+                            color: NexoraColors.textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        if (match.theyTeachYou.isNotEmpty)
+                          Text(
+                            'Teaches you: ${match.theyTeachYou.join(', ')}',
+                            style: const TextStyle(
+                              color: NexoraColors.primaryHover,
+                              fontSize: 12,
+                            ),
+                          ),
+                        if (match.youTeachThem.isNotEmpty)
+                          Text(
+                            'Learns from you: ${match.youTeachThem.join(', ')}',
+                            style: const TextStyle(
+                              color: NexoraColors.secondary,
+                              fontSize: 12,
+                            ),
+                          ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: isRequested
+                              ? OutlinedButton(
+                                  onPressed: null,
+                                  child: const Text('Swap Requested'),
+                                )
+                              : ElevatedButton(
+                                  onPressed: () {
+                                    widget.repository.requestSkillSwap(
+                                      match.peer.userId,
+                                    );
+                                  },
+                                  child: const Text('Request Swap'),
+                                ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+        ],
+      ),
+    );
+  }
+}

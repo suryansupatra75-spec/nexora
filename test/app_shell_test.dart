@@ -101,7 +101,7 @@ void main() {
 
     await tester.tap(find.text('Explore'));
     await tester.pumpAndSettle();
-    expect(find.text('Opportunity Radar'), findsOneWidget);
+    expect(find.text('No opportunities yet'), findsOneWidget);
 
     await tester.tap(find.text('Network'));
     await tester.pumpAndSettle();

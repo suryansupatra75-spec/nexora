@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/ble/ble_service.dart';
 import '../features/auth/domain/auth_models.dart';
+import '../features/explore/domain/explore_models.dart';
 import '../features/explore/explore_screen.dart';
 import '../features/messages/messages_screen.dart';
 import '../features/nearby/nearby_screen.dart';
@@ -16,12 +17,14 @@ class NexoraAppShell extends StatefulWidget {
     required this.bleService,
     required this.authRepository,
     required this.networkRepository,
+    required this.exploreRepository,
     required this.user,
   });
 
   final BleService bleService;
   final AuthRepository authRepository;
   final NetworkRepository networkRepository;
+  final ExploreRepository exploreRepository;
   final AuthUser user;
 
   @override
@@ -35,7 +38,11 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
   Widget build(BuildContext context) {
     final screens = <Widget>[
       NearbyScreen(bleService: widget.bleService),
-      const ExploreScreen(),
+      ExploreScreen(
+        currentUserId: widget.user.id,
+        currentUserName: widget.user.displayName,
+        exploreRepository: widget.exploreRepository,
+      ),
       NetworkScreen(
         currentUserId: widget.user.id,
         networkRepository: widget.networkRepository,
