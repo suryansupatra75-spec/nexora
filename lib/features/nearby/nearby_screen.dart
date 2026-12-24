@@ -94,7 +94,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
     if (store == null) return;
     final json = await store.readJson('nearby_cache');
     final rawList = json?['signals'];
-    if (rawList is not List || !mounted) return;
+    if (rawList is! List || !mounted) return;
     var loaded = false;
     for (final item in rawList) {
       if (item is Map) {
