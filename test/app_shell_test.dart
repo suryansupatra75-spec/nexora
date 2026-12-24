@@ -33,6 +33,9 @@ class _FakeBleService implements BleService {
   }
 
   @override
+  Future<void> openAppSettings() async {}
+
+  @override
   Stream<NearbySignal> get nearbySignals => _controller.stream;
 }
 

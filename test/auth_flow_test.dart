@@ -24,6 +24,9 @@ class _IdleBleService implements BleService {
   Future<DiscoveryState> stopDiscovery() async => DiscoveryState.idle;
 
   @override
+  Future<void> openAppSettings() async {}
+
+  @override
   Stream<NearbySignal> get nearbySignals => _controller.stream;
 }
 

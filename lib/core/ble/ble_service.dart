@@ -1,8 +1,20 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/services.dart';
 
 import 'ble_models.dart';
+
+/// Generates a cryptographically random 16-char hex rotating ID matching the
+/// `ble-ephemeral-token` Edge Function format.
+String generateRotatingHexToken() {
+  final random = Random.secure();
+  final buffer = StringBuffer();
+  for (var i = 0; i < 8; i++) {
+    buffer.write(random.nextInt(256).toRadixString(16).padLeft(2, '0'));
+  }
+  return buffer.toString();
+}
 
 /// Platform-agnostic BLE discovery interface (Android Kotlin first, iOS later).
 abstract class BleService {
@@ -10,6 +22,7 @@ abstract class BleService {
   Future<DiscoveryState> startDiscovery({required String ephemeralId});
   Future<DiscoveryState> pauseDiscovery();
   Future<DiscoveryState> stopDiscovery();
+  Future<void> openAppSettings();
   Stream<NearbySignal> get nearbySignals;
 }
 
@@ -65,6 +78,11 @@ class MethodChannelBleService implements BleService {
       'stopDiscovery',
     );
     return DiscoveryState.fromWire(response?['state'] as String?);
+  }
+
+  @override
+  Future<void> openAppSettings() async {
+    await _methodChannel.invokeMethod<bool>('openAppSettings');
   }
 
   @override

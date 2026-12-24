@@ -3,13 +3,17 @@ enum DiscoveryState {
   idle,
   active,
   paused,
-  unsupported;
+  unsupported,
+  permissionDenied,
+  bluetoothOff;
 
   static DiscoveryState fromWire(String? value) {
     return switch (value) {
       'active' => DiscoveryState.active,
       'paused' => DiscoveryState.paused,
       'unsupported' => DiscoveryState.unsupported,
+      'permission_denied' => DiscoveryState.permissionDenied,
+      'bluetooth_off' => DiscoveryState.bluetoothOff,
       _ => DiscoveryState.idle,
     };
   }
@@ -34,7 +38,9 @@ class NearbySignal {
     final band = (map['approxBand'] as String?)?.trim();
     return NearbySignal(
       ephemeralId: id,
-      seenAt: iso != null ? DateTime.tryParse(iso) ?? DateTime.now() : DateTime.now(),
+      seenAt: iso != null
+          ? DateTime.tryParse(iso) ?? DateTime.now()
+          : DateTime.now(),
       approxBand: (band == null || band.isEmpty) ? 'nearby' : band,
     );
   }

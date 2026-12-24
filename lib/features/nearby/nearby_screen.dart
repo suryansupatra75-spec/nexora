@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/ble/ble_models.dart';
@@ -6,7 +8,7 @@ import '../../core/theme/nexora_colors.dart';
 import '../../core/widgets/nexora_logo.dart';
 import '../../core/widgets/state_cards.dart';
 
-/// Tab 1: Living Network (Nearby Radar shell).
+/// Tab 1: Living Network (Nearby Radar).
 /// Discovery starts OFF by default per Rule 8.
 class NearbyScreen extends StatefulWidget {
   const NearbyScreen({super.key, required this.bleService});
@@ -18,14 +20,43 @@ class NearbyScreen extends StatefulWidget {
 }
 
 class _NearbyScreenState extends State<NearbyScreen> {
+  static const List<String> _filters = [
+    'All',
+    'Developers',
+    'Founders',
+    'Designers',
+    'Mentors',
+  ];
+
   DiscoveryState _state = DiscoveryState.idle;
+  String _selectedFilter = _filters.first;
   bool _busy = false;
   String? _error;
+
+  final Map<String, NearbySignal> _signalsByToken = {};
+  StreamSubscription<NearbySignal>? _signalSubscription;
 
   @override
   void initState() {
     super.initState();
     _loadStatus();
+    _signalSubscription = widget.bleService.nearbySignals.listen(
+      (signal) {
+        if (!mounted || signal.ephemeralId.isEmpty) return;
+        setState(() {
+          _signalsByToken[signal.ephemeralId] = signal;
+        });
+      },
+      onError: (_) {
+        // Ignore transient platform stream errors; status banner handles state.
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _signalSubscription?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadStatus() async {
@@ -56,8 +87,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
       final next = _state == DiscoveryState.active
           ? await widget.bleService.pauseDiscovery()
           : await widget.bleService.startDiscovery(
-              // Placeholder rotating token for Phase 1 stub; Phase 3 uses Edge Function.
-              ephemeralId: 'stub-${DateTime.now().millisecondsSinceEpoch}',
+              ephemeralId: generateRotatingHexToken(),
             );
       if (mounted) setState(() => _state = next);
     } catch (_) {
@@ -76,7 +106,12 @@ class _NearbyScreenState extends State<NearbyScreen> {
     setState(() => _busy = true);
     try {
       final next = await widget.bleService.stopDiscovery();
-      if (mounted) setState(() => _state = next);
+      if (mounted) {
+        setState(() {
+          _state = next;
+          _signalsByToken.clear();
+        });
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -88,14 +123,22 @@ class _NearbyScreenState extends State<NearbyScreen> {
     final statusColor = switch (_state) {
       DiscoveryState.active => NexoraColors.success,
       DiscoveryState.paused => NexoraColors.warning,
+      DiscoveryState.permissionDenied ||
+      DiscoveryState.bluetoothOff =>
+        NexoraColors.warning,
       _ => NexoraColors.textMuted,
     };
     final statusLabel = switch (_state) {
       DiscoveryState.active => 'Discovery Active · BLE Nearby',
       DiscoveryState.paused => 'Discovery Paused',
       DiscoveryState.unsupported => 'BLE Unavailable',
+      DiscoveryState.permissionDenied => 'Permission Required',
+      DiscoveryState.bluetoothOff => 'Bluetooth is Off',
       DiscoveryState.idle => 'Discovery Off (Default)',
     };
+
+    final signals = _signalsByToken.values.toList()
+      ..sort((a, b) => b.seenAt.compareTo(a.seenAt));
 
     return Scaffold(
       appBar: AppBar(
@@ -204,7 +247,8 @@ class _NearbyScreenState extends State<NearbyScreen> {
                           ),
                         ),
                       ),
-                      if (_state != DiscoveryState.idle) ...[
+                      if (_state == DiscoveryState.active ||
+                          _state == DiscoveryState.paused) ...[
                         const SizedBox(width: 10),
                         OutlinedButton(
                           onPressed: _busy ? null : _stopDiscovery,
@@ -217,6 +261,30 @@ class _NearbyScreenState extends State<NearbyScreen> {
               ),
             ),
           ),
+          if (_state == DiscoveryState.permissionDenied) ...[
+            const SizedBox(height: 12),
+            NexoraStateCard(
+              icon: Icons.bluetooth_disabled_rounded,
+              title: 'Bluetooth permission required',
+              message:
+                  'Allow Nearby Devices permission in Android settings to discover participating people nearby.',
+              accentColor: NexoraColors.warning,
+              actionLabel: 'Open Settings',
+              onAction: widget.bleService.openAppSettings,
+            ),
+          ],
+          if (_state == DiscoveryState.bluetoothOff) ...[
+            const SizedBox(height: 12),
+            NexoraStateCard(
+              icon: Icons.bluetooth_disabled_rounded,
+              title: 'Bluetooth is turned off',
+              message:
+                  'Turn on Bluetooth on your device and retry to start opt-in nearby discovery.',
+              accentColor: NexoraColors.warning,
+              actionLabel: 'Retry',
+              onAction: _toggleDiscovery,
+            ),
+          ],
           if (_error != null) ...[
             const SizedBox(height: 12),
             NexoraStateCard(
@@ -229,6 +297,25 @@ class _NearbyScreenState extends State<NearbyScreen> {
             ),
           ],
           const SizedBox(height: 20),
+          SizedBox(
+            height: 40,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: _filters.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (context, index) {
+                final filter = _filters[index];
+                final selected = filter == _selectedFilter;
+                return ChoiceChip(
+                  label: Text(filter),
+                  selected: selected,
+                  selectedColor: NexoraColors.primary.withOpacity(0.22),
+                  onSelected: (_) => setState(() => _selectedFilter = filter),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 16),
           const Text(
             'Nearby People',
             style: TextStyle(
@@ -238,12 +325,49 @@ class _NearbyScreenState extends State<NearbyScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          const NexoraStateCard(
-            icon: Icons.bluetooth_searching_rounded,
-            title: 'No people nearby yet',
-            message:
-                'Live BLE scanning and backend ephemeral ID verification arrive in Phase 3. Discovery stays OFF by default until you opt in.',
-          ),
+          if (signals.isEmpty)
+            const NexoraStateCard(
+              icon: Icons.bluetooth_searching_rounded,
+              title: 'No people nearby yet',
+              message:
+                  'Nearby signals appear here once participating devices opt in. Profiles are verified via rotating temporary IDs.',
+            )
+          else
+            ...signals.map(
+              (signal) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Card(
+                  child: ListTile(
+                    leading: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: NexoraColors.primary.withOpacity(0.14),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.person_outline_rounded,
+                        color: NexoraColors.primary,
+                      ),
+                    ),
+                    title: Text(
+                      'Nearby Member · ${signal.ephemeralId.substring(0, signal.ephemeralId.length < 6 ? signal.ephemeralId.length : 6)}',
+                      style: const TextStyle(
+                        color: NexoraColors.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    subtitle: const Text(
+                      'Seen recently · Nearby',
+                      style: TextStyle(
+                        color: NexoraColors.textSecondary,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

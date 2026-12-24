@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/core/ble/ble_models.dart';
+import 'package:nexora/core/ble/ble_service.dart';
 
 void main() {
   group('DiscoveryState.fromWire', () {
@@ -10,9 +11,25 @@ void main() {
         DiscoveryState.fromWire('unsupported'),
         DiscoveryState.unsupported,
       );
+      expect(
+        DiscoveryState.fromWire('permission_denied'),
+        DiscoveryState.permissionDenied,
+      );
+      expect(
+        DiscoveryState.fromWire('bluetooth_off'),
+        DiscoveryState.bluetoothOff,
+      );
       expect(DiscoveryState.fromWire('idle'), DiscoveryState.idle);
       expect(DiscoveryState.fromWire(null), DiscoveryState.idle);
       expect(DiscoveryState.fromWire('unknown'), DiscoveryState.idle);
+    });
+  });
+
+  group('generateRotatingHexToken', () {
+    test('generates 16 lowercase hex chars', () {
+      final token = generateRotatingHexToken();
+      expect(token.length, 16);
+      expect(RegExp(r'^[0-9a-f]{16}$').hasMatch(token), isTrue);
     });
   });
 
