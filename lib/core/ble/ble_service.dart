@@ -17,7 +17,7 @@ abstract class BleService {
   Future<void> openAppSettings();
   Future<void> updatePublicPreview(Map<String, Object?> publicPreview);
   Future<void> updateLocalAvatar(String? avatarPath);
-  Future<bool> sendPeerAction({
+  Future<String> sendPeerAction({
     required String targetEphemeralId,
     required String type,
     required String displayName,
@@ -105,14 +105,14 @@ class MethodChannelBleService implements BleService {
   }
 
   @override
-  Future<bool> sendPeerAction({
+  Future<String> sendPeerAction({
     required String targetEphemeralId,
     required String type,
     required String displayName,
     String headline = '',
     String handle = '',
   }) async {
-    final ok = await _methodChannel.invokeMethod<bool>(
+    final result = await _methodChannel.invokeMethod<dynamic>(
       'sendPeerAction',
       {
         'targetEphemeralId': targetEphemeralId,
@@ -122,7 +122,9 @@ class MethodChannelBleService implements BleService {
         'handle': handle,
       },
     );
-    return ok ?? false;
+    if (result is String && result.isNotEmpty) return result;
+    if (result == true) return 'delivered';
+    return 'gatt_error';
   }
 
   @override

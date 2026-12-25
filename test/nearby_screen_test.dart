@@ -39,7 +39,7 @@ class _ControllableBleService implements BleService {
   final List<({String target, String type})> sentActions = [];
 
   @override
-  Future<bool> sendPeerAction({
+  Future<String> sendPeerAction({
     required String targetEphemeralId,
     required String type,
     required String displayName,
@@ -47,7 +47,7 @@ class _ControllableBleService implements BleService {
     String handle = '',
   }) async {
     sentActions.add((target: targetEphemeralId, type: type));
-    return true;
+    return 'delivered';
   }
 
   @override

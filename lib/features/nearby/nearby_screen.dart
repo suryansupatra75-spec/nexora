@@ -216,9 +216,9 @@ class _NearbyScreenState extends State<NearbyScreen> {
               after == ConnectionStatus.accepted
           ? 'acc'
           : 'req';
-      var sentOverBle = false;
+      var delivery = 'peer_not_live';
       if (ephemeralId.isNotEmpty && me != null) {
-        sentOverBle = await widget.bleService.sendPeerAction(
+        delivery = await widget.bleService.sendPeerAction(
           targetEphemeralId: ephemeralId,
           type: actionType,
           displayName: me.displayName,
@@ -229,9 +229,13 @@ class _NearbyScreenState extends State<NearbyScreen> {
       if (mounted) {
         final msg = after == ConnectionStatus.accepted
             ? 'Connected with ${profile.displayName}!'
-            : sentOverBle
-                ? 'Request sent to ${profile.displayName} nearby'
-                : 'Request saved for ${profile.displayName}';
+            : switch (delivery) {
+                'delivered' => 'Request delivered to ${profile.displayName}',
+                'peer_outdated' =>
+                  'Peer needs latest APK to receive live requests',
+                'peer_not_live' => 'Saved locally — peer not live in range yet',
+                _ => 'Saved locally — Bluetooth delivery failed, retry closer',
+              };
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(msg)),
         );

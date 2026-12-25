@@ -103,6 +103,8 @@ class BleBridge(
     private data class PendingActionWrite(
         val device: BluetoothDevice,
         val payloadBytes: ByteArray,
+        val retried: Boolean = false,
+        val onDone: (String) -> Unit,
     )
 
     init {
@@ -138,6 +140,7 @@ class BleBridge(
                     val compressed = compressAvatarThumbnail(avatarPath)
                     mainHandler.post {
                         localAvatarBytes = compressed
+                        Log.i(TAG, "Local BLE avatar ready: ${compressed.size} bytes")
                         result.success(compressed.isNotEmpty())
                     }
                 }.start()
@@ -252,12 +255,12 @@ class BleBridge(
             .orEmpty()
         val type = call.argument<String>("type")?.trim().orEmpty()
         if (!HEX_TOKEN_REGEX.matches(targetToken) || type !in ALLOWED_ACTION_TYPES) {
-            result.success(false)
+            result.success("invalid_args")
             return
         }
         val device = deviceByToken[targetToken]
         if (device == null || state != STATE_ACTIVE || !hasRequiredPermissions()) {
-            result.success(false)
+            result.success("peer_not_live")
             return
         }
         val obj = JSONObject().apply {
@@ -272,14 +275,19 @@ class BleBridge(
         }
         val bytes = obj.toString().toByteArray(StandardCharsets.UTF_8)
         if (bytes.size > MAX_ACTION_BYTES) {
-            result.success(false)
+            result.success("payload_too_large")
             return
         }
+        val replied = AtomicBoolean(false)
+        val reply: (String) -> Unit = { outcome ->
+            if (replied.compareAndSet(false, true)) {
+                mainHandler.post { result.success(outcome) }
+            }
+        }
         mainHandler.post {
-            actionQueue.addLast(PendingActionWrite(device, bytes))
+            actionQueue.addLast(PendingActionWrite(device, bytes, onDone = reply))
             processNextWork()
         }
-        result.success(true)
     }
 
     @SuppressLint("MissingPermission")
@@ -307,10 +315,8 @@ class BleBridge(
             localPreviewBytes = previewBytes
         }
 
-        // 1. Always start GATT server so preview, avatar, and actions work live.
         startGattServer(manager)
 
-        // 2. Always advertise connectable so peers can read preview & send requests.
         val leAdvertiser = adapter.bluetoothLeAdvertiser
         if (leAdvertiser != null) {
             val advertiseSettings = AdvertiseSettings.Builder()
@@ -348,7 +354,6 @@ class BleBridge(
             )
         }
 
-        // 3. Start fast foreground BLE scan matching primary serviceData & UUID.
         val leScanner = adapter.bluetoothLeScanner
         if (leScanner == null) {
             stopBleOperations()
@@ -505,10 +510,8 @@ class BleBridge(
             val name = obj.optString("n", "").trim().take(48)
             val headline = obj.optString("h", "").trim().take(80)
             val handle = obj.optString("u", "").trim().take(32)
-            // Cache sender device so Accept/Decline replies route straight back.
             deviceByToken[senderId] = device
-            val avatarFile = peerAvatarFile(senderId)
-            val avatarPath = if (avatarFile.exists()) avatarFile.absolutePath else ""
+            val avatarPath = existingPeerAvatarPath(senderId).orEmpty()
             val payload = mapOf(
                 "eventType" to "action",
                 "type" to type,
@@ -533,7 +536,6 @@ class BleBridge(
         val device = scanResult.device ?: return
         deviceByToken[ephemeralId] = device
 
-        // Emit base signal immediately so UI detects the device fast.
         mainHandler.post {
             eventSink?.success(
                 mapOf(
@@ -545,7 +547,6 @@ class BleBridge(
             )
         }
 
-        // Only apply long cooldown after a successful fetch; retry failures quickly.
         val now = System.currentTimeMillis()
         val lastOk = lastSuccessMs[ephemeralId] ?: 0L
         if (now - lastOk < FETCH_SUCCESS_COOLDOWN_MS) return
@@ -560,7 +561,12 @@ class BleBridge(
     }
 
     private fun processNextWork() {
-        if (isFetching || state != STATE_ACTIVE || !hasRequiredPermissions()) return
+        if (isFetching || state != STATE_ACTIVE || !hasRequiredPermissions()) {
+            while (actionQueue.isNotEmpty() && state != STATE_ACTIVE) {
+                actionQueue.pollFirst()?.onDone?.invoke("peer_not_live")
+            }
+            return
+        }
         val pendingAction = actionQueue.pollFirst()
         if (pendingAction != null) {
             performActionWrite(pendingAction)
@@ -573,9 +579,29 @@ class BleBridge(
     @SuppressLint("MissingPermission")
     private fun performActionWrite(item: PendingActionWrite) {
         isFetching = true
+        val done = AtomicBoolean(false)
+        fun finish(gatt: BluetoothGatt?, outcome: String) {
+            if (!done.compareAndSet(false, true)) return
+            if (outcome == "gatt_error" && !item.retried && state == STATE_ACTIVE) {
+                mainHandler.postDelayed({
+                    actionQueue.addFirst(item.copy(retried = true))
+                    processNextWork()
+                }, 400)
+            } else {
+                item.onDone(outcome)
+            }
+            if (gatt != null) {
+                finishGattWork(gatt)
+            } else {
+                mainHandler.post {
+                    isFetching = false
+                    processNextWork()
+                }
+            }
+        }
+
         try {
             val discovered = AtomicBoolean(false)
-            lateinit var gattRef: BluetoothGatt
             val callback = object : BluetoothGattCallback() {
                 override fun onConnectionStateChange(
                     gatt: BluetoothGatt,
@@ -594,10 +620,10 @@ class BleBridge(
                                 }
                             }, MTU_FALLBACK_MS)
                         }
-                    } else if (newState == BluetoothProfile.STATE_DISCONNECTED ||
-                        status != BluetoothGatt.GATT_SUCCESS
-                    ) {
-                        finishGattWork(gatt)
+                    } else if (status == 133 || status != BluetoothGatt.GATT_SUCCESS) {
+                        finish(gatt, "gatt_error")
+                    } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
+                        finish(gatt, "gatt_disconnected")
                     }
                 }
 
@@ -609,13 +635,13 @@ class BleBridge(
 
                 override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
                     if (status != BluetoothGatt.GATT_SUCCESS) {
-                        finishGattWork(gatt)
+                        finish(gatt, "gatt_error")
                         return
                     }
                     val char = gatt.getService(SERVICE_UUID)
                         ?.getCharacteristic(ACTION_CHAR_UUID)
                     if (char == null) {
-                        finishGattWork(gatt)
+                        finish(gatt, "peer_outdated")
                         return
                     }
                     val ok = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -631,7 +657,7 @@ class BleBridge(
                         @Suppress("DEPRECATION")
                         gatt.writeCharacteristic(char)
                     }
-                    if (!ok) finishGattWork(gatt)
+                    if (!ok) finish(gatt, "gatt_error")
                 }
 
                 override fun onCharacteristicWrite(
@@ -639,21 +665,23 @@ class BleBridge(
                     characteristic: BluetoothGattCharacteristic,
                     status: Int,
                 ) {
-                    finishGattWork(gatt)
+                    finish(
+                        gatt,
+                        if (status == BluetoothGatt.GATT_SUCCESS) "delivered" else "gatt_error",
+                    )
                 }
             }
 
-            gattRef = connectGattLe(item.device, callback) ?: run {
-                isFetching = false
-                processNextWork()
+            val gatt = connectGattLe(item.device, callback)
+            if (gatt == null) {
+                finish(null, "gatt_error")
                 return
             }
-            activeClientGatt = gattRef
-            scheduleTimeout(gattRef)
+            activeClientGatt = gatt
+            scheduleTimeout(gatt) { finish(gatt, "timeout") }
         } catch (e: SecurityException) {
-            isFetching = false
             Log.w(TAG, "GATT action write skipped: ${e.message}")
-            processNextWork()
+            finish(null, "permission_denied")
         }
     }
 
@@ -723,7 +751,12 @@ class BleBridge(
                             ?.getCharacteristic(AVATAR_CHAR_UUID)
                         if (avatarChar != null && negotiatedMtu >= 120) {
                             readingAvatar = true
-                            if (gatt.readCharacteristic(avatarChar)) return
+                            mainHandler.postDelayed({
+                                if (!gatt.readCharacteristic(avatarChar)) {
+                                    finishGattWork(gatt)
+                                }
+                            }, 60)
+                            return
                         }
                         finishGattWork(gatt)
                     } else if (uuid == AVATAR_CHAR_UUID && readingAvatar) {
@@ -770,7 +803,7 @@ class BleBridge(
                 return
             }
             activeClientGatt = gatt
-            scheduleTimeout(gatt)
+            scheduleTimeout(gatt) { finishGattWork(gatt) }
         } catch (e: SecurityException) {
             isFetching = false
             Log.w(TAG, "GATT read skipped: ${e.message}")
@@ -795,11 +828,11 @@ class BleBridge(
         }
     }
 
-    private fun scheduleTimeout(gatt: BluetoothGatt) {
+    private fun scheduleTimeout(gatt: BluetoothGatt, onTimeout: () -> Unit) {
         activeTimeoutRunnable?.let { mainHandler.removeCallbacks(it) }
         val runnable = Runnable {
             if (isFetching && activeClientGatt === gatt) {
-                finishGattWork(gatt)
+                onTimeout()
             }
         }
         activeTimeoutRunnable = runnable
@@ -858,8 +891,7 @@ class BleBridge(
                 "skills" to skills,
                 "interests" to interests,
             )
-            val resolvedAvatar = avatarPath ?: peerAvatarFile(ephemeralId)
-                .takeIf { it.exists() }?.absolutePath
+            val resolvedAvatar = avatarPath ?: existingPeerAvatarPath(ephemeralId)
             if (!resolvedAvatar.isNullOrEmpty()) {
                 payload["avatarPath"] = resolvedAvatar
             }
@@ -869,11 +901,12 @@ class BleBridge(
         }
     }
 
+    @Suppress("DEPRECATION")
     private fun compressAvatarThumbnail(rawPath: String?): ByteArray {
-        val trimmed = rawPath?.trim().orEmpty()
-        if (trimmed.isEmpty() || trimmed.startsWith("https://")) return ByteArray(0)
+        val cleaned = rawPath?.trim().orEmpty().removePrefix("file://")
+        if (cleaned.isEmpty() || cleaned.startsWith("https://")) return ByteArray(0)
         return try {
-            val file = File(trimmed)
+            val file = File(cleaned)
             if (!file.exists() || !file.isFile) return ByteArray(0)
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(file.absolutePath, bounds)
@@ -885,37 +918,79 @@ class BleBridge(
                 file.absolutePath,
                 BitmapFactory.Options().apply { inSampleSize = sample },
             ) ?: return ByteArray(0)
-            val scaled = Bitmap.createScaledBitmap(decoded, AVATAR_THUMB_PX, AVATAR_THUMB_PX, true)
-            if (scaled !== decoded) decoded.recycle()
-            val out = ByteArrayOutputStream()
-            for (quality in listOf(55, 42, 30, 20)) {
-                out.reset()
-                scaled.compress(Bitmap.CompressFormat.JPEG, quality, out)
-                if (out.size() <= MAX_AVATAR_BYTES) break
+
+            val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                Bitmap.CompressFormat.WEBP_LOSSY
+            } else {
+                Bitmap.CompressFormat.WEBP
             }
-            scaled.recycle()
-            val bytes = out.toByteArray()
-            if (bytes.size <= MAX_AVATAR_BYTES) bytes else ByteArray(0)
+            val out = ByteArrayOutputStream()
+            // Ladder down size & quality until the WebP fits in ONE MTU=512 BLE read.
+            for (px in listOf(48, 40, 32, 28)) {
+                val scaled = Bitmap.createScaledBitmap(decoded, px, px, true)
+                for (quality in listOf(55, 38, 24, 14, 8)) {
+                    out.reset()
+                    scaled.compress(format, quality, out)
+                    if (out.size() in 24..MAX_AVATAR_BYTES) {
+                        if (scaled !== decoded) scaled.recycle()
+                        decoded.recycle()
+                        return out.toByteArray()
+                    }
+                }
+                if (scaled !== decoded) scaled.recycle()
+            }
+            decoded.recycle()
+            ByteArray(0)
         } catch (_: Exception) {
             ByteArray(0)
         }
     }
 
-    private fun peerAvatarFile(ephemeralId: String): File {
+    private fun peerAvatarDir(): File {
         val dir = File(activity.filesDir, "peer_avatars")
         if (!dir.exists()) dir.mkdirs()
-        return File(dir, "$ephemeralId.jpg")
+        return dir
+    }
+
+    private fun existingPeerAvatarPath(ephemeralId: String): String? {
+        if (!HEX_TOKEN_REGEX.matches(ephemeralId)) return null
+        val dir = peerAvatarDir()
+        val webp = File(dir, "$ephemeralId.webp")
+        if (webp.exists()) return webp.absolutePath
+        val jpg = File(dir, "$ephemeralId.jpg")
+        if (jpg.exists()) return jpg.absolutePath
+        return null
+    }
+
+    private fun isWebp(bytes: ByteArray): Boolean {
+        if (bytes.size < 12) return false
+        return bytes[0] == 'R'.code.toByte() &&
+            bytes[1] == 'I'.code.toByte() &&
+            bytes[2] == 'F'.code.toByte() &&
+            bytes[3] == 'F'.code.toByte() &&
+            bytes[8] == 'W'.code.toByte() &&
+            bytes[9] == 'E'.code.toByte() &&
+            bytes[10] == 'B'.code.toByte() &&
+            bytes[11] == 'P'.code.toByte()
+    }
+
+    private fun isJpeg(bytes: ByteArray): Boolean {
+        if (bytes.size < 4) return false
+        val b0 = bytes[0].toInt() and 0xFF
+        val b1 = bytes[1].toInt() and 0xFF
+        return b0 == 0xFF && b1 == 0xD8
     }
 
     private fun savePeerAvatar(ephemeralId: String, bytes: ByteArray?): String? {
-        if (bytes == null || bytes.size < 4 || bytes.size > MAX_AVATAR_BYTES) return null
+        if (bytes == null || bytes.size < 12 || bytes.size > MAX_AVATAR_BYTES) return null
         if (!HEX_TOKEN_REGEX.matches(ephemeralId)) return null
-        // Validate JPEG SOI magic bytes (0xFF 0xD8).
-        val b0 = bytes[0].toInt() and 0xFF
-        val b1 = bytes[1].toInt() and 0xFF
-        if (b0 != 0xFF || b1 != 0xD8) return null
+        val ext = when {
+            isWebp(bytes) -> "webp"
+            isJpeg(bytes) -> "jpg"
+            else -> return null
+        }
         return try {
-            val file = peerAvatarFile(ephemeralId)
+            val file = File(peerAvatarDir(), "$ephemeralId.$ext")
             file.writeBytes(bytes)
             file.absolutePath
         } catch (_: Exception) {
@@ -1017,7 +1092,9 @@ class BleBridge(
     @SuppressLint("MissingPermission")
     private fun stopBleOperations() {
         fetchQueue.clear()
-        actionQueue.clear()
+        while (actionQueue.isNotEmpty()) {
+            actionQueue.pollFirst()?.onDone?.invoke("peer_not_live")
+        }
         isFetching = false
         activeTimeoutRunnable?.let { mainHandler.removeCallbacks(it) }
         activeTimeoutRunnable = null
@@ -1129,8 +1206,7 @@ class BleBridge(
         const val TOKEN_BYTE_LENGTH = 8
         const val TOKEN_HEX_LENGTH = 16
         const val MAX_PREVIEW_BYTES = 480
-        const val MAX_AVATAR_BYTES = 480
-        const val AVATAR_THUMB_PX = 40
+        const val MAX_AVATAR_BYTES = 496
         const val MAX_ACTION_BYTES = 256
         const val FETCH_SUCCESS_COOLDOWN_MS = 60_000L
         const val FETCH_RETRY_COOLDOWN_MS = 6_000L

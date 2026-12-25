@@ -41,14 +41,14 @@ class _TestBleService implements BleService {
   Future<void> updateLocalAvatar(String? avatarPath) async {}
 
   @override
-  Future<bool> sendPeerAction({
+  Future<String> sendPeerAction({
     required String targetEphemeralId,
     required String type,
     required String displayName,
     String headline = '',
     String handle = '',
   }) async =>
-      true;
+      'delivered';
 
   @override
   Stream<NearbySignal> get nearbySignals => _controller.stream;
