@@ -6,6 +6,8 @@ class ConnectionMember {
     required this.displayName,
     required this.headline,
     this.sharedInterest = '',
+    this.avatarUrl,
+    this.ephemeralId = '',
     this.status = ConnectionStatus.pending,
     this.isIncoming = true,
   });
@@ -14,17 +16,28 @@ class ConnectionMember {
   final String displayName;
   final String headline;
   final String sharedInterest;
+  final String? avatarUrl;
+  final String ephemeralId;
   final ConnectionStatus status;
   final bool isIncoming;
 
-  ConnectionMember copyWith({ConnectionStatus? status}) {
+  ConnectionMember copyWith({
+    ConnectionStatus? status,
+    String? displayName,
+    String? headline,
+    String? avatarUrl,
+    String? ephemeralId,
+    bool? isIncoming,
+  }) {
     return ConnectionMember(
       id: id,
-      displayName: displayName,
-      headline: headline,
+      displayName: displayName ?? this.displayName,
+      headline: headline ?? this.headline,
       sharedInterest: sharedInterest,
+      avatarUrl: avatarUrl ?? this.avatarUrl,
+      ephemeralId: ephemeralId ?? this.ephemeralId,
       status: status ?? this.status,
-      isIncoming: isIncoming,
+      isIncoming: isIncoming ?? this.isIncoming,
     );
   }
 }
@@ -72,6 +85,41 @@ class SafetyReport {
   final DateTime createdAt;
 }
 
+enum NetworkNotificationKind {
+  connectionRequest,
+  connectionAccepted,
+  message,
+}
+
+class NetworkNotification {
+  const NetworkNotification({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.body,
+    required this.createdAt,
+    this.isRead = false,
+  });
+
+  final String id;
+  final NetworkNotificationKind kind;
+  final String title;
+  final String body;
+  final DateTime createdAt;
+  final bool isRead;
+
+  NetworkNotification copyWith({bool? isRead}) {
+    return NetworkNotification(
+      id: id,
+      kind: kind,
+      title: title,
+      body: body,
+      createdAt: createdAt,
+      isRead: isRead ?? this.isRead,
+    );
+  }
+}
+
 class NetworkFailure implements Exception {
   const NetworkFailure(this.message);
   final String message;
@@ -81,17 +129,29 @@ class NetworkFailure implements Exception {
 }
 
 /// Backend-agnostic boundary mirroring PostgreSQL RLS rules for connections,
-/// blocking, reporting, and private 1:1 messaging.
+/// blocking, reporting, notifications, and private 1:1 messaging.
 abstract class NetworkRepository {
   List<ConnectionMember> get pendingRequests;
   List<ConnectionMember> get acceptedConnections;
   Set<String> get blockedUserIds;
   List<SafetyReport> get reports;
+  List<NetworkNotification> get notifications;
+  int get unreadNotificationCount;
 
   Stream<void> get changes;
 
   Future<void> sendConnectionRequest(ConnectionMember member);
+  Future<ConnectionStatus> receiveIncomingRequest(ConnectionMember member);
+  Future<void> receiveRequestAccepted(
+    String memberId, {
+    String displayName = '',
+    String headline = '',
+    String? avatarUrl,
+    String ephemeralId = '',
+  });
+  Future<void> receiveRequestDeclined(String memberId);
   ConnectionStatus? statusForMember(String memberId);
+  ConnectionMember? memberById(String memberId);
   Future<void> acceptRequest(String memberId);
   Future<void> declineRequest(String memberId);
   Future<void> blockUser(String memberId);
@@ -100,6 +160,9 @@ abstract class NetworkRepository {
     required String reason,
     String details = '',
   });
+
+  Future<void> markNotificationRead(String notificationId);
+  Future<void> markAllNotificationsRead();
 
   List<DirectMessage> messagesWith(String memberId);
   int unreadCountFrom(String memberId);

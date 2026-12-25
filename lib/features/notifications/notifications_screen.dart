@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/theme/nexora_colors.dart';
 import '../../core/widgets/state_cards.dart';
+import '../network/domain/network_models.dart';
 
 enum NotificationCategory {
   connectionRequest,
@@ -42,39 +45,83 @@ class AppNotificationItem {
 }
 
 /// Screen 16 — Notifications Center.
-/// Shows real empty state when no backend notifications exist (no fake items).
+/// Streams live notifications from [NetworkRepository] when provided.
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({
     super.key,
     this.initialNotifications = const [],
+    this.networkRepository,
   });
 
   final List<AppNotificationItem> initialNotifications;
+  final NetworkRepository? networkRepository;
 
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
-  late List<AppNotificationItem> _items;
+  late List<AppNotificationItem> _localItems;
+  StreamSubscription<void>? _sub;
 
   @override
   void initState() {
     super.initState();
-    _items = List<AppNotificationItem>.from(widget.initialNotifications);
-  }
-
-  void _markAllRead() {
-    setState(() {
-      _items = _items.map((n) => n.copyWith(isRead: true)).toList();
+    _localItems = List<AppNotificationItem>.from(widget.initialNotifications);
+    _sub = widget.networkRepository?.changes.listen((_) {
+      if (mounted) setState(() {});
     });
   }
 
-  void _markRead(int index) {
-    final current = _items[index];
-    if (current.isRead) return;
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  List<AppNotificationItem> get _items {
+    final repo = widget.networkRepository;
+    if (repo == null) return _localItems;
+    return repo.notifications
+        .map(
+          (n) => AppNotificationItem(
+            id: n.id,
+            category: switch (n.kind) {
+              NetworkNotificationKind.connectionRequest =>
+                NotificationCategory.connectionRequest,
+              NetworkNotificationKind.connectionAccepted =>
+                NotificationCategory.connectionAccepted,
+              NetworkNotificationKind.message => NotificationCategory.message,
+            },
+            title: n.title,
+            body: n.body,
+            createdAt: n.createdAt,
+            isRead: n.isRead,
+          ),
+        )
+        .toList();
+  }
+
+  void _markAllRead() {
+    final repo = widget.networkRepository;
+    if (repo != null) {
+      repo.markAllNotificationsRead();
+      return;
+    }
     setState(() {
-      _items[index] = current.copyWith(isRead: true);
+      _localItems = _localItems.map((n) => n.copyWith(isRead: true)).toList();
+    });
+  }
+
+  void _markRead(int index, AppNotificationItem current) {
+    if (current.isRead) return;
+    final repo = widget.networkRepository;
+    if (repo != null) {
+      repo.markNotificationRead(current.id);
+      return;
+    }
+    setState(() {
+      _localItems[index] = current.copyWith(isRead: true);
     });
   }
 
@@ -91,7 +138,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final hasUnread = _items.any((n) => !n.isRead);
+    final items = _items;
+    final hasUnread = items.any((n) => !n.isRead);
 
     return Scaffold(
       appBar: AppBar(
@@ -104,7 +152,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             ),
         ],
       ),
-      body: _items.isEmpty
+      body: items.isEmpty
           ? const Padding(
               padding: EdgeInsets.all(16),
               child: NexoraStateCard(
@@ -116,10 +164,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             )
           : ListView.separated(
               padding: const EdgeInsets.all(16),
-              itemCount: _items.length,
+              itemCount: items.length,
               separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (context, index) {
-                final item = _items[index];
+                final item = items[index];
                 return Card(
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
@@ -130,7 +178,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     ),
                   ),
                   child: ListTile(
-                    onTap: () => _markRead(index),
+                    onTap: () => _markRead(index, item),
                     leading: CircleAvatar(
                       backgroundColor: item.isRead
                           ? NexoraColors.bgSurfaceElevated

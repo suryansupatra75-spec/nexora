@@ -22,8 +22,10 @@ class InMemoryNetworkRepository implements NetworkRepository {
   final List<DirectMessage> _messages;
   final Set<String> _blockedIds = {};
   final List<SafetyReport> _reports = [];
+  final List<NetworkNotification> _notifications = [];
   final _changesController = StreamController<void>.broadcast();
   int _nextMessageId = 1;
+  int _nextNotificationId = 1;
 
   Future<void> restore() async {
     final store = _localStore;
@@ -43,12 +45,15 @@ class InMemoryNetworkRepository implements NetworkRepository {
           (s) => s.name == statusName,
           orElse: () => ConnectionStatus.pending,
         );
+        final rawAvatar = (item['avatarUrl'] as String?)?.trim() ?? '';
         _members.add(
           ConnectionMember(
             id: id,
             displayName: name,
             headline: (item['headline'] as String?) ?? '',
             sharedInterest: (item['sharedInterest'] as String?) ?? '',
+            avatarUrl: rawAvatar.isEmpty ? null : rawAvatar,
+            ephemeralId: (item['ephemeralId'] as String?) ?? '',
             status: status,
             isIncoming: (item['isIncoming'] as bool?) ?? true,
           ),
@@ -106,6 +111,33 @@ class InMemoryNetworkRepository implements NetworkRepository {
         );
       }
     }
+    final rawNotes = json['notifications'];
+    if (rawNotes is List) {
+      _notifications.clear();
+      for (final item in rawNotes) {
+        if (item is! Map) continue;
+        final id = (item['id'] as String?)?.trim() ?? '';
+        final title = (item['title'] as String?)?.trim() ?? '';
+        if (id.isEmpty || title.isEmpty) continue;
+        final kindName = (item['kind'] as String?) ?? 'connectionRequest';
+        final kind = NetworkNotificationKind.values.firstWhere(
+          (k) => k.name == kindName,
+          orElse: () => NetworkNotificationKind.connectionRequest,
+        );
+        final createdIso = (item['createdAtIso'] as String?) ?? '';
+        _notifications.add(
+          NetworkNotification(
+            id: id,
+            kind: kind,
+            title: title,
+            body: (item['body'] as String?) ?? '',
+            createdAt: DateTime.tryParse(createdIso) ?? DateTime.now().toUtc(),
+            isRead: (item['isRead'] as bool?) ?? false,
+          ),
+        );
+      }
+      _nextNotificationId = _notifications.length + 1;
+    }
     if (!_changesController.isClosed) _changesController.add(null);
   }
 
@@ -120,6 +152,8 @@ class InMemoryNetworkRepository implements NetworkRepository {
               'displayName': m.displayName,
               'headline': m.headline,
               'sharedInterest': m.sharedInterest,
+              'avatarUrl': m.avatarUrl ?? '',
+              'ephemeralId': m.ephemeralId,
               'status': m.status.name,
               'isIncoming': m.isIncoming,
             },
@@ -148,7 +182,33 @@ class InMemoryNetworkRepository implements NetworkRepository {
             },
           )
           .toList(),
+      'notifications': _notifications
+          .take(50)
+          .map(
+            (n) => {
+              'id': n.id,
+              'kind': n.kind.name,
+              'title': n.title,
+              'body': n.body,
+              'createdAtIso': n.createdAt.toUtc().toIso8601String(),
+              'isRead': n.isRead,
+            },
+          )
+          .toList(),
     });
+  }
+
+  void _addNotification(NetworkNotificationKind kind, String title, String b) {
+    _notifications.insert(
+      0,
+      NetworkNotification(
+        id: 'notif-${_nextNotificationId++}',
+        kind: kind,
+        title: title,
+        body: b,
+        createdAt: DateTime.now().toUtc(),
+      ),
+    );
   }
 
   @override
@@ -175,6 +235,14 @@ class InMemoryNetworkRepository implements NetworkRepository {
   List<SafetyReport> get reports => List.unmodifiable(_reports);
 
   @override
+  List<NetworkNotification> get notifications =>
+      List.unmodifiable(_notifications);
+
+  @override
+  int get unreadNotificationCount =>
+      _notifications.where((n) => !n.isRead).length;
+
+  @override
   Stream<void> get changes => _changesController.stream;
 
   void _notify() {
@@ -190,17 +258,151 @@ class InMemoryNetworkRepository implements NetworkRepository {
       throw const NetworkFailure('Cannot connect with a blocked user.');
     }
     final existingIdx = _members.indexWhere((m) => m.id == member.id);
-    if (existingIdx != -1) return;
+    if (existingIdx != -1) {
+      final existing = _members[existingIdx];
+      // If the peer already sent an incoming request, mutual tap accepts it!
+      if (existing.status == ConnectionStatus.pending && existing.isIncoming) {
+        _members[existingIdx] = existing.copyWith(
+          status: ConnectionStatus.accepted,
+          avatarUrl: member.avatarUrl ?? existing.avatarUrl,
+          ephemeralId: member.ephemeralId.isNotEmpty
+              ? member.ephemeralId
+              : existing.ephemeralId,
+        );
+        _addNotification(
+          NetworkNotificationKind.connectionAccepted,
+          'You and ${existing.displayName} connected',
+          'Mutual connection confirmed nearby.',
+        );
+        _notify();
+      }
+      return;
+    }
     _members.add(
       ConnectionMember(
         id: member.id,
         displayName: member.displayName,
         headline: member.headline,
         sharedInterest: member.sharedInterest,
+        avatarUrl: member.avatarUrl,
+        ephemeralId: member.ephemeralId,
         status: ConnectionStatus.pending,
         isIncoming: false,
       ),
     );
+    _notify();
+  }
+
+  @override
+  Future<ConnectionStatus> receiveIncomingRequest(
+    ConnectionMember member,
+  ) async {
+    if (_blockedIds.contains(member.id)) return ConnectionStatus.rejected;
+    final idx = _members.indexWhere((m) => m.id == member.id);
+    if (idx != -1) {
+      final existing = _members[idx];
+      if (existing.status == ConnectionStatus.accepted) {
+        return ConnectionStatus.accepted;
+      }
+      // Two-sided connect: auto-accept when we already sent outgoing pending!
+      if (existing.status == ConnectionStatus.pending && !existing.isIncoming) {
+        _members[idx] = existing.copyWith(
+          status: ConnectionStatus.accepted,
+          headline: member.headline.isNotEmpty
+              ? member.headline
+              : existing.headline,
+          avatarUrl: member.avatarUrl ?? existing.avatarUrl,
+          ephemeralId: member.ephemeralId.isNotEmpty
+              ? member.ephemeralId
+              : existing.ephemeralId,
+        );
+        _addNotification(
+          NetworkNotificationKind.connectionAccepted,
+          'You and ${member.displayName} connected',
+          'Both sides tapped Connect nearby.',
+        );
+        _notify();
+        return ConnectionStatus.accepted;
+      }
+      _members[idx] = existing.copyWith(
+        ephemeralId: member.ephemeralId.isNotEmpty
+            ? member.ephemeralId
+            : existing.ephemeralId,
+        avatarUrl: member.avatarUrl ?? existing.avatarUrl,
+      );
+      _notify();
+      return existing.status;
+    }
+    _members.add(
+      ConnectionMember(
+        id: member.id,
+        displayName: member.displayName,
+        headline: member.headline,
+        sharedInterest: member.sharedInterest,
+        avatarUrl: member.avatarUrl,
+        ephemeralId: member.ephemeralId,
+        status: ConnectionStatus.pending,
+        isIncoming: true,
+      ),
+    );
+    _addNotification(
+      NetworkNotificationKind.connectionRequest,
+      '${member.displayName} wants to connect',
+      member.headline.isNotEmpty
+          ? member.headline
+          : 'Open Network to accept or decline.',
+    );
+    _notify();
+    return ConnectionStatus.pending;
+  }
+
+  @override
+  Future<void> receiveRequestAccepted(
+    String memberId, {
+    String displayName = '',
+    String headline = '',
+    String? avatarUrl,
+    String ephemeralId = '',
+  }) async {
+    if (_blockedIds.contains(memberId)) return;
+    final idx = _members.indexWhere((m) => m.id == memberId);
+    final label = displayName.trim().isNotEmpty ? displayName.trim() : 'Member';
+    if (idx == -1) {
+      _members.add(
+        ConnectionMember(
+          id: memberId,
+          displayName: label,
+          headline: headline,
+          avatarUrl: avatarUrl,
+          ephemeralId: ephemeralId,
+          status: ConnectionStatus.accepted,
+          isIncoming: false,
+        ),
+      );
+    } else {
+      final existing = _members[idx];
+      if (existing.status == ConnectionStatus.accepted) return;
+      _members[idx] = existing.copyWith(
+        status: ConnectionStatus.accepted,
+        headline: headline.isNotEmpty ? headline : existing.headline,
+        avatarUrl: avatarUrl ?? existing.avatarUrl,
+        ephemeralId:
+            ephemeralId.isNotEmpty ? ephemeralId : existing.ephemeralId,
+      );
+    }
+    _addNotification(
+      NetworkNotificationKind.connectionAccepted,
+      '$label accepted your request',
+      'You can now connect in Network.',
+    );
+    _notify();
+  }
+
+  @override
+  Future<void> receiveRequestDeclined(String memberId) async {
+    final idx = _members.indexWhere((m) => m.id == memberId);
+    if (idx == -1) return;
+    _members[idx] = _members[idx].copyWith(status: ConnectionStatus.rejected);
     _notify();
   }
 
@@ -211,6 +413,14 @@ class InMemoryNetworkRepository implements NetworkRepository {
           orElse: () => null,
         );
     return match?.status;
+  }
+
+  @override
+  ConnectionMember? memberById(String memberId) {
+    return _members.cast<ConnectionMember?>().firstWhere(
+          (m) => m?.id == memberId,
+          orElse: () => null,
+        );
   }
 
   @override
@@ -276,6 +486,26 @@ class InMemoryNetworkRepository implements NetworkRepository {
       ),
     );
     _notify();
+  }
+
+  @override
+  Future<void> markNotificationRead(String notificationId) async {
+    final idx = _notifications.indexWhere((n) => n.id == notificationId);
+    if (idx == -1 || _notifications[idx].isRead) return;
+    _notifications[idx] = _notifications[idx].copyWith(isRead: true);
+    _notify();
+  }
+
+  @override
+  Future<void> markAllNotificationsRead() async {
+    var changed = false;
+    for (var i = 0; i < _notifications.length; i++) {
+      if (!_notifications[i].isRead) {
+        _notifications[i] = _notifications[i].copyWith(isRead: true);
+        changed = true;
+      }
+    }
+    if (changed) _notify();
   }
 
   @override

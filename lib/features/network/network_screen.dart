@@ -2,23 +2,30 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/ble/ble_service.dart';
 import '../../core/theme/nexora_colors.dart';
 import '../../core/widgets/state_cards.dart';
 import '../messages/chat_screen.dart';
+import '../profile/domain/user_profile.dart';
+import '../profile/presentation/profile_photo_view.dart';
 import 'domain/network_models.dart';
 import 'presentation/connection_details_screen.dart';
 import 'presentation/safety_sheet.dart';
 
-/// Tab 3: Network — Requests & Accepted Connections matching Stitch (`NEXORA - Network`).
+/// Tab 3: Network — Requests & Accepted Connections.
 class NetworkScreen extends StatefulWidget {
   const NetworkScreen({
     super.key,
     required this.currentUserId,
     required this.networkRepository,
+    this.bleService,
+    this.currentProfile,
   });
 
   final String currentUserId;
   final NetworkRepository networkRepository;
+  final BleService? bleService;
+  final UserProfile? currentProfile;
 
   @override
   State<NetworkScreen> createState() => _NetworkScreenState();
@@ -42,6 +49,34 @@ class _NetworkScreenState extends State<NetworkScreen> {
     _sub?.cancel();
     _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _accept(ConnectionMember member) async {
+    await widget.networkRepository.acceptRequest(member.id);
+    final ble = widget.bleService;
+    final me = widget.currentProfile;
+    if (ble != null && me != null && member.ephemeralId.isNotEmpty) {
+      await ble.sendPeerAction(
+        targetEphemeralId: member.ephemeralId,
+        type: 'acc',
+        displayName: me.displayName,
+        headline: me.headline,
+        handle: me.effectiveHandle,
+      );
+    }
+  }
+
+  Future<void> _decline(ConnectionMember member) async {
+    await widget.networkRepository.declineRequest(member.id);
+    final ble = widget.bleService;
+    final me = widget.currentProfile;
+    if (ble != null && me != null && member.ephemeralId.isNotEmpty) {
+      await ble.sendPeerAction(
+        targetEphemeralId: member.ephemeralId,
+        type: 'dec',
+        displayName: me.displayName,
+      );
+    }
   }
 
   @override
@@ -133,13 +168,11 @@ class _NetworkScreenState extends State<NetworkScreen> {
               children: [
                 Row(
                   children: [
-                    CircleAvatar(
-                      backgroundColor: NexoraColors.secondary.withOpacity(0.2),
-                      child: Text(
-                        member.displayName.isNotEmpty
-                            ? member.displayName[0].toUpperCase()
-                            : 'N',
-                      ),
+                    ProfileAvatar(
+                      name: member.displayName,
+                      source: member.avatarUrl,
+                      size: 44,
+                      fontSize: 16,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -154,38 +187,60 @@ class _NetworkScreenState extends State<NetworkScreen> {
                               fontSize: 15,
                             ),
                           ),
-                          Text(
-                            member.headline,
-                            style: const TextStyle(
-                              color: NexoraColors.textSecondary,
-                              fontSize: 12,
+                          if (member.headline.isNotEmpty)
+                            Text(
+                              member.headline,
+                              style: const TextStyle(
+                                color: NexoraColors.textSecondary,
+                                fontSize: 12,
+                              ),
                             ),
-                          ),
                         ],
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () =>
-                            widget.networkRepository.acceptRequest(member.id),
-                        child: const Text('Accept'),
+                if (member.isIncoming)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () => _accept(member),
+                          child: const Text('Accept'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => _decline(member),
+                          child: const Text('Decline'),
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: NexoraColors.bgSurfaceElevated,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: NexoraColors.borderSubtle),
+                    ),
+                    child: const Text(
+                      'Sent · Waiting for reply',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: NexoraColors.textSecondary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () =>
-                            widget.networkRepository.declineRequest(member.id),
-                        child: const Text('Decline'),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
               ],
             ),
           ),
@@ -226,13 +281,11 @@ class _NetworkScreenState extends State<NetworkScreen> {
                 ),
               );
             },
-            leading: CircleAvatar(
-              backgroundColor: NexoraColors.primary.withOpacity(0.2),
-              child: Text(
-                member.displayName.isNotEmpty
-                    ? member.displayName[0].toUpperCase()
-                    : 'N',
-              ),
+            leading: ProfileAvatar(
+              name: member.displayName,
+              source: member.avatarUrl,
+              size: 40,
+              fontSize: 15,
             ),
             title: Text(
               member.displayName,

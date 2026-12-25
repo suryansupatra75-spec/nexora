@@ -43,7 +43,23 @@ class _FakeBleService implements BleService {
   Future<void> updatePublicPreview(Map<String, Object?> publicPreview) async {}
 
   @override
+  Future<void> updateLocalAvatar(String? avatarPath) async {}
+
+  @override
+  Future<bool> sendPeerAction({
+    required String targetEphemeralId,
+    required String type,
+    required String displayName,
+    String headline = '',
+    String handle = '',
+  }) async =>
+      true;
+
+  @override
   Stream<NearbySignal> get nearbySignals => _controller.stream;
+
+  @override
+  Stream<PeerConnectionAction> get peerActions => const Stream.empty();
 }
 
 AuthRepository _authenticatedRepo() => InMemoryAuthRepository(

@@ -80,10 +80,10 @@ class _NearbyScreenState extends State<NearbyScreen> {
         final existing = _signalsByToken[signal.ephemeralId];
         final merged = existing == null ? signal : existing.mergeWith(signal);
         final isNew = existing == null;
-        final gainedPreview =
-            existing != null && !existing.hasPreview && merged.hasPreview;
+        final changed =
+            existing != null && merged.isRicherOrUpdatedComparedTo(existing);
         _signalsByToken[signal.ephemeralId] = merged;
-        if (isNew || gainedPreview) {
+        if (isNew || changed) {
           setState(() {});
           _persistSignals();
           if (!merged.hasPreview) {
@@ -189,23 +189,51 @@ class _NearbyScreenState extends State<NearbyScreen> {
     };
   }
 
-  Future<void> _sendConnect(UserProfile profile, List<String> shared) async {
+  Future<void> _sendConnect(
+    UserProfile profile,
+    List<String> shared, {
+    String ephemeralId = '',
+  }) async {
     final repo = widget.networkRepository;
     if (repo == null) return;
+    final me = widget.currentProfile;
     try {
+      final before = repo.statusForMember(profile.id);
       await repo.sendConnectionRequest(
         ConnectionMember(
           id: profile.id,
           displayName: profile.displayName,
           headline: profile.headline,
           sharedInterest: shared.isNotEmpty ? shared.first : '',
+          avatarUrl: profile.avatarUrl,
+          ephemeralId: ephemeralId,
           status: ConnectionStatus.pending,
           isIncoming: false,
         ),
       );
+      final after = repo.statusForMember(profile.id);
+      final actionType = before == ConnectionStatus.pending &&
+              after == ConnectionStatus.accepted
+          ? 'acc'
+          : 'req';
+      var sentOverBle = false;
+      if (ephemeralId.isNotEmpty && me != null) {
+        sentOverBle = await widget.bleService.sendPeerAction(
+          targetEphemeralId: ephemeralId,
+          type: actionType,
+          displayName: me.displayName,
+          headline: me.headline,
+          handle: me.effectiveHandle,
+        );
+      }
       if (mounted) {
+        final msg = after == ConnectionStatus.accepted
+            ? 'Connected with ${profile.displayName}!'
+            : sentOverBle
+                ? 'Request sent to ${profile.displayName} nearby'
+                : 'Request saved for ${profile.displayName}';
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Request sent to ${profile.displayName}')),
+          SnackBar(content: Text(msg)),
         );
       }
     } on NetworkFailure catch (e) {
@@ -232,8 +260,30 @@ class _NearbyScreenState extends State<NearbyScreen> {
       if (!sig.hasPreview) continue;
       final key = sig.displayName.trim().toLowerCase();
       final existing = byPerson[key];
-      if (existing == null || sig.seenAt.isAfter(existing.seenAt)) {
+      if (existing == null) {
         byPerson[key] = sig;
+      } else {
+        // Preserve richer fields across rotating tokens while keeping newest
+        // ephemeralId & seenAt for live BLE routing.
+        final merged = existing.mergeWith(sig);
+        final newerToken = sig.seenAt.isAfter(existing.seenAt)
+            ? sig.ephemeralId
+            : existing.ephemeralId;
+        byPerson[key] = NearbySignal(
+          ephemeralId: newerToken,
+          seenAt: merged.seenAt,
+          approxBand: merged.approxBand,
+          displayName: merged.displayName,
+          headline: merged.headline,
+          bio: merged.bio,
+          roleLabel: merged.roleLabel,
+          statusLabel: merged.statusLabel,
+          availabilityTag: merged.availabilityTag,
+          handle: merged.handle,
+          avatarPath: merged.avatarPath,
+          skills: merged.skills,
+          interests: merged.interests,
+        );
       }
     }
     return byPerson.values.toList()
@@ -280,6 +330,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
       displayName: sig.displayName,
       headline: sig.headline,
       bio: sig.bio,
+      avatarUrl: sig.avatarPath.isNotEmpty ? sig.avatarPath : null,
       roleLabel: sig.roleLabel,
       statusLabel: sig.statusLabel,
       availabilityTag: sig.availabilityTag,
@@ -289,7 +340,11 @@ class _NearbyScreenState extends State<NearbyScreen> {
     );
   }
 
-  void _openPublicProfile(UserProfile profile, List<String> shared) {
+  void _openPublicProfile(
+    UserProfile profile,
+    List<String> shared, {
+    String ephemeralId = '',
+  }) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => StreamBuilder<void>(
@@ -301,7 +356,11 @@ class _NearbyScreenState extends State<NearbyScreen> {
               connectionState: connState,
               onConnect: connState == NearbyConnectionState.none &&
                       widget.networkRepository != null
-                  ? () => _sendConnect(profile, shared)
+                  ? () => _sendConnect(
+                        profile,
+                        shared,
+                        ephemeralId: ephemeralId,
+                      )
                   : null,
               onSafetyMenu: widget.networkRepository == null
                   ? null
@@ -350,10 +409,18 @@ class _NearbyScreenState extends State<NearbyScreen> {
                 profile: profile,
                 sharedInterests: shared,
                 connectionState: connState,
-                onViewProfile: () => _openPublicProfile(profile, shared),
+                onViewProfile: () => _openPublicProfile(
+                  profile,
+                  shared,
+                  ephemeralId: sig.ephemeralId,
+                ),
                 onConnect: connState == NearbyConnectionState.none &&
                         widget.networkRepository != null
-                    ? () => _sendConnect(profile, shared)
+                    ? () => _sendConnect(
+                          profile,
+                          shared,
+                          ephemeralId: sig.ephemeralId,
+                        )
                     : null,
               ),
               Padding(
@@ -404,6 +471,10 @@ class _NearbyScreenState extends State<NearbyScreen> {
               ephemeralId: generateRotatingHexToken(),
               publicPreview: widget.currentProfile?.toBlePreview(),
             );
+      if (next == DiscoveryState.active) {
+        await widget.bleService
+            .updateLocalAvatar(widget.currentProfile?.avatarUrl);
+      }
       if (mounted) setState(() => _state = next);
     } catch (_) {
       if (mounted) {
@@ -501,11 +572,32 @@ class _NearbyScreenState extends State<NearbyScreen> {
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => const NotificationsScreen(),
+                  builder: (_) => NotificationsScreen(
+                    networkRepository: widget.networkRepository,
+                  ),
                 ),
               );
             },
-            icon: const Icon(Icons.notifications_none_rounded),
+            icon: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                const Icon(Icons.notifications_none_rounded),
+                if ((widget.networkRepository?.unreadNotificationCount ?? 0) >
+                    0)
+                  Positioned(
+                    right: -1,
+                    top: -1,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(
+                        color: NexoraColors.primary,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ],
       ),

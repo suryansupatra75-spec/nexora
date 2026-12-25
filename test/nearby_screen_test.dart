@@ -34,7 +34,27 @@ class _ControllableBleService implements BleService {
   Future<void> updatePublicPreview(Map<String, Object?> publicPreview) async {}
 
   @override
+  Future<void> updateLocalAvatar(String? avatarPath) async {}
+
+  final List<({String target, String type})> sentActions = [];
+
+  @override
+  Future<bool> sendPeerAction({
+    required String targetEphemeralId,
+    required String type,
+    required String displayName,
+    String headline = '',
+    String handle = '',
+  }) async {
+    sentActions.add((target: targetEphemeralId, type: type));
+    return true;
+  }
+
+  @override
   Stream<NearbySignal> get nearbySignals => controller.stream;
+
+  @override
+  Stream<PeerConnectionAction> get peerActions => const Stream.empty();
 
   Future<void> dispose() => controller.close();
 }

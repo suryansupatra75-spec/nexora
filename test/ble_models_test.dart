@@ -83,5 +83,36 @@ void main() {
       expect(enriched.toJson()['bio'], 'Building humane spatial software.');
       expect(enriched.toJson()['interests'], ['Design', 'AI']);
     });
+
+    test('detects richer preview update including avatarPath', () {
+      final nameOnly = NearbySignal(
+        ephemeralId: 'aabbccdd11223344',
+        seenAt: DateTime.utc(2026, 12, 25, 9),
+        displayName: 'sonam',
+      );
+      final richer = nameOnly.mergeWith(
+        NearbySignal.fromMap({
+          'ephemeralId': 'aabbccdd11223344',
+          'displayName': 'sonam',
+          'headline': 'Flutter Dev',
+          'avatarPath': '/data/peer_avatars/aabbccdd11223344.jpg',
+        }),
+      );
+      expect(richer.isRicherOrUpdatedComparedTo(nameOnly), isTrue);
+      expect(richer.avatarPath, '/data/peer_avatars/aabbccdd11223344.jpg');
+    });
+
+    test('PeerConnectionAction.fromMap parses incoming action payload', () {
+      final action = PeerConnectionAction.fromMap({
+        'type': 'req',
+        'senderEphemeralId': '1122334455667788',
+        'displayName': 'Sonam',
+        'headline': 'Mobile Engineer',
+        'handle': 'sonam',
+      });
+      expect(action.type, 'req');
+      expect(action.senderEphemeralId, '1122334455667788');
+      expect(action.displayName, 'Sonam');
+    });
   });
 }

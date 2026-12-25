@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../core/ble/ble_models.dart';
 import '../core/ble/ble_service.dart';
 import '../core/media/media_picker_service.dart';
 import '../core/storage/local_store.dart';
@@ -42,6 +45,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
   int _selectedIndex = 0;
   late UserProfile _profile;
   late final MediaPickerService _mediaPickerService;
+  StreamSubscription<PeerConnectionAction>? _peerActionSub;
 
   @override
   void initState() {
@@ -53,6 +57,67 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
       displayName: widget.user.displayName,
     );
     _loadLocalProfile();
+    _peerActionSub = widget.bleService.peerActions.listen(_handlePeerAction);
+  }
+
+  @override
+  void dispose() {
+    _peerActionSub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _handlePeerAction(PeerConnectionAction action) async {
+    final name = action.displayName.trim();
+    if (name.isEmpty) return;
+    final memberId = 'peer_${name.toLowerCase().replaceAll(' ', '_')}';
+    final avatar = action.avatarPath.isNotEmpty ? action.avatarPath : null;
+
+    if (action.type == 'req') {
+      final result = await widget.networkRepository.receiveIncomingRequest(
+        ConnectionMember(
+          id: memberId,
+          displayName: name,
+          headline: action.headline,
+          avatarUrl: avatar,
+          ephemeralId: action.senderEphemeralId,
+        ),
+      );
+      if (result == ConnectionStatus.accepted) {
+        if (action.senderEphemeralId.isNotEmpty) {
+          await widget.bleService.sendPeerAction(
+            targetEphemeralId: action.senderEphemeralId,
+            type: 'acc',
+            displayName: _profile.displayName,
+            headline: _profile.headline,
+            handle: _profile.effectiveHandle,
+          );
+        }
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('You and $name are now connected!')),
+          );
+        }
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$name sent you a connection request')),
+        );
+      }
+    } else if (action.type == 'acc') {
+      await widget.networkRepository.receiveRequestAccepted(
+        memberId,
+        displayName: name,
+        headline: action.headline,
+        avatarUrl: avatar,
+        ephemeralId: action.senderEphemeralId,
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$name accepted your connection request!')),
+        );
+      }
+    } else if (action.type == 'dec') {
+      await widget.networkRepository.receiveRequestDeclined(memberId);
+    }
   }
 
   Future<void> _loadLocalProfile() async {
@@ -62,6 +127,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     if (loaded.displayName.trim().isNotEmpty) {
       setState(() => _profile = loaded);
       await widget.bleService.updatePublicPreview(loaded.toBlePreview());
+      await widget.bleService.updateLocalAvatar(loaded.avatarUrl);
     }
   }
 
@@ -69,6 +135,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     setState(() => _profile = next);
     widget.localStore.writeJson('my_profile', next.toLocalJson());
     widget.bleService.updatePublicPreview(next.toBlePreview());
+    widget.bleService.updateLocalAvatar(next.avatarUrl);
   }
 
   @override
@@ -88,6 +155,8 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
       NetworkScreen(
         currentUserId: widget.user.id,
         networkRepository: widget.networkRepository,
+        bleService: widget.bleService,
+        currentProfile: _profile,
       ),
       MessagesScreen(
         currentUserId: widget.user.id,

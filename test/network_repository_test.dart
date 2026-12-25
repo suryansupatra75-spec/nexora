@@ -88,4 +88,58 @@ void main() {
     await repo.sendConnectionRequest(peer);
     expect(repo.pendingRequests.length, 1);
   });
+
+  test('mutual connect auto-accepts and emits notifications', () async {
+    final repo = InMemoryNetworkRepository();
+    addTearDown(repo.dispose);
+
+    // Side A taps Connect on Side B (outgoing pending)
+    await repo.sendConnectionRequest(
+      const ConnectionMember(
+        id: 'peer_sonam',
+        displayName: 'Sonam',
+        headline: 'Flutter Dev',
+        ephemeralId: '1111222233334444',
+      ),
+    );
+    expect(repo.statusForMember('peer_sonam'), ConnectionStatus.pending);
+    expect(repo.unreadNotificationCount, 0);
+
+    // Side B also taps Connect -> incoming request arrives -> auto-accepted!
+    final result = await repo.receiveIncomingRequest(
+      const ConnectionMember(
+        id: 'peer_sonam',
+        displayName: 'Sonam',
+        headline: 'Flutter Dev',
+        ephemeralId: '1111222233334444',
+      ),
+    );
+    expect(result, ConnectionStatus.accepted);
+    expect(repo.acceptedConnections.length, 1);
+    expect(repo.pendingRequests, isEmpty);
+    expect(repo.unreadNotificationCount, 1);
+
+    await repo.markAllNotificationsRead();
+    expect(repo.unreadNotificationCount, 0);
+  });
+
+  test('incoming request creates unread notification and reply flow', () async {
+    final repo = InMemoryNetworkRepository();
+    addTearDown(repo.dispose);
+
+    final status = await repo.receiveIncomingRequest(
+      const ConnectionMember(
+        id: 'peer_alex',
+        displayName: 'Alex',
+        headline: 'Founder',
+        ephemeralId: 'aaaabbbbccccdddd',
+      ),
+    );
+    expect(status, ConnectionStatus.pending);
+    expect(repo.pendingRequests.first.isIncoming, isTrue);
+    expect(repo.unreadNotificationCount, 1);
+
+    await repo.acceptRequest('peer_alex');
+    expect(repo.acceptedConnections.length, 1);
+  });
 }

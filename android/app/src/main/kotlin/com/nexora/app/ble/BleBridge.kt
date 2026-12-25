@@ -25,6 +25,8 @@ import android.bluetooth.le.ScanSettings
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -40,6 +42,8 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.File
 import java.nio.charset.StandardCharsets
 import java.text.SimpleDateFormat
 import java.util.ArrayDeque
@@ -47,16 +51,16 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Isolated native Android BLE advertiser, scanner, and opt-in read-only GATT
- * public-preview server/client for NEXORA Living Network.
+ * Isolated native Android BLE advertiser, scanner, and opt-in GATT server/client
+ * for NEXORA Living Network.
  *
  * Privacy invariants:
  *   - Discovery starts IDLE (OFF by default) per Rule 8.
  *   - Primary advertisement broadcasts ONLY a raw 8-byte rotating hex token.
- *   - Read-only GATT preview returns ONLY opted-in { n, h, s } public preview
- *     (displayName, short headline, top 3 skills) while discovery is ACTIVE.
+ *   - GATT preview/avatar/actions operate ONLY while discovery is ACTIVE.
  *   - Never emits MAC addresses, emails, phones, permanent IDs, or distances.
  */
 class BleBridge(
@@ -75,17 +79,31 @@ class BleBridge(
     private var scanner: BluetoothLeScanner? = null
     private var gattServer: BluetoothGattServer? = null
     private var activeClientGatt: BluetoothGatt? = null
+    private var activeTimeoutRunnable: Runnable? = null
     private var activeAdvertiseCallback: AdvertiseCallback? = null
     private var activeScanCallback: ScanCallback? = null
 
+    private var localEphemeralId: String = ""
+    @Volatile
     private var localPreviewBytes: ByteArray = ByteArray(0)
+    @Volatile
+    private var localAvatarBytes: ByteArray = ByteArray(0)
+
+    private val deviceByToken = HashMap<String, BluetoothDevice>()
     private val fetchQueue = ArrayDeque<Pair<BluetoothDevice, String>>()
-    private val lastFetchedMs = HashMap<String, Long>()
+    private val actionQueue = ArrayDeque<PendingActionWrite>()
+    private val lastSuccessMs = HashMap<String, Long>()
+    private val lastAttemptMs = HashMap<String, Long>()
     private var isFetching = false
 
     private var pendingStartToken: String? = null
     private var pendingStartPreview: ByteArray = ByteArray(0)
     private var pendingPermissionResult: MethodChannel.Result? = null
+
+    private data class PendingActionWrite(
+        val device: BluetoothDevice,
+        val payloadBytes: ByteArray,
+    )
 
     init {
         methodChannel.setMethodCallHandler(this)
@@ -103,7 +121,9 @@ class BleBridge(
             }
             "stopDiscovery" -> {
                 stopBleOperations()
-                lastFetchedMs.clear()
+                lastSuccessMs.clear()
+                lastAttemptMs.clear()
+                deviceByToken.clear()
                 state = STATE_IDLE
                 result.success(mapOf("state" to state))
             }
@@ -112,6 +132,17 @@ class BleBridge(
                 localPreviewBytes = encodePublicPreview(previewMap)
                 result.success(true)
             }
+            "updateLocalAvatar" -> {
+                val avatarPath = call.argument<String>("avatarPath")
+                Thread {
+                    val compressed = compressAvatarThumbnail(avatarPath)
+                    mainHandler.post {
+                        localAvatarBytes = compressed
+                        result.success(compressed.isNotEmpty())
+                    }
+                }.start()
+            }
+            "sendPeerAction" -> handleSendPeerAction(call, result)
             "openAppSettings" -> {
                 val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                     data = Uri.fromParts("package", activity.packageName, null)
@@ -214,6 +245,43 @@ class BleBridge(
         startBleWithPermissions(normalizedToken, previewBytes, result)
     }
 
+    private fun handleSendPeerAction(call: MethodCall, result: MethodChannel.Result) {
+        val targetToken = call.argument<String>("targetEphemeralId")
+            ?.trim()
+            ?.lowercase(Locale.US)
+            .orEmpty()
+        val type = call.argument<String>("type")?.trim().orEmpty()
+        if (!HEX_TOKEN_REGEX.matches(targetToken) || type !in ALLOWED_ACTION_TYPES) {
+            result.success(false)
+            return
+        }
+        val device = deviceByToken[targetToken]
+        if (device == null || state != STATE_ACTIVE || !hasRequiredPermissions()) {
+            result.success(false)
+            return
+        }
+        val obj = JSONObject().apply {
+            put("t", type)
+            put("id", localEphemeralId)
+            val name = call.argument<String>("displayName")?.trim().orEmpty().take(48)
+            if (name.isNotEmpty()) put("n", name)
+            val headline = call.argument<String>("headline")?.trim().orEmpty().take(80)
+            if (headline.isNotEmpty()) put("h", headline)
+            val handle = call.argument<String>("handle")?.trim().orEmpty().take(32)
+            if (handle.isNotEmpty()) put("u", handle)
+        }
+        val bytes = obj.toString().toByteArray(StandardCharsets.UTF_8)
+        if (bytes.size > MAX_ACTION_BYTES) {
+            result.success(false)
+            return
+        }
+        mainHandler.post {
+            actionQueue.addLast(PendingActionWrite(device, bytes))
+            processNextWork()
+        }
+        result.success(true)
+    }
+
     @SuppressLint("MissingPermission")
     private fun startBleWithPermissions(
         token: String,
@@ -234,20 +302,21 @@ class BleBridge(
         }
 
         stopBleOperations()
-        localPreviewBytes = previewBytes
-
-        // 1. Start read-only GATT server for opt-in peer preview reads.
-        if (localPreviewBytes.isNotEmpty()) {
-            startGattServer(manager)
+        localEphemeralId = token
+        if (previewBytes.isNotEmpty()) {
+            localPreviewBytes = previewBytes
         }
 
-        // 2. Start balanced connectable advertising carrying ONLY the 8-byte token.
+        // 1. Always start GATT server so preview, avatar, and actions work live.
+        startGattServer(manager)
+
+        // 2. Always advertise connectable so peers can read preview & send requests.
         val leAdvertiser = adapter.bluetoothLeAdvertiser
         if (leAdvertiser != null) {
             val advertiseSettings = AdvertiseSettings.Builder()
                 .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_BALANCED)
                 .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM)
-                .setConnectable(localPreviewBytes.isNotEmpty())
+                .setConnectable(true)
                 .build()
 
             val tokenBytes = decodeHexToken(token)
@@ -329,17 +398,20 @@ class BleBridge(
                     offset: Int,
                     characteristic: BluetoothGattCharacteristic,
                 ) {
-                    if (characteristic.uuid != PREVIEW_CHAR_UUID) {
-                        gattServer?.sendResponse(
-                            device,
-                            requestId,
-                            BluetoothGatt.GATT_FAILURE,
-                            offset,
-                            null,
-                        )
-                        return
+                    val data = when (characteristic.uuid) {
+                        PREVIEW_CHAR_UUID -> localPreviewBytes
+                        AVATAR_CHAR_UUID -> localAvatarBytes
+                        else -> {
+                            gattServer?.sendResponse(
+                                device,
+                                requestId,
+                                BluetoothGatt.GATT_FAILURE,
+                                offset,
+                                null,
+                            )
+                            return
+                        }
                     }
-                    val data = localPreviewBytes
                     val slice = if (offset >= data.size) {
                         ByteArray(0)
                     } else {
@@ -353,22 +425,103 @@ class BleBridge(
                         slice,
                     )
                 }
+
+                override fun onCharacteristicWriteRequest(
+                    device: BluetoothDevice,
+                    requestId: Int,
+                    characteristic: BluetoothGattCharacteristic,
+                    preparedWrite: Boolean,
+                    responseNeeded: Boolean,
+                    offset: Int,
+                    value: ByteArray?,
+                ) {
+                    if (characteristic.uuid != ACTION_CHAR_UUID || value == null ||
+                        value.isEmpty() || value.size > MAX_ACTION_BYTES
+                    ) {
+                        if (responseNeeded) {
+                            gattServer?.sendResponse(
+                                device,
+                                requestId,
+                                BluetoothGatt.GATT_FAILURE,
+                                offset,
+                                null,
+                            )
+                        }
+                        return
+                    }
+                    val parsed = parseIncomingAction(device, value)
+                    if (responseNeeded) {
+                        gattServer?.sendResponse(
+                            device,
+                            requestId,
+                            if (parsed) BluetoothGatt.GATT_SUCCESS else BluetoothGatt.GATT_FAILURE,
+                            offset,
+                            value,
+                        )
+                    }
+                }
             }) ?: return
 
             val service = BluetoothGattService(
                 SERVICE_UUID,
                 BluetoothGattService.SERVICE_TYPE_PRIMARY,
             )
-            val characteristic = BluetoothGattCharacteristic(
-                PREVIEW_CHAR_UUID,
-                BluetoothGattCharacteristic.PROPERTY_READ,
-                BluetoothGattCharacteristic.PERMISSION_READ,
+            service.addCharacteristic(
+                BluetoothGattCharacteristic(
+                    PREVIEW_CHAR_UUID,
+                    BluetoothGattCharacteristic.PROPERTY_READ,
+                    BluetoothGattCharacteristic.PERMISSION_READ,
+                ),
             )
-            service.addCharacteristic(characteristic)
+            service.addCharacteristic(
+                BluetoothGattCharacteristic(
+                    AVATAR_CHAR_UUID,
+                    BluetoothGattCharacteristic.PROPERTY_READ,
+                    BluetoothGattCharacteristic.PERMISSION_READ,
+                ),
+            )
+            service.addCharacteristic(
+                BluetoothGattCharacteristic(
+                    ACTION_CHAR_UUID,
+                    BluetoothGattCharacteristic.PROPERTY_WRITE,
+                    BluetoothGattCharacteristic.PERMISSION_WRITE,
+                ),
+            )
             server.addService(service)
             gattServer = server
         } catch (e: SecurityException) {
             Log.w(TAG, "Unable to open GATT server: ${e.message}")
+        }
+    }
+
+    private fun parseIncomingAction(device: BluetoothDevice, bytes: ByteArray): Boolean {
+        return try {
+            val obj = JSONObject(String(bytes, StandardCharsets.UTF_8))
+            val type = obj.optString("t", "").trim()
+            val senderId = obj.optString("id", "").trim().lowercase(Locale.US)
+            if (type !in ALLOWED_ACTION_TYPES || !HEX_TOKEN_REGEX.matches(senderId)) {
+                return false
+            }
+            val name = obj.optString("n", "").trim().take(48)
+            val headline = obj.optString("h", "").trim().take(80)
+            val handle = obj.optString("u", "").trim().take(32)
+            // Cache sender device so Accept/Decline replies route straight back.
+            deviceByToken[senderId] = device
+            val avatarFile = peerAvatarFile(senderId)
+            val avatarPath = if (avatarFile.exists()) avatarFile.absolutePath else ""
+            val payload = mapOf(
+                "eventType" to "action",
+                "type" to type,
+                "senderEphemeralId" to senderId,
+                "displayName" to name,
+                "headline" to headline,
+                "handle" to handle,
+                "avatarPath" to avatarPath,
+            )
+            mainHandler.post { eventSink?.success(payload) }
+            true
+        } catch (_: Exception) {
+            false
         }
     }
 
@@ -377,10 +530,14 @@ class BleBridge(
         if (bytes.size != TOKEN_BYTE_LENGTH) return
 
         val ephemeralId = encodeHexToken(bytes)
+        val device = scanResult.device ?: return
+        deviceByToken[ephemeralId] = device
+
         // Emit base signal immediately so UI detects the device fast.
         mainHandler.post {
             eventSink?.success(
                 mapOf(
+                    "eventType" to "signal",
                     "ephemeralId" to ephemeralId,
                     "seenAtIso" to utcNowIso(),
                     "approxBand" to "nearby",
@@ -388,29 +545,38 @@ class BleBridge(
             )
         }
 
-        // Queue throttled read-only GATT preview fetch (max once per 60s per token).
+        // Only apply long cooldown after a successful fetch; retry failures quickly.
         val now = System.currentTimeMillis()
-        val last = lastFetchedMs[ephemeralId] ?: 0L
-        if (now - last < FETCH_COOLDOWN_MS) return
-        lastFetchedMs[ephemeralId] = now
+        val lastOk = lastSuccessMs[ephemeralId] ?: 0L
+        if (now - lastOk < FETCH_SUCCESS_COOLDOWN_MS) return
+        val lastTry = lastAttemptMs[ephemeralId] ?: 0L
+        if (now - lastTry < FETCH_RETRY_COOLDOWN_MS) return
+        lastAttemptMs[ephemeralId] = now
 
-        val device = scanResult.device ?: return
         mainHandler.post {
             fetchQueue.addLast(Pair(device, ephemeralId))
-            processNextFetch()
+            processNextWork()
         }
     }
 
-    @SuppressLint("MissingPermission")
-    private fun processNextFetch() {
-        if (isFetching || state != STATE_ACTIVE) return
-        val next = fetchQueue.pollFirst() ?: return
-        val (device, ephemeralId) = next
-        if (!hasRequiredPermissions()) return
+    private fun processNextWork() {
+        if (isFetching || state != STATE_ACTIVE || !hasRequiredPermissions()) return
+        val pendingAction = actionQueue.pollFirst()
+        if (pendingAction != null) {
+            performActionWrite(pendingAction)
+            return
+        }
+        val nextFetch = fetchQueue.pollFirst() ?: return
+        performProfileFetch(nextFetch.first, nextFetch.second)
+    }
 
+    @SuppressLint("MissingPermission")
+    private fun performActionWrite(item: PendingActionWrite) {
         isFetching = true
         try {
-            val gattCallback = object : BluetoothGattCallback() {
+            val discovered = AtomicBoolean(false)
+            lateinit var gattRef: BluetoothGatt
+            val callback = object : BluetoothGattCallback() {
                 override fun onConnectionStateChange(
                     gatt: BluetoothGatt,
                     status: Int,
@@ -419,33 +585,155 @@ class BleBridge(
                     if (newState == BluetoothProfile.STATE_CONNECTED &&
                         status == BluetoothGatt.GATT_SUCCESS
                     ) {
-                        if (!gatt.requestMtu(512)) {
+                        if (!gatt.requestMtu(512) && discovered.compareAndSet(false, true)) {
                             gatt.discoverServices()
+                        } else {
+                            mainHandler.postDelayed({
+                                if (discovered.compareAndSet(false, true)) {
+                                    gatt.discoverServices()
+                                }
+                            }, MTU_FALLBACK_MS)
                         }
                     } else if (newState == BluetoothProfile.STATE_DISCONNECTED ||
                         status != BluetoothGatt.GATT_SUCCESS
                     ) {
-                        finishGattFetch(gatt)
+                        finishGattWork(gatt)
                     }
                 }
 
-                override fun onMtuChanged(
-                    gatt: BluetoothGatt,
-                    mtu: Int,
-                    status: Int,
-                ) {
-                    gatt.discoverServices()
+                override fun onMtuChanged(gatt: BluetoothGatt, mtu: Int, status: Int) {
+                    if (discovered.compareAndSet(false, true)) {
+                        mainHandler.postDelayed({ gatt.discoverServices() }, 80)
+                    }
                 }
 
                 override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
                     if (status != BluetoothGatt.GATT_SUCCESS) {
-                        finishGattFetch(gatt)
+                        finishGattWork(gatt)
+                        return
+                    }
+                    val char = gatt.getService(SERVICE_UUID)
+                        ?.getCharacteristic(ACTION_CHAR_UUID)
+                    if (char == null) {
+                        finishGattWork(gatt)
+                        return
+                    }
+                    val ok = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        gatt.writeCharacteristic(
+                            char,
+                            item.payloadBytes,
+                            BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT,
+                        ) == BluetoothGatt.GATT_SUCCESS
+                    } else {
+                        @Suppress("DEPRECATION")
+                        char.value = item.payloadBytes
+                        char.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+                        @Suppress("DEPRECATION")
+                        gatt.writeCharacteristic(char)
+                    }
+                    if (!ok) finishGattWork(gatt)
+                }
+
+                override fun onCharacteristicWrite(
+                    gatt: BluetoothGatt,
+                    characteristic: BluetoothGattCharacteristic,
+                    status: Int,
+                ) {
+                    finishGattWork(gatt)
+                }
+            }
+
+            gattRef = connectGattLe(item.device, callback) ?: run {
+                isFetching = false
+                processNextWork()
+                return
+            }
+            activeClientGatt = gattRef
+            scheduleTimeout(gattRef)
+        } catch (e: SecurityException) {
+            isFetching = false
+            Log.w(TAG, "GATT action write skipped: ${e.message}")
+            processNextWork()
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun performProfileFetch(device: BluetoothDevice, ephemeralId: String) {
+        isFetching = true
+        var readingAvatar = false
+        var previewBytesRead: ByteArray? = null
+        var negotiatedMtu = 23
+        val discovered = AtomicBoolean(false)
+
+        try {
+            val callback = object : BluetoothGattCallback() {
+                override fun onConnectionStateChange(
+                    gatt: BluetoothGatt,
+                    status: Int,
+                    newState: Int,
+                ) {
+                    if (newState == BluetoothProfile.STATE_CONNECTED &&
+                        status == BluetoothGatt.GATT_SUCCESS
+                    ) {
+                        if (!gatt.requestMtu(512) && discovered.compareAndSet(false, true)) {
+                            gatt.discoverServices()
+                        } else {
+                            mainHandler.postDelayed({
+                                if (discovered.compareAndSet(false, true)) {
+                                    gatt.discoverServices()
+                                }
+                            }, MTU_FALLBACK_MS)
+                        }
+                    } else if (newState == BluetoothProfile.STATE_DISCONNECTED ||
+                        status != BluetoothGatt.GATT_SUCCESS
+                    ) {
+                        finishGattWork(gatt)
+                    }
+                }
+
+                override fun onMtuChanged(gatt: BluetoothGatt, mtu: Int, status: Int) {
+                    if (status == BluetoothGatt.GATT_SUCCESS) {
+                        negotiatedMtu = mtu
+                    }
+                    if (discovered.compareAndSet(false, true)) {
+                        mainHandler.postDelayed({ gatt.discoverServices() }, 80)
+                    }
+                }
+
+                override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
+                    if (status != BluetoothGatt.GATT_SUCCESS) {
+                        finishGattWork(gatt)
                         return
                     }
                     val char = gatt.getService(SERVICE_UUID)
                         ?.getCharacteristic(PREVIEW_CHAR_UUID)
                     if (char == null || !gatt.readCharacteristic(char)) {
-                        finishGattFetch(gatt)
+                        finishGattWork(gatt)
+                    }
+                }
+
+                private fun handleRead(gatt: BluetoothGatt, uuid: UUID, value: ByteArray?) {
+                    if (uuid == PREVIEW_CHAR_UUID) {
+                        previewBytesRead = value
+                        if (value != null && value.isNotEmpty()) {
+                            lastSuccessMs[ephemeralId] = System.currentTimeMillis()
+                            emitPreviewFromBytes(ephemeralId, value, null)
+                        }
+                        val avatarChar = gatt.getService(SERVICE_UUID)
+                            ?.getCharacteristic(AVATAR_CHAR_UUID)
+                        if (avatarChar != null && negotiatedMtu >= 120) {
+                            readingAvatar = true
+                            if (gatt.readCharacteristic(avatarChar)) return
+                        }
+                        finishGattWork(gatt)
+                    } else if (uuid == AVATAR_CHAR_UUID && readingAvatar) {
+                        val savedPath = savePeerAvatar(ephemeralId, value)
+                        if (savedPath != null && previewBytesRead != null) {
+                            emitPreviewFromBytes(ephemeralId, previewBytesRead, savedPath)
+                        }
+                        finishGattWork(gatt)
+                    } else {
+                        finishGattWork(gatt)
                     }
                 }
 
@@ -455,12 +743,11 @@ class BleBridge(
                     characteristic: BluetoothGattCharacteristic,
                     status: Int,
                 ) {
-                    if (status == BluetoothGatt.GATT_SUCCESS &&
-                        characteristic.uuid == PREVIEW_CHAR_UUID
-                    ) {
-                        emitPreviewFromBytes(ephemeralId, characteristic.value)
+                    if (status == BluetoothGatt.GATT_SUCCESS) {
+                        handleRead(gatt, characteristic.uuid, characteristic.value)
+                    } else {
+                        finishGattWork(gatt)
                     }
-                    finishGattFetch(gatt)
                 }
 
                 override fun onCharacteristicRead(
@@ -469,53 +756,79 @@ class BleBridge(
                     value: ByteArray,
                     status: Int,
                 ) {
-                    if (status == BluetoothGatt.GATT_SUCCESS &&
-                        characteristic.uuid == PREVIEW_CHAR_UUID
-                    ) {
-                        emitPreviewFromBytes(ephemeralId, value)
+                    if (status == BluetoothGatt.GATT_SUCCESS) {
+                        handleRead(gatt, characteristic.uuid, value)
+                    } else {
+                        finishGattWork(gatt)
                     }
-                    finishGattFetch(gatt)
                 }
             }
 
-            activeClientGatt = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                device.connectGatt(
-                    activity,
-                    false,
-                    gattCallback,
-                    BluetoothDevice.TRANSPORT_LE,
-                )
-            } else {
-                device.connectGatt(activity, false, gattCallback)
+            val gatt = connectGattLe(device, callback) ?: run {
+                isFetching = false
+                processNextWork()
+                return
             }
-
-            // Timeout safeguard so a dropped handshake never blocks the queue.
-            mainHandler.postDelayed({
-                if (isFetching) {
-                    activeClientGatt?.let { finishGattFetch(it) }
-                }
-            }, GATT_TIMEOUT_MS)
+            activeClientGatt = gatt
+            scheduleTimeout(gatt)
         } catch (e: SecurityException) {
             isFetching = false
             Log.w(TAG, "GATT read skipped: ${e.message}")
+            processNextWork()
         }
     }
 
     @SuppressLint("MissingPermission")
-    private fun finishGattFetch(gatt: BluetoothGatt) {
-        try {
-            gatt.disconnect()
-            gatt.close()
-        } catch (_: Exception) {
-        }
-        mainHandler.post {
-            if (activeClientGatt === gatt) activeClientGatt = null
-            isFetching = false
-            processNextFetch()
+    private fun connectGattLe(
+        device: BluetoothDevice,
+        callback: BluetoothGattCallback,
+    ): BluetoothGatt? {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            device.connectGatt(
+                activity,
+                false,
+                callback,
+                BluetoothDevice.TRANSPORT_LE,
+            )
+        } else {
+            device.connectGatt(activity, false, callback)
         }
     }
 
-    private fun emitPreviewFromBytes(ephemeralId: String, bytes: ByteArray?) {
+    private fun scheduleTimeout(gatt: BluetoothGatt) {
+        activeTimeoutRunnable?.let { mainHandler.removeCallbacks(it) }
+        val runnable = Runnable {
+            if (isFetching && activeClientGatt === gatt) {
+                finishGattWork(gatt)
+            }
+        }
+        activeTimeoutRunnable = runnable
+        mainHandler.postDelayed(runnable, GATT_TIMEOUT_MS)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun finishGattWork(gatt: BluetoothGatt) {
+        mainHandler.post {
+            if (activeClientGatt === gatt) {
+                activeTimeoutRunnable?.let { mainHandler.removeCallbacks(it) }
+                activeTimeoutRunnable = null
+                activeClientGatt = null
+            }
+            try {
+                gatt.disconnect()
+                gatt.close()
+            } catch (_: Exception) {
+            }
+            isFetching = false
+            processNextWork()
+        }
+    }
+
+    private fun emitPreviewFromBytes(
+        ephemeralId: String,
+        bytes: ByteArray?,
+        avatarPath: String?,
+    ) {
         if (bytes == null || bytes.isEmpty() || bytes.size > MAX_PREVIEW_BYTES) return
         try {
             val obj = JSONObject(String(bytes, StandardCharsets.UTF_8))
@@ -530,7 +843,8 @@ class BleBridge(
             val skills = readStringList(obj.optJSONArray("s"), 4, 24)
             val interests = readStringList(obj.optJSONArray("i"), 4, 24)
 
-            val payload = mapOf(
+            val payload = mutableMapOf<String, Any>(
+                "eventType" to "signal",
                 "ephemeralId" to ephemeralId,
                 "seenAtIso" to utcNowIso(),
                 "approxBand" to "nearby",
@@ -544,9 +858,68 @@ class BleBridge(
                 "skills" to skills,
                 "interests" to interests,
             )
+            val resolvedAvatar = avatarPath ?: peerAvatarFile(ephemeralId)
+                .takeIf { it.exists() }?.absolutePath
+            if (!resolvedAvatar.isNullOrEmpty()) {
+                payload["avatarPath"] = resolvedAvatar
+            }
             mainHandler.post { eventSink?.success(payload) }
         } catch (_: Exception) {
             // Ignore malformed peer payloads safely.
+        }
+    }
+
+    private fun compressAvatarThumbnail(rawPath: String?): ByteArray {
+        val trimmed = rawPath?.trim().orEmpty()
+        if (trimmed.isEmpty() || trimmed.startsWith("https://")) return ByteArray(0)
+        return try {
+            val file = File(trimmed)
+            if (!file.exists() || !file.isFile) return ByteArray(0)
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.absolutePath, bounds)
+            var sample = 1
+            while (bounds.outWidth / sample > 128 && bounds.outHeight / sample > 128) {
+                sample *= 2
+            }
+            val decoded = BitmapFactory.decodeFile(
+                file.absolutePath,
+                BitmapFactory.Options().apply { inSampleSize = sample },
+            ) ?: return ByteArray(0)
+            val scaled = Bitmap.createScaledBitmap(decoded, AVATAR_THUMB_PX, AVATAR_THUMB_PX, true)
+            if (scaled !== decoded) decoded.recycle()
+            val out = ByteArrayOutputStream()
+            for (quality in listOf(55, 42, 30, 20)) {
+                out.reset()
+                scaled.compress(Bitmap.CompressFormat.JPEG, quality, out)
+                if (out.size() <= MAX_AVATAR_BYTES) break
+            }
+            scaled.recycle()
+            val bytes = out.toByteArray()
+            if (bytes.size <= MAX_AVATAR_BYTES) bytes else ByteArray(0)
+        } catch (_: Exception) {
+            ByteArray(0)
+        }
+    }
+
+    private fun peerAvatarFile(ephemeralId: String): File {
+        val dir = File(activity.filesDir, "peer_avatars")
+        if (!dir.exists()) dir.mkdirs()
+        return File(dir, "$ephemeralId.jpg")
+    }
+
+    private fun savePeerAvatar(ephemeralId: String, bytes: ByteArray?): String? {
+        if (bytes == null || bytes.size < 4 || bytes.size > MAX_AVATAR_BYTES) return null
+        if (!HEX_TOKEN_REGEX.matches(ephemeralId)) return null
+        // Validate JPEG SOI magic bytes (0xFF 0xD8).
+        val b0 = bytes[0].toInt() and 0xFF
+        val b1 = bytes[1].toInt() and 0xFF
+        if (b0 != 0xFF || b1 != 0xD8) return null
+        return try {
+            val file = peerAvatarFile(ephemeralId)
+            file.writeBytes(bytes)
+            file.absolutePath
+        } catch (_: Exception) {
+            null
         }
     }
 
@@ -579,19 +952,11 @@ class BleBridge(
         val interestsJson = encodeStringList(previewMap["interests"], 4, 24)
 
         val fullBytes = buildPreviewBytes(
-            name,
-            headline,
-            bio,
-            roleLabel,
-            statusLabel,
-            availabilityTag,
-            handle,
-            skillsJson,
-            interestsJson,
+            name, headline, bio, roleLabel, statusLabel,
+            availabilityTag, handle, skillsJson, interestsJson,
         )
         if (fullBytes.size <= MAX_PREVIEW_BYTES) return fullBytes
 
-        // Gracefully shed optional fields so name/headline still arrive over BLE.
         val candidates = listOf(
             buildPreviewBytes(
                 name, headline, bio.take(80), roleLabel, statusLabel,
@@ -652,7 +1017,10 @@ class BleBridge(
     @SuppressLint("MissingPermission")
     private fun stopBleOperations() {
         fetchQueue.clear()
+        actionQueue.clear()
         isFetching = false
+        activeTimeoutRunnable?.let { mainHandler.removeCallbacks(it) }
+        activeTimeoutRunnable = null
         try {
             activeClientGatt?.disconnect()
             activeClientGatt?.close()
@@ -761,13 +1129,21 @@ class BleBridge(
         const val TOKEN_BYTE_LENGTH = 8
         const val TOKEN_HEX_LENGTH = 16
         const val MAX_PREVIEW_BYTES = 480
-        const val FETCH_COOLDOWN_MS = 60_000L
-        const val GATT_TIMEOUT_MS = 6_000L
+        const val MAX_AVATAR_BYTES = 480
+        const val AVATAR_THUMB_PX = 40
+        const val MAX_ACTION_BYTES = 256
+        const val FETCH_SUCCESS_COOLDOWN_MS = 60_000L
+        const val FETCH_RETRY_COOLDOWN_MS = 6_000L
+        const val MTU_FALLBACK_MS = 1_800L
+        const val GATT_TIMEOUT_MS = 7_500L
         private const val TAG = "NexoraBleBridge"
         private val HEX_TOKEN_REGEX = Regex("^[0-9a-f]{16}$")
+        private val ALLOWED_ACTION_TYPES = setOf("req", "acc", "dec")
 
         private val SERVICE_UUID: UUID = UUID.fromString("7e3a0001-6e65-786f-7261-000000000001")
         private val PREVIEW_CHAR_UUID: UUID = UUID.fromString("7e3a0002-6e65-786f-7261-000000000001")
+        private val AVATAR_CHAR_UUID: UUID = UUID.fromString("7e3a0003-6e65-786f-7261-000000000001")
+        private val ACTION_CHAR_UUID: UUID = UUID.fromString("7e3a0004-6e65-786f-7261-000000000001")
         private val SERVICE_PARCEL_UUID: ParcelUuid = ParcelUuid(SERVICE_UUID)
     }
 }
