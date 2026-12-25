@@ -198,6 +198,9 @@ class InMemoryNetworkRepository implements NetworkRepository {
     });
   }
 
+  static String _pick(String primary, String fallback) =>
+      primary.isNotEmpty ? primary : fallback;
+
   void _addNotification(NetworkNotificationKind kind, String title, String b) {
     _notifications.insert(
       0,
@@ -262,13 +265,10 @@ class InMemoryNetworkRepository implements NetworkRepository {
       final existing = _members[existingIdx];
       // If the peer already sent an incoming request, mutual tap accepts it!
       if (existing.status == ConnectionStatus.pending && existing.isIncoming) {
-        final nextEphemeral = member.ephemeralId.isNotEmpty
-            ? member.ephemeralId
-            : existing.ephemeralId;
         _members[existingIdx] = existing.copyWith(
           status: ConnectionStatus.accepted,
           avatarUrl: member.avatarUrl ?? existing.avatarUrl,
-          ephemeralId: nextEphemeral,
+          ephemeralId: _pick(member.ephemeralId, existing.ephemeralId),
         );
         _addNotification(
           NetworkNotificationKind.connectionAccepted,
@@ -307,17 +307,11 @@ class InMemoryNetworkRepository implements NetworkRepository {
       }
       // Two-sided connect: auto-accept when we already sent outgoing pending!
       if (existing.status == ConnectionStatus.pending && !existing.isIncoming) {
-        final nextHeadline = member.headline.isNotEmpty
-            ? member.headline
-            : existing.headline;
-        final nextEphemeral = member.ephemeralId.isNotEmpty
-            ? member.ephemeralId
-            : existing.ephemeralId;
         _members[idx] = existing.copyWith(
           status: ConnectionStatus.accepted,
-          headline: nextHeadline,
+          headline: _pick(member.headline, existing.headline),
           avatarUrl: member.avatarUrl ?? existing.avatarUrl,
-          ephemeralId: nextEphemeral,
+          ephemeralId: _pick(member.ephemeralId, existing.ephemeralId),
         );
         _addNotification(
           NetworkNotificationKind.connectionAccepted,
@@ -327,11 +321,8 @@ class InMemoryNetworkRepository implements NetworkRepository {
         _notify();
         return ConnectionStatus.accepted;
       }
-      final nextEphemeral = member.ephemeralId.isNotEmpty
-          ? member.ephemeralId
-          : existing.ephemeralId;
       _members[idx] = existing.copyWith(
-        ephemeralId: nextEphemeral,
+        ephemeralId: _pick(member.ephemeralId, existing.ephemeralId),
         avatarUrl: member.avatarUrl ?? existing.avatarUrl,
       );
       _notify();
@@ -349,13 +340,10 @@ class InMemoryNetworkRepository implements NetworkRepository {
         isIncoming: true,
       ),
     );
-    final noteBody = member.headline.isNotEmpty
-        ? member.headline
-        : 'Open Network to accept or decline.';
     _addNotification(
       NetworkNotificationKind.connectionRequest,
       '${member.displayName} wants to connect',
-      noteBody,
+      _pick(member.headline, 'Open Network to accept or decline.'),
     );
     _notify();
     return ConnectionStatus.pending;
@@ -387,14 +375,11 @@ class InMemoryNetworkRepository implements NetworkRepository {
     } else {
       final existing = _members[idx];
       if (existing.status == ConnectionStatus.accepted) return;
-      final nextHeadline = headline.isNotEmpty ? headline : existing.headline;
-      final nextEphemeral =
-          ephemeralId.isNotEmpty ? ephemeralId : existing.ephemeralId;
       _members[idx] = existing.copyWith(
         status: ConnectionStatus.accepted,
-        headline: nextHeadline,
+        headline: _pick(headline, existing.headline),
         avatarUrl: avatarUrl ?? existing.avatarUrl,
-        ephemeralId: nextEphemeral,
+        ephemeralId: _pick(ephemeralId, existing.ephemeralId),
       );
     }
     _addNotification(
