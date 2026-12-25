@@ -292,237 +292,266 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       final isSaved = saved.contains(opp.id);
                       final visibleTags = opp.tags.take(3).toList();
 
-                      return Material(
-                        color: NexoraColors.bgSurface,
-                        borderRadius: BorderRadius.circular(14),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(14),
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => OpportunityDetailScreen(
-                                  opportunity: opp,
-                                  currentUserId: widget.currentUserId,
-                                  repository: widget.exploreRepository,
-                                ),
-                              ),
-                            );
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: NexoraColors.borderSubtle,
+                      return _OpportunityCard(
+                        opp: opp,
+                        badgeBg: badgeBg,
+                        badgeFg: badgeFg,
+                        isNeed: isNeed,
+                        isMine: isMine,
+                        hasInterest: hasInterest,
+                        isSaved: isSaved,
+                        visibleTags: visibleTags,
+                        timeAgo: _formatTimeAgo(opp.createdAt),
+                        authorInitial: _initialOf(opp.authorName),
+                        onOpenDetail: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => OpportunityDetailScreen(
+                                opportunity: opp,
+                                currentUserId: widget.currentUserId,
+                                repository: widget.exploreRepository,
                               ),
                             ),
-                            child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: badgeBg,
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Text(
-                                    isNeed ? 'I NEED' : 'I OFFER',
-                                    style: TextStyle(
-                                      color: badgeFg,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    '${opp.category} · '
-                                    '${_formatTimeAgo(opp.createdAt)}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: NexoraColors.textMuted,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ),
-                                IconButton(
-                                  tooltip: isSaved
-                                      ? 'Remove bookmark'
-                                      : 'Save opportunity',
-                                  onPressed: () => _toggleSaved(opp, isSaved),
-                                  visualDensity: VisualDensity.compact,
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(
-                                    minWidth: 36,
-                                    minHeight: 36,
-                                  ),
-                                  icon: Icon(
-                                    isSaved
-                                        ? Icons.bookmark_rounded
-                                        : Icons.bookmark_border_rounded,
-                                    size: 20,
-                                    color: isSaved
-                                        ? NexoraColors.primary
-                                        : NexoraColors.textMuted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              opp.title,
-                              style: const TextStyle(
-                                color: NexoraColors.textPrimary,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 5),
-                            Text(
-                              opp.description,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: NexoraColors.textSecondary,
-                                fontSize: 13,
-                                height: 1.4,
-                              ),
-                            ),
-                            if (visibleTags.isNotEmpty) ...[
-                              const SizedBox(height: 10),
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 6,
-                                children: visibleTags
-                                    .map(
-                                      (t) => Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 3,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: NexoraColors.bgSurfaceElevated,
-                                          borderRadius:
-                                              BorderRadius.circular(6),
-                                        ),
-                                        child: Text(
-                                          t,
-                                          style: const TextStyle(
-                                            color: NexoraColors.textSecondary,
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
-                                      ),
-                                    )
-                                    .toList(),
-                              ),
-                            ],
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                Container(
-                                  width: 24,
-                                  height: 24,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: NexoraColors.bgSurfaceElevated,
-                                    border: Border.all(
-                                      color: NexoraColors.borderSubtle,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    _initialOf(opp.authorName),
-                                    style: const TextStyle(
-                                      color: NexoraColors.textPrimary,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    opp.authorName,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: NexoraColors.textSecondary,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ),
-                                if (!isMine) ...[
-                                  const SizedBox(width: 8),
-                                  hasInterest
-                                      ? OutlinedButton(
-                                          style: OutlinedButton.styleFrom(
-                                            minimumSize: const Size(0, 36),
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 14,
-                                            ),
-                                            textStyle: const TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                          onPressed: () {
-                                            widget.exploreRepository
-                                                .toggleInterest(
-                                              currentUserId:
-                                                  widget.currentUserId,
-                                              opportunityId: opp.id,
-                                            );
-                                          },
-                                          child: const Text('Interested'),
-                                        )
-                                      : ElevatedButton(
-                                          style: ElevatedButton.styleFrom(
-                                            minimumSize: const Size(0, 36),
-                                            elevation: 0,
-                                            backgroundColor: NexoraColors
-                                                .primary
-                                                .withOpacity(0.16),
-                                            foregroundColor:
-                                                NexoraColors.primaryHover,
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 14,
-                                            ),
-                                            textStyle: const TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                          onPressed: () {
-                                            widget.exploreRepository
-                                                .toggleInterest(
-                                              currentUserId:
-                                                  widget.currentUserId,
-                                              opportunityId: opp.id,
-                                            );
-                                          },
-                                          child: const Text('Express Interest'),
-                                        ),
-                                  ],
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                        ),
+                          );
+                        },
+                        onToggleSaved: () => _toggleSaved(opp, isSaved),
+                        onToggleInterest: () {
+                          widget.exploreRepository.toggleInterest(
+                            currentUserId: widget.currentUserId,
+                            opportunityId: opp.id,
+                          );
+                        },
                       );
                     },
                   ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _OpportunityCard extends StatelessWidget {
+  const _OpportunityCard({
+    required this.opp,
+    required this.badgeBg,
+    required this.badgeFg,
+    required this.isNeed,
+    required this.isMine,
+    required this.hasInterest,
+    required this.isSaved,
+    required this.visibleTags,
+    required this.timeAgo,
+    required this.authorInitial,
+    required this.onOpenDetail,
+    required this.onToggleSaved,
+    required this.onToggleInterest,
+  });
+
+  final Opportunity opp;
+  final Color badgeBg;
+  final Color badgeFg;
+  final bool isNeed;
+  final bool isMine;
+  final bool hasInterest;
+  final bool isSaved;
+  final List<String> visibleTags;
+  final String timeAgo;
+  final String authorInitial;
+  final VoidCallback onOpenDetail;
+  final VoidCallback onToggleSaved;
+  final VoidCallback onToggleInterest;
+
+  @override
+  Widget build(BuildContext context) {
+    final bookmarkIcon =
+        isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded;
+    final bookmarkColor =
+        isSaved ? NexoraColors.primary : NexoraColors.textMuted;
+
+    return Material(
+      color: NexoraColors.bgSurface,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onOpenDetail,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: NexoraColors.borderSubtle),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: badgeBg,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      isNeed ? 'I NEED' : 'I OFFER',
+                      style: TextStyle(
+                        color: badgeFg,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '${opp.category} · $timeAgo',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: NexoraColors.textMuted,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: isSaved ? 'Remove bookmark' : 'Save opportunity',
+                    onPressed: onToggleSaved,
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 36,
+                      minHeight: 36,
+                    ),
+                    icon: Icon(bookmarkIcon, size: 20, color: bookmarkColor),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                opp.title,
+                style: const TextStyle(
+                  color: NexoraColors.textPrimary,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                opp.description,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: NexoraColors.textSecondary,
+                  fontSize: 13,
+                  height: 1.4,
+                ),
+              ),
+              if (visibleTags.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: visibleTags
+                      .map(
+                        (t) => Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: NexoraColors.bgSurfaceElevated,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            t,
+                            style: const TextStyle(
+                              color: NexoraColors.textSecondary,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ],
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Container(
+                    width: 24,
+                    height: 24,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: NexoraColors.bgSurfaceElevated,
+                      border: Border.all(color: NexoraColors.borderSubtle),
+                    ),
+                    child: Text(
+                      authorInitial,
+                      style: const TextStyle(
+                        color: NexoraColors.textPrimary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      opp.authorName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: NexoraColors.textSecondary,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                  if (!isMine) ...[
+                    const SizedBox(width: 8),
+                    hasInterest
+                        ? OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 36),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                              ),
+                              textStyle: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            onPressed: onToggleInterest,
+                            child: const Text('Interested'),
+                          )
+                        : ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              minimumSize: const Size(0, 36),
+                              elevation: 0,
+                              backgroundColor:
+                                  NexoraColors.primary.withOpacity(0.16),
+                              foregroundColor: NexoraColors.primaryHover,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                              ),
+                              textStyle: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            onPressed: onToggleInterest,
+                            child: const Text('Express Interest'),
+                          ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

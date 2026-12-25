@@ -56,8 +56,7 @@ class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
         backgroundColor: NexoraColors.bgSurfaceElevated,
         title: const Text('Clear discovery history?'),
         content: const Text(
-          'Removes all locally saved nearby encounter timestamps '
-          'from this phone.',
+          'Removes all locally saved nearby encounter timestamps from this phone.',
         ),
         actions: [
           TextButton(
@@ -93,10 +92,7 @@ class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
         title: const Text('Recently Seen'),
         actions: [
           if (_signals.isNotEmpty)
-            TextButton(
-              onPressed: _confirmClear,
-              child: const Text('Clear'),
-            ),
+            TextButton(onPressed: _confirmClear, child: const Text('Clear')),
         ],
       ),
       body: Column(
@@ -120,8 +116,7 @@ class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
                       icon: Icons.history_rounded,
                       title: 'No discovery history yet',
                       message:
-                          'People you discover nearby will appear here '
-                          'with timestamps saved only on this phone.',
+                          'People you discover nearby will appear here with timestamps saved only on this phone.',
                     ),
                   )
                 : ListView.separated(
