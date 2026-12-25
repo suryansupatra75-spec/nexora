@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/core/ble/ble_models.dart';
-import 'package:nexora/core/ble/ble_service.dart';
 
 void main() {
   group('DiscoveryState.fromWire', () {
