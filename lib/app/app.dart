@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/ble/ble_service.dart';
 import '../core/media/media_picker_service.dart';
 import '../core/storage/local_store.dart';
+import '../core/theme/nexora_colors.dart';
 import '../core/theme/nexora_theme.dart';
 import '../features/auth/data/in_memory_auth_repository.dart';
 import '../features/auth/domain/auth_models.dart';
@@ -45,6 +46,7 @@ class _NexoraAppState extends State<NexoraApp> {
   late final bool _ownsAuthRepository;
   late final bool _ownsNetworkRepository;
   late final bool _ownsExploreRepository;
+  bool _restoringAuth = false;
 
   @override
   void initState() {
@@ -56,11 +58,33 @@ class _NexoraAppState extends State<NexoraApp> {
     _ownsAuthRepository = widget.authRepository == null;
     _ownsNetworkRepository = widget.networkRepository == null;
     _ownsExploreRepository = widget.exploreRepository == null;
-    _authRepository = widget.authRepository ?? InMemoryAuthRepository();
-    _networkRepository =
-        widget.networkRepository ?? InMemoryNetworkRepository();
-    _exploreRepository =
-        widget.exploreRepository ?? InMemoryExploreRepository();
+
+    if (_ownsAuthRepository) {
+      final localAuth = InMemoryAuthRepository(localStore: _localStore);
+      _authRepository = localAuth;
+      _restoringAuth = true;
+      localAuth.restoreSession().whenComplete(() {
+        if (mounted) setState(() => _restoringAuth = false);
+      });
+    } else {
+      _authRepository = widget.authRepository!;
+    }
+
+    if (_ownsNetworkRepository) {
+      final localNetwork = InMemoryNetworkRepository(localStore: _localStore);
+      _networkRepository = localNetwork;
+      localNetwork.restore();
+    } else {
+      _networkRepository = widget.networkRepository!;
+    }
+
+    if (_ownsExploreRepository) {
+      final localExplore = InMemoryExploreRepository(localStore: _localStore);
+      _exploreRepository = localExplore;
+      localExplore.restore();
+    } else {
+      _exploreRepository = widget.exploreRepository!;
+    }
   }
 
   @override
@@ -77,25 +101,30 @@ class _NexoraAppState extends State<NexoraApp> {
       title: 'NEXORA',
       debugShowCheckedModeBanner: false,
       theme: NexoraTheme.dark(),
-      home: StreamBuilder<AuthUser?>(
-        stream: _authRepository.authStateChanges,
-        initialData: _authRepository.currentUser,
-        builder: (context, snapshot) {
-          final user = snapshot.data;
-          if (user == null) {
-            return WelcomeScreen(authRepository: _authRepository);
-          }
-          return NexoraAppShell(
-            bleService: _bleService,
-            localStore: _localStore,
-            authRepository: _authRepository,
-            networkRepository: _networkRepository,
-            exploreRepository: _exploreRepository,
-            user: user,
-            mediaPickerService: _mediaPickerService,
-          );
-        },
-      ),
+      home: _restoringAuth
+          ? const Scaffold(
+              backgroundColor: NexoraColors.bgCanvas,
+              body: Center(child: CircularProgressIndicator()),
+            )
+          : StreamBuilder<AuthUser?>(
+              stream: _authRepository.authStateChanges,
+              initialData: _authRepository.currentUser,
+              builder: (context, snapshot) {
+                final user = snapshot.data;
+                if (user == null) {
+                  return WelcomeScreen(authRepository: _authRepository);
+                }
+                return NexoraAppShell(
+                  bleService: _bleService,
+                  localStore: _localStore,
+                  authRepository: _authRepository,
+                  networkRepository: _networkRepository,
+                  exploreRepository: _exploreRepository,
+                  user: user,
+                  mediaPickerService: _mediaPickerService,
+                );
+              },
+            ),
     );
   }
 }

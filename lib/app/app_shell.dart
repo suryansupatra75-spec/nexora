@@ -61,6 +61,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     final loaded = UserProfile.fromLocalJson(json);
     if (loaded.displayName.trim().isNotEmpty) {
       setState(() => _profile = loaded);
+      await widget.bleService.updatePublicPreview(loaded.toBlePreview());
     }
   }
 

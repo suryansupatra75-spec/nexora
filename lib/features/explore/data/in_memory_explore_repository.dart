@@ -1,21 +1,28 @@
 import 'dart:async';
 
+import '../../../core/storage/local_store.dart';
 import '../domain/explore_models.dart';
 
 /// Deterministic in-memory ExploreRepository for preview mode and tests.
+/// Optionally persists opportunities, bookmarks, and skills via [LocalStore].
 class InMemoryExploreRepository implements ExploreRepository {
   InMemoryExploreRepository({
     List<Opportunity>? initialOpportunities,
     List<SkillExchangeProfile>? peerProfiles,
     List<String>? initialTeachingSkills,
     List<String>? initialLearningSkills,
+    LocalStore? localStore,
   })  : _opportunities =
             List<Opportunity>.from(initialOpportunities ?? const []),
         _peerProfiles =
             List<SkillExchangeProfile>.from(peerProfiles ?? const []),
         _teachingSkills = _normalizeList(initialTeachingSkills ?? const []),
-        _learningSkills = _normalizeList(initialLearningSkills ?? const []);
+        _learningSkills = _normalizeList(initialLearningSkills ?? const []),
+        _localStore = localStore;
 
+  static const String storageKey = 'explore_state';
+
+  final LocalStore? _localStore;
   final List<Opportunity> _opportunities;
   final List<SkillExchangeProfile> _peerProfiles;
   final Set<String> _expressedInterestIds = {};
@@ -25,6 +32,89 @@ class InMemoryExploreRepository implements ExploreRepository {
   List<String> _learningSkills;
   final _changesController = StreamController<void>.broadcast();
   int _nextId = 1;
+
+  Future<void> restore() async {
+    final store = _localStore;
+    if (store == null) return;
+    final json = await store.readJson(storageKey);
+    if (json == null) return;
+    List<String> strList(Object? raw) {
+      if (raw is! List) return const [];
+      return raw.map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
+    }
+
+    final rawOpps = json['opportunities'];
+    if (rawOpps is List) {
+      _opportunities.clear();
+      for (final item in rawOpps) {
+        if (item is! Map) continue;
+        final id = (item['id'] as String?)?.trim() ?? '';
+        final title = (item['title'] as String?)?.trim() ?? '';
+        if (id.isEmpty || title.isEmpty) continue;
+        final kindName = (item['kind'] as String?) ?? 'need';
+        final kind = OpportunityKind.values.firstWhere(
+          (k) => k.name == kindName,
+          orElse: () => OpportunityKind.need,
+        );
+        final createdIso = (item['createdAtIso'] as String?) ?? '';
+        _opportunities.add(
+          Opportunity(
+            id: id,
+            authorId: (item['authorId'] as String?) ?? '',
+            authorName: (item['authorName'] as String?) ?? 'NEXORA Member',
+            kind: kind,
+            category: (item['category'] as String?) ?? 'General',
+            title: title,
+            description: (item['description'] as String?) ?? '',
+            tags: strList(item['tags']),
+            visibleNearby: (item['visibleNearby'] as bool?) ?? true,
+            createdAt: DateTime.tryParse(createdIso) ?? DateTime.now().toUtc(),
+          ),
+        );
+      }
+      _nextId = _opportunities.length + 1;
+    }
+    _expressedInterestIds
+      ..clear()
+      ..addAll(strList(json['expressedInterestIds']));
+    _savedOpportunityIds
+      ..clear()
+      ..addAll(strList(json['savedOpportunityIds']));
+    _requestedSwapPeerIds
+      ..clear()
+      ..addAll(strList(json['requestedSwapPeerIds']));
+    _teachingSkills = _normalizeList(strList(json['teachingSkills']));
+    _learningSkills = _normalizeList(strList(json['learningSkills']));
+    if (!_changesController.isClosed) _changesController.add(null);
+  }
+
+  void _persist() {
+    final store = _localStore;
+    if (store == null) return;
+    store.writeJson(storageKey, {
+      'opportunities': _opportunities
+          .map(
+            (o) => {
+              'id': o.id,
+              'authorId': o.authorId,
+              'authorName': o.authorName,
+              'kind': o.kind.name,
+              'category': o.category,
+              'title': o.title,
+              'description': o.description,
+              'tags': o.tags,
+              'visibleNearby': o.visibleNearby,
+              'createdAtIso': o.createdAt.toUtc().toIso8601String(),
+            },
+          )
+          .toList(),
+      'expressedInterestIds': _expressedInterestIds.toList(),
+      'savedOpportunityIds': _savedOpportunityIds.toList(),
+      'requestedSwapPeerIds': _requestedSwapPeerIds.toList(),
+      'teachingSkills': _teachingSkills,
+      'learningSkills': _learningSkills,
+    });
+  }
 
   static List<String> _normalizeList(List<String> values) {
     final seen = <String>{};
@@ -66,6 +156,7 @@ class InMemoryExploreRepository implements ExploreRepository {
   Stream<void> get changes => _changesController.stream;
 
   void _notify() {
+    _persist();
     if (!_changesController.isClosed) _changesController.add(null);
   }
 

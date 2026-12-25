@@ -195,6 +195,18 @@ class UserProfile {
       'interests': interests,
       'networkingGoals': networkingGoals,
       'skills': skills,
+      'socialLinks': socialLinks
+          .map(
+            (l) => {
+              'id': l.id,
+              'platform': l.platform.name,
+              'label': l.label,
+              'url': l.url,
+              'isVisible': l.isVisible,
+              'displayOrder': l.displayOrder,
+            },
+          )
+          .toList(),
       'discoveryEnabled': discoveryEnabled,
       'showApproxPresence': showApproxPresence,
       'autoPauseHours': autoPauseHours,
@@ -210,6 +222,34 @@ class UserProfile {
     List<String> strList(Object? raw) {
       if (raw is! List) return const [];
       return raw.map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
+    }
+
+    List<SocialLink> parseLinks(Object? raw) {
+      if (raw is! List) return const [];
+      final out = <SocialLink>[];
+      for (final item in raw) {
+        if (item is! Map) continue;
+        final id = (item['id'] as String?)?.trim() ?? '';
+        final label = (item['label'] as String?)?.trim() ?? '';
+        final url = (item['url'] as String?)?.trim() ?? '';
+        if (id.isEmpty || url.isEmpty) continue;
+        final rawPlatform = (item['platform'] as String?) ?? '';
+        final platform = SocialPlatform.values.firstWhere(
+          (p) => p.name == rawPlatform,
+          orElse: () => SocialPlatform.website,
+        );
+        out.add(
+          SocialLink(
+            id: id,
+            platform: platform,
+            label: label.isEmpty ? platform.label : label,
+            url: url,
+            isVisible: (item['isVisible'] as bool?) ?? true,
+            displayOrder: (item['displayOrder'] as int?) ?? 0,
+          ),
+        );
+      }
+      return out;
     }
 
     return UserProfile(
@@ -228,6 +268,7 @@ class UserProfile {
       interests: strList(json['interests']),
       networkingGoals: strList(json['networkingGoals']),
       skills: strList(json['skills']),
+      socialLinks: parseLinks(json['socialLinks']),
       discoveryEnabled: (json['discoveryEnabled'] as bool?) ?? false,
       showApproxPresence: (json['showApproxPresence'] as bool?) ?? true,
       autoPauseHours: (json['autoPauseHours'] as int?) ?? 1,

@@ -1,22 +1,155 @@
 import 'dart:async';
 
+import '../../../core/storage/local_store.dart';
 import '../domain/network_models.dart';
 
 /// Deterministic in-memory NetworkRepository for offline preview mode and tests.
+/// Optionally persists state locally via [LocalStore] (`network_state`).
 /// Enforces the exact same authorization invariants as Supabase RLS policies.
 class InMemoryNetworkRepository implements NetworkRepository {
   InMemoryNetworkRepository({
     List<ConnectionMember>? initialMembers,
     List<DirectMessage>? initialMessages,
+    LocalStore? localStore,
   })  : _members = List<ConnectionMember>.from(initialMembers ?? const []),
-        _messages = List<DirectMessage>.from(initialMessages ?? const []);
+        _messages = List<DirectMessage>.from(initialMessages ?? const []),
+        _localStore = localStore;
 
+  static const String storageKey = 'network_state';
+
+  final LocalStore? _localStore;
   final List<ConnectionMember> _members;
   final List<DirectMessage> _messages;
   final Set<String> _blockedIds = {};
   final List<SafetyReport> _reports = [];
   final _changesController = StreamController<void>.broadcast();
   int _nextMessageId = 1;
+
+  Future<void> restore() async {
+    final store = _localStore;
+    if (store == null) return;
+    final json = await store.readJson(storageKey);
+    if (json == null) return;
+    final rawMembers = json['members'];
+    if (rawMembers is List) {
+      _members.clear();
+      for (final item in rawMembers) {
+        if (item is! Map) continue;
+        final id = (item['id'] as String?)?.trim() ?? '';
+        final name = (item['displayName'] as String?)?.trim() ?? '';
+        if (id.isEmpty || name.isEmpty) continue;
+        final statusName = (item['status'] as String?) ?? 'pending';
+        final status = ConnectionStatus.values.firstWhere(
+          (s) => s.name == statusName,
+          orElse: () => ConnectionStatus.pending,
+        );
+        _members.add(
+          ConnectionMember(
+            id: id,
+            displayName: name,
+            headline: (item['headline'] as String?) ?? '',
+            sharedInterest: (item['sharedInterest'] as String?) ?? '',
+            status: status,
+            isIncoming: (item['isIncoming'] as bool?) ?? true,
+          ),
+        );
+      }
+    }
+    final rawMessages = json['messages'];
+    if (rawMessages is List) {
+      _messages.clear();
+      for (final item in rawMessages) {
+        if (item is! Map) continue;
+        final id = (item['id'] as String?)?.trim() ?? '';
+        final senderId = (item['senderId'] as String?)?.trim() ?? '';
+        final recipientId = (item['recipientId'] as String?)?.trim() ?? '';
+        final body = (item['body'] as String?) ?? '';
+        if (id.isEmpty || senderId.isEmpty || recipientId.isEmpty) continue;
+        final createdIso = (item['createdAtIso'] as String?) ?? '';
+        _messages.add(
+          DirectMessage(
+            id: id,
+            senderId: senderId,
+            recipientId: recipientId,
+            body: body,
+            createdAt: DateTime.tryParse(createdIso) ?? DateTime.now().toUtc(),
+            isRead: (item['isRead'] as bool?) ?? false,
+          ),
+        );
+      }
+      _nextMessageId = _messages.length + 1;
+    }
+    final rawBlocked = json['blockedIds'];
+    if (rawBlocked is List) {
+      _blockedIds
+        ..clear()
+        ..addAll(
+          rawBlocked.map((e) => e.toString()).where((e) => e.isNotEmpty),
+        );
+    }
+    final rawReports = json['reports'];
+    if (rawReports is List) {
+      _reports.clear();
+      for (final item in rawReports) {
+        if (item is! Map) continue;
+        final reportedId = (item['reportedUserId'] as String?)?.trim() ?? '';
+        final reason = (item['reason'] as String?)?.trim() ?? '';
+        if (reportedId.isEmpty || reason.isEmpty) continue;
+        final createdIso = (item['createdAtIso'] as String?) ?? '';
+        _reports.add(
+          SafetyReport(
+            reportedUserId: reportedId,
+            reason: reason,
+            details: (item['details'] as String?) ?? '',
+            createdAt: DateTime.tryParse(createdIso) ?? DateTime.now().toUtc(),
+          ),
+        );
+      }
+    }
+    if (!_changesController.isClosed) _changesController.add(null);
+  }
+
+  void _persist() {
+    final store = _localStore;
+    if (store == null) return;
+    store.writeJson(storageKey, {
+      'members': _members
+          .map(
+            (m) => {
+              'id': m.id,
+              'displayName': m.displayName,
+              'headline': m.headline,
+              'sharedInterest': m.sharedInterest,
+              'status': m.status.name,
+              'isIncoming': m.isIncoming,
+            },
+          )
+          .toList(),
+      'messages': _messages
+          .map(
+            (m) => {
+              'id': m.id,
+              'senderId': m.senderId,
+              'recipientId': m.recipientId,
+              'body': m.body,
+              'createdAtIso': m.createdAt.toUtc().toIso8601String(),
+              'isRead': m.isRead,
+            },
+          )
+          .toList(),
+      'blockedIds': _blockedIds.toList(),
+      'reports': _reports
+          .map(
+            (r) => {
+              'reportedUserId': r.reportedUserId,
+              'reason': r.reason,
+              'details': r.details,
+              'createdAtIso': r.createdAt.toUtc().toIso8601String(),
+            },
+          )
+          .toList(),
+    });
+  }
 
   @override
   List<ConnectionMember> get pendingRequests => _members
@@ -45,6 +178,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
   Stream<void> get changes => _changesController.stream;
 
   void _notify() {
+    _persist();
     if (!_changesController.isClosed) {
       _changesController.add(null);
     }
