@@ -319,6 +319,7 @@ class UserProfile {
   }
 
   UserProfile copyWith({
+    String? id,
     String? displayName,
     String? handle,
     String? availabilityTag,
@@ -350,7 +351,7 @@ class UserProfile {
     bool? showSocialLinks,
   }) {
     return UserProfile(
-      id: id,
+      id: id ?? this.id,
       displayName: displayName ?? this.displayName,
       handle: handle ?? this.handle,
       availabilityTag: availabilityTag ?? this.availabilityTag,
