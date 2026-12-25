@@ -263,14 +263,14 @@ class _NearbyScreenState extends State<NearbyScreen> {
       if (existing == null) {
         byPerson[key] = sig;
       } else {
-        // Preserve richer fields across rotating tokens while keeping newest
-        // ephemeralId & seenAt for live BLE routing.
-        final merged = existing.mergeWith(sig);
-        final newerToken = sig.seenAt.isAfter(existing.seenAt)
-            ? sig.ephemeralId
-            : existing.ephemeralId;
+        // Always let the newer signal win non-empty fields while keeping any
+        // richer fields (bio/skills/avatarPath) from the older token.
+        final isSigNewer = sig.seenAt.isAfter(existing.seenAt);
+        final older = isSigNewer ? existing : sig;
+        final newer = isSigNewer ? sig : existing;
+        final merged = older.mergeWith(newer);
         byPerson[key] = NearbySignal(
-          ephemeralId: newerToken,
+          ephemeralId: newer.ephemeralId,
           seenAt: merged.seenAt,
           approxBand: merged.approxBand,
           displayName: merged.displayName,
