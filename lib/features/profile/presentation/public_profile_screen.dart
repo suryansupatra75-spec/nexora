@@ -41,6 +41,9 @@ class PublicProfileScreen extends StatelessWidget {
     final safeName = trimmedName.isEmpty ? 'NEXORA Member' : trimmedName;
     final visibleLinks = profile.publicSocialLinks;
     final isConnected = connectionState == NearbyConnectionState.connected;
+    final isIncoming = connectionState == NearbyConnectionState.incoming;
+    final canTapConnect =
+        connectionState == NearbyConnectionState.none || isIncoming;
     final pills = <String>[
       if (profile.availabilityTag.isNotEmpty) profile.availabilityTag,
       if (profile.roleLabel.isNotEmpty) profile.roleLabel,
@@ -164,10 +167,10 @@ class PublicProfileScreen extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: connectionState == NearbyConnectionState.none
+                      child: canTapConnect
                           ? ElevatedButton(
                               onPressed: onConnect,
-                              child: const Text('Connect'),
+                              child: Text(isIncoming ? 'Accept' : 'Connect'),
                             )
                           : OutlinedButton(
                               onPressed: null,

@@ -4,7 +4,7 @@ import '../../../core/theme/nexora_colors.dart';
 import '../../profile/domain/user_profile.dart';
 import '../../profile/presentation/profile_photo_view.dart';
 
-enum NearbyConnectionState { none, pending, connected }
+enum NearbyConnectionState { none, incoming, pending, connected }
 
 /// Screen 06 — Tappable Nearby User Profile Card.
 /// Never renders raw rotating BLE identifiers as display names.
@@ -33,6 +33,7 @@ class NearbyUserCard extends StatelessWidget {
     final connectLabel = switch (connectionState) {
       NearbyConnectionState.connected => 'Connected',
       NearbyConnectionState.pending => 'Pending',
+      NearbyConnectionState.incoming => 'Accept',
       NearbyConnectionState.none => 'Connect',
     };
 
@@ -181,7 +182,8 @@ class NearbyUserCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: connectionState == NearbyConnectionState.none
+                    child: connectionState == NearbyConnectionState.none ||
+                            connectionState == NearbyConnectionState.incoming
                         ? ElevatedButton(
                             onPressed: onConnect,
                             child: Text(connectLabel),

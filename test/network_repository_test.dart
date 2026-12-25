@@ -142,4 +142,24 @@ void main() {
     await repo.acceptRequest('peer_alex');
     expect(repo.acceptedConnections.length, 1);
   });
+
+  test('decline records notification with memberId', () async {
+    final repo = InMemoryNetworkRepository();
+    addTearDown(repo.dispose);
+
+    await repo.sendConnectionRequest(
+      const ConnectionMember(
+        id: 'peer_maya',
+        displayName: 'Maya',
+        headline: 'Designer',
+      ),
+    );
+    await repo.receiveRequestDeclined('peer_maya');
+    expect(repo.unreadNotificationCount, 1);
+    expect(
+      repo.notifications.first.kind,
+      NetworkNotificationKind.connectionDeclined,
+    );
+    expect(repo.notifications.first.memberId, 'peer_maya');
+  });
 }

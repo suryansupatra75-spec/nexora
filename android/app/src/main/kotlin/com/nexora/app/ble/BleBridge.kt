@@ -3,6 +3,10 @@ package com.nexora.app.ble
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
@@ -316,6 +320,19 @@ class BleBridge(
         }
 
         startGattServer(manager)
+        ensureNotificationChannel()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                activity,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            ActivityCompat.requestPermissions(
+                activity,
+                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                REQUEST_NOTIF_PERMISSION,
+            )
+        }
 
         val leAdvertiser = adapter.bluetoothLeAdvertiser
         if (leAdvertiser != null) {
@@ -521,10 +538,93 @@ class BleBridge(
                 "handle" to handle,
                 "avatarPath" to avatarPath,
             )
+            postSystemNotification(type, name, headline)
             mainHandler.post { eventSink?.success(payload) }
             true
         } catch (_: Exception) {
             false
+        }
+    }
+
+    private fun ensureNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val nm = activity.getSystemService(Context.NOTIFICATION_SERVICE)
+                as? NotificationManager ?: return
+            if (nm.getNotificationChannel(NOTIF_CHANNEL_ID) == null) {
+                val channel = NotificationChannel(
+                    NOTIF_CHANNEL_ID,
+                    "Nearby Connections",
+                    NotificationManager.IMPORTANCE_HIGH,
+                ).apply {
+                    description = "Alerts for nearby connection requests and replies."
+                    enableVibration(true)
+                }
+                nm.createNotificationChannel(channel)
+            }
+        }
+    }
+
+    private fun postSystemNotification(type: String, name: String, headline: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                activity,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        try {
+            ensureNotificationChannel()
+            val nm = activity.getSystemService(Context.NOTIFICATION_SERVICE)
+                as? NotificationManager ?: return
+            val safeName = name.ifEmpty { "Someone nearby" }
+            val (title, body) = when (type) {
+                "req" -> Pair(
+                    "$safeName wants to connect",
+                    headline.ifEmpty { "Tap to accept or decline in Network." },
+                )
+                "acc" -> Pair(
+                    "$safeName accepted your request",
+                    "You are now connected in NEXORA.",
+                )
+                "dec" -> Pair(
+                    "$safeName declined your request",
+                    "Connection request was declined.",
+                )
+                else -> return
+            }
+            val launchIntent = activity.packageManager
+                .getLaunchIntentForPackage(activity.packageName)
+                ?.apply {
+                    flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                }
+            val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    PendingIntent.FLAG_IMMUTABLE
+                } else {
+                    0
+                }
+            val contentIntent = launchIntent?.let {
+                PendingIntent.getActivity(activity, 0, it, pendingFlags)
+            }
+            val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                Notification.Builder(activity, NOTIF_CHANNEL_ID)
+            } else {
+                @Suppress("DEPRECATION")
+                Notification.Builder(activity)
+            }
+            builder
+                .setSmallIcon(activity.applicationInfo.icon)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setAutoCancel(true)
+            if (contentIntent != null) {
+                builder.setContentIntent(contentIntent)
+            }
+            val notifId = (System.currentTimeMillis() and 0x7FFFFFFF).toInt()
+            nm.notify(notifId, builder.build())
+        } catch (e: Exception) {
+            Log.w(TAG, "Unable to show notification: ${e.message}")
         }
     }
 
@@ -1203,6 +1303,8 @@ class BleBridge(
         const val STATE_BLUETOOTH_OFF = "bluetooth_off"
 
         const val REQUEST_BLE_PERMISSIONS = 4201
+        const val REQUEST_NOTIF_PERMISSION = 4202
+        private const val NOTIF_CHANNEL_ID = "nexora_connections"
         const val TOKEN_BYTE_LENGTH = 8
         const val TOKEN_HEX_LENGTH = 16
         const val MAX_PREVIEW_BYTES = 480

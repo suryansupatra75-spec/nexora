@@ -182,9 +182,13 @@ class _NearbyScreenState extends State<NearbyScreen> {
   NearbyConnectionState _connectionStateFor(String memberId) {
     final repo = widget.networkRepository;
     if (repo == null) return NearbyConnectionState.none;
-    return switch (repo.statusForMember(memberId)) {
+    final member = repo.memberById(memberId);
+    if (member == null) return NearbyConnectionState.none;
+    return switch (member.status) {
       ConnectionStatus.accepted => NearbyConnectionState.connected,
-      ConnectionStatus.pending => NearbyConnectionState.pending,
+      ConnectionStatus.pending => member.isIncoming
+          ? NearbyConnectionState.incoming
+          : NearbyConnectionState.pending,
       _ => NearbyConnectionState.none,
     };
   }
@@ -358,7 +362,8 @@ class _NearbyScreenState extends State<NearbyScreen> {
             return PublicProfileScreen(
               profile: profile,
               connectionState: connState,
-              onConnect: connState == NearbyConnectionState.none &&
+              onConnect: (connState == NearbyConnectionState.none ||
+                          connState == NearbyConnectionState.incoming) &&
                       widget.networkRepository != null
                   ? () => _sendConnect(
                         profile,
@@ -418,7 +423,8 @@ class _NearbyScreenState extends State<NearbyScreen> {
                   shared,
                   ephemeralId: sig.ephemeralId,
                 ),
-                onConnect: connState == NearbyConnectionState.none &&
+                onConnect: (connState == NearbyConnectionState.none ||
+                            connState == NearbyConnectionState.incoming) &&
                         widget.networkRepository != null
                     ? () => _sendConnect(
                           profile,
@@ -578,6 +584,8 @@ class _NearbyScreenState extends State<NearbyScreen> {
                 MaterialPageRoute<void>(
                   builder: (_) => NotificationsScreen(
                     networkRepository: widget.networkRepository,
+                    bleService: widget.bleService,
+                    currentProfile: widget.currentProfile,
                   ),
                 ),
               );

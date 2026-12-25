@@ -88,6 +88,7 @@ class SafetyReport {
 enum NetworkNotificationKind {
   connectionRequest,
   connectionAccepted,
+  connectionDeclined,
   message,
 }
 
@@ -98,6 +99,7 @@ class NetworkNotification {
     required this.title,
     required this.body,
     required this.createdAt,
+    this.memberId = '',
     this.isRead = false,
   });
 
@@ -106,6 +108,7 @@ class NetworkNotification {
   final String title;
   final String body;
   final DateTime createdAt;
+  final String memberId;
   final bool isRead;
 
   NetworkNotification copyWith({bool? isRead}) {
@@ -115,6 +118,7 @@ class NetworkNotification {
       title: title,
       body: body,
       createdAt: createdAt,
+      memberId: memberId,
       isRead: isRead ?? this.isRead,
     );
   }

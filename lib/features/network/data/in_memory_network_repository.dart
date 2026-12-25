@@ -132,6 +132,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
             title: title,
             body: (item['body'] as String?) ?? '',
             createdAt: DateTime.tryParse(createdIso) ?? DateTime.now().toUtc(),
+            memberId: (item['memberId'] as String?) ?? '',
             isRead: (item['isRead'] as bool?) ?? false,
           ),
         );
@@ -191,6 +192,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
               'title': n.title,
               'body': n.body,
               'createdAtIso': n.createdAt.toUtc().toIso8601String(),
+              'memberId': n.memberId,
               'isRead': n.isRead,
             },
           )
@@ -201,7 +203,12 @@ class InMemoryNetworkRepository implements NetworkRepository {
   static String _pick(String primary, String fallback) =>
       primary.isNotEmpty ? primary : fallback;
 
-  void _addNotification(NetworkNotificationKind kind, String title, String b) {
+  void _addNotification(
+    NetworkNotificationKind kind,
+    String title,
+    String b, {
+    String memberId = '',
+  }) {
     _notifications.insert(
       0,
       NetworkNotification(
@@ -210,6 +217,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
         title: title,
         body: b,
         createdAt: DateTime.now().toUtc(),
+        memberId: memberId,
       ),
     );
   }
@@ -344,6 +352,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
       NetworkNotificationKind.connectionRequest,
       '${member.displayName} wants to connect',
       _pick(member.headline, 'Open Network to accept or decline.'),
+      memberId: member.id,
     );
     _notify();
     return ConnectionStatus.pending;
@@ -394,7 +403,14 @@ class InMemoryNetworkRepository implements NetworkRepository {
   Future<void> receiveRequestDeclined(String memberId) async {
     final idx = _members.indexWhere((m) => m.id == memberId);
     if (idx == -1) return;
+    final name = _members[idx].displayName;
     _members[idx] = _members[idx].copyWith(status: ConnectionStatus.rejected);
+    _addNotification(
+      NetworkNotificationKind.connectionDeclined,
+      '$name declined your request',
+      'Your connection request was declined.',
+      memberId: memberId,
+    );
     _notify();
   }
 

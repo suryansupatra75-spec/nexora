@@ -46,6 +46,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
   late UserProfile _profile;
   late final MediaPickerService _mediaPickerService;
   StreamSubscription<PeerConnectionAction>? _peerActionSub;
+  StreamSubscription<void>? _networkSub;
 
   @override
   void initState() {
@@ -58,11 +59,15 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     );
     _loadLocalProfile();
     _peerActionSub = widget.bleService.peerActions.listen(_handlePeerAction);
+    _networkSub = widget.networkRepository.changes.listen((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
   void dispose() {
     _peerActionSub?.cancel();
+    _networkSub?.cancel();
     super.dispose();
   }
 
@@ -99,7 +104,15 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         }
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$name sent you a connection request')),
+          SnackBar(
+            content: Text('$name sent you a connection request'),
+            action: SnackBarAction(
+              label: 'View',
+              onPressed: () {
+                if (mounted) setState(() => _selectedIndex = 2);
+              },
+            ),
+          ),
         );
       }
     } else if (action.type == 'acc') {
@@ -117,6 +130,11 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
       }
     } else if (action.type == 'dec') {
       await widget.networkRepository.receiveRequestDeclined(memberId);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$name declined your connection request')),
+        );
+      }
     }
   }
 
@@ -171,6 +189,10 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
       ),
     ];
 
+    final incomingCount = widget.networkRepository.pendingRequests
+        .where((m) => m.isIncoming)
+        .length;
+
     return Scaffold(
       body: IndexedStack(index: _selectedIndex, children: screens),
       bottomNavigationBar: NavigationBar(
@@ -178,28 +200,36 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         onDestinationSelected: (index) {
           setState(() => _selectedIndex = index);
         },
-        destinations: const [
-          NavigationDestination(
+        destinations: [
+          const NavigationDestination(
             icon: Icon(Icons.radar_outlined),
             selectedIcon: Icon(Icons.radar_rounded),
             label: 'Nearby',
           ),
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.explore_outlined),
             selectedIcon: Icon(Icons.explore_rounded),
             label: 'Explore',
           ),
           NavigationDestination(
-            icon: Icon(Icons.hub_outlined),
-            selectedIcon: Icon(Icons.hub_rounded),
+            icon: Badge(
+              isLabelVisible: incomingCount > 0,
+              label: Text('$incomingCount'),
+              child: const Icon(Icons.hub_outlined),
+            ),
+            selectedIcon: Badge(
+              isLabelVisible: incomingCount > 0,
+              label: Text('$incomingCount'),
+              child: const Icon(Icons.hub_rounded),
+            ),
             label: 'Network',
           ),
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.chat_bubble_outline_rounded),
             selectedIcon: Icon(Icons.chat_bubble_rounded),
             label: 'Messages',
           ),
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.person_outline_rounded),
             selectedIcon: Icon(Icons.person_rounded),
             label: 'Profile',
