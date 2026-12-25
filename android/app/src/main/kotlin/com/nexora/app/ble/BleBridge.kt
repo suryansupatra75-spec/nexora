@@ -111,6 +111,7 @@ class BleBridge(
     private var pendingStartToken: String? = null
     private var pendingStartPreview: ByteArray = ByteArray(0)
     private var pendingPermissionResult: MethodChannel.Result? = null
+    private var pendingOpenTab: String? = null
 
     private data class PendingActionWrite(
         val device: BluetoothDevice,
@@ -217,6 +218,27 @@ class BleBridge(
 
     override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
         eventSink = events
+        val pending = pendingOpenTab
+        if (!pending.isNullOrEmpty()) {
+            pendingOpenTab = null
+            mainHandler.post {
+                eventSink?.success(mapOf("eventType" to "navigate", "tab" to pending))
+            }
+        }
+    }
+
+    fun handleLaunchIntent(intent: Intent?) {
+        val tab = intent?.getStringExtra(EXTRA_OPEN_TAB)?.trim().orEmpty()
+        if (tab.isEmpty()) return
+        intent?.removeExtra(EXTRA_OPEN_TAB)
+        val sink = eventSink
+        if (sink != null) {
+            mainHandler.post {
+                sink.success(mapOf("eventType" to "navigate", "tab" to tab))
+            }
+        } else {
+            pendingOpenTab = tab
+        }
     }
 
     override fun onCancel(arguments: Any?) {
@@ -742,22 +764,26 @@ class BleBridge(
             val nm = activity.getSystemService(Context.NOTIFICATION_SERVICE)
                 as? NotificationManager ?: return
             val safeName = name.ifEmpty { "Someone nearby" }
-            val (title, body) = when (type) {
-                "req" -> Pair(
+            val (title, body, openTab) = when (type) {
+                "req" -> Triple(
                     "$safeName wants to connect",
                     headline.ifEmpty { "Tap to accept or decline in Network." },
+                    "requests",
                 )
-                "acc" -> Pair(
+                "acc" -> Triple(
                     "$safeName accepted your request",
                     "You are now connected in NEXORA.",
+                    "connections",
                 )
-                "dec" -> Pair(
+                "dec" -> Triple(
                     "$safeName declined your request",
                     "Connection request was declined.",
+                    "connections",
                 )
-                "msg" -> Pair(
+                "msg" -> Triple(
                     "$safeName sent a message",
-                    headline.ifEmpty { "Open Network to read." },
+                    headline.ifEmpty { "Open Messages to read." },
+                    "messages",
                 )
                 else -> return
             }
@@ -765,6 +791,7 @@ class BleBridge(
                 .getLaunchIntentForPackage(activity.packageName)
                 ?.apply {
                     flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    putExtra(EXTRA_OPEN_TAB, openTab)
                 }
             val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -772,8 +799,9 @@ class BleBridge(
                 } else {
                     0
                 }
+            val notifId = (System.currentTimeMillis() and 0x7FFFFFFF).toInt()
             val contentIntent = launchIntent?.let {
-                PendingIntent.getActivity(activity, 0, it, pendingFlags)
+                PendingIntent.getActivity(activity, notifId, it, pendingFlags)
             }
             val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 Notification.Builder(activity, NOTIF_CHANNEL_ID)
@@ -789,7 +817,6 @@ class BleBridge(
             if (contentIntent != null) {
                 builder.setContentIntent(contentIntent)
             }
-            val notifId = (System.currentTimeMillis() and 0x7FFFFFFF).toInt()
             nm.notify(notifId, builder.build())
         } catch (e: Exception) {
             Log.w(TAG, "Unable to show notification: ${e.message}")
@@ -1488,6 +1515,7 @@ class BleBridge(
 
         const val REQUEST_BLE_PERMISSIONS = 4201
         const val REQUEST_NOTIF_PERMISSION = 4202
+        const val EXTRA_OPEN_TAB = "openTab"
         private const val NOTIF_CHANNEL_ID = "nexora_connections"
         const val TOKEN_BYTE_LENGTH = 8
         const val TOKEN_HEX_LENGTH = 16

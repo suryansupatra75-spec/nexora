@@ -10,6 +10,7 @@ import '../../core/theme/nexora_colors.dart';
 import '../../core/widgets/nexora_logo.dart';
 import '../../core/widgets/state_cards.dart';
 import '../explore/domain/explore_models.dart';
+import '../messages/chat_screen.dart';
 import '../network/domain/network_models.dart';
 import '../network/presentation/connection_details_screen.dart';
 import '../network/presentation/safety_sheet.dart';
@@ -276,8 +277,11 @@ class _NearbyScreenState extends State<NearbyScreen> {
         );
       }
       if (mounted) {
+        final updated = repo.memberById(profile.id);
         final msg = after == ConnectionStatus.accepted
-            ? 'Connected with ${profile.displayName}!'
+            ? (delivery == 'delivered'
+                ? 'Connected with ${profile.displayName}!'
+                : 'Connected locally. Peer was not notified nearby.')
             : switch (delivery) {
                 'delivered' => 'Request delivered to ${profile.displayName}',
                 'peer_outdated' =>
@@ -285,8 +289,62 @@ class _NearbyScreenState extends State<NearbyScreen> {
                 'peer_not_live' => 'Saved locally — peer not live in range yet',
                 _ => 'Saved locally — Bluetooth delivery failed, retry closer',
               };
+        final messenger = ScaffoldMessenger.of(context);
+        messenger.hideCurrentSnackBar();
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(msg),
+            action: (after == ConnectionStatus.accepted && updated != null)
+                ? SnackBarAction(
+                    label: 'View',
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => ConnectionDetailsScreen(
+                            member: updated,
+                            currentUserId: me?.id ?? '',
+                            networkRepository: repo,
+                            bleService: widget.bleService,
+                            currentProfile: me,
+                          ),
+                        ),
+                      );
+                    },
+                  )
+                : null,
+          ),
+        );
+      }
+    } on NetworkFailure catch (e) {
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(msg)),
+          SnackBar(content: Text(e.message)),
+        );
+      }
+    }
+  }
+
+  Future<void> _sendDecline(
+    UserProfile profile, {
+    String ephemeralId = '',
+  }) async {
+    final repo = widget.networkRepository;
+    if (repo == null) return;
+    final me = widget.currentProfile;
+    try {
+      await repo.declineRequest(profile.id);
+      if (ephemeralId.isNotEmpty && me != null) {
+        await widget.bleService.sendPeerAction(
+          targetEphemeralId: ephemeralId,
+          type: 'dec',
+          displayName: me.displayName,
+        );
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Declined request from ${profile.displayName}'),
+          ),
         );
       }
     } on NetworkFailure catch (e) {
@@ -416,6 +474,40 @@ class _NearbyScreenState extends State<NearbyScreen> {
                         ephemeralId: ephemeralId,
                       )
                   : null,
+              onDecline: connState == NearbyConnectionState.incoming &&
+                      widget.networkRepository != null
+                  ? () => _sendDecline(profile, ephemeralId: ephemeralId)
+                  : null,
+              onMessage: connState == NearbyConnectionState.connected &&
+                      widget.networkRepository != null
+                  ? () {
+                      final member =
+                          widget.networkRepository!.memberById(profile.id) ??
+                              ConnectionMember(
+                                id: profile.id,
+                                displayName: profile.displayName,
+                                headline: profile.headline,
+                                bio: profile.bio,
+                                handle: profile.handle,
+                                avatarUrl: profile.avatarUrl,
+                                ephemeralId: ephemeralId,
+                                skills: profile.skills,
+                                interests: profile.interests,
+                                status: ConnectionStatus.accepted,
+                              );
+                      Navigator.of(builderContext).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => ChatScreen(
+                            member: member,
+                            currentUserId: widget.currentProfile?.id ?? '',
+                            networkRepository: widget.networkRepository!,
+                            bleService: widget.bleService,
+                            currentProfile: widget.currentProfile,
+                          ),
+                        ),
+                      );
+                    }
+                  : null,
               onSafetyMenu: widget.networkRepository == null
                   ? null
                   : () async {
@@ -483,6 +575,10 @@ class _NearbyScreenState extends State<NearbyScreen> {
                           shared,
                           ephemeralId: sig.ephemeralId,
                         )
+                    : null,
+                onDecline: connState == NearbyConnectionState.incoming &&
+                        widget.networkRepository != null
+                    ? () => _sendDecline(profile, ephemeralId: sig.ephemeralId)
                     : null,
               ),
               Padding(
@@ -667,25 +763,46 @@ class _NearbyScreenState extends State<NearbyScreen> {
                     onOpenMember: widget.networkRepository == null
                         ? null
                         : (member) {
-                            if (member.status != ConnectionStatus.accepted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Open Network to accept or decline',
+                            final repo = widget.networkRepository!;
+                            final live = repo.memberById(member.id) ?? member;
+                            final myId = widget.currentProfile?.id ?? '';
+                            if (live.status == ConnectionStatus.accepted) {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => ConnectionDetailsScreen(
+                                    member: live,
+                                    currentUserId: myId,
+                                    networkRepository: repo,
+                                    bleService: widget.bleService,
+                                    currentProfile: widget.currentProfile,
                                   ),
                                 ),
                               );
                               return;
                             }
-                            final myId = widget.currentProfile?.id ?? '';
-                            Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => ConnectionDetailsScreen(
-                                  member: member,
-                                  currentUserId: myId,
-                                  networkRepository: widget.networkRepository!,
-                                  bleService: widget.bleService,
-                                  currentProfile: widget.currentProfile,
+                            if (live.status == ConnectionStatus.pending &&
+                                live.isIncoming) {
+                              final p = UserProfile(
+                                id: live.id,
+                                displayName: live.displayName,
+                                headline: live.headline,
+                                bio: live.bio,
+                                handle: live.handle,
+                                avatarUrl: live.avatarUrl,
+                                skills: live.skills,
+                                interests: live.interests,
+                              );
+                              _openPublicProfile(
+                                p,
+                                _sharedInterestsFor(p),
+                                ephemeralId: live.ephemeralId,
+                              );
+                              return;
+                            }
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'This connection request is no longer active.',
                                 ),
                               ),
                             );

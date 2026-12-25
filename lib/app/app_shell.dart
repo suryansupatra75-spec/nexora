@@ -44,9 +44,12 @@ class NexoraAppShell extends StatefulWidget {
 
 class _NexoraAppShellState extends State<NexoraAppShell> {
   int _selectedIndex = 0;
+  int _networkSectionNonce = 0;
+  bool? _networkShowRequests;
   late UserProfile _profile;
   late final MediaPickerService _mediaPickerService;
   StreamSubscription<PeerConnectionAction>? _peerActionSub;
+  StreamSubscription<String>? _navSub;
   StreamSubscription<void>? _networkSub;
   Timer? _autoPauseTimer;
 
@@ -62,6 +65,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     _loadLocalProfile();
     _syncBlockedNames();
     _peerActionSub = widget.bleService.peerActions.listen(_handlePeerAction);
+    _navSub = widget.bleService.navigationEvents.listen(_handleNavigateTab);
     _networkSub = widget.networkRepository.changes.listen((_) {
       _syncBlockedNames();
       if (mounted) setState(() {});
@@ -72,8 +76,32 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
   void dispose() {
     _autoPauseTimer?.cancel();
     _peerActionSub?.cancel();
+    _navSub?.cancel();
     _networkSub?.cancel();
     super.dispose();
+  }
+
+  void _handleNavigateTab(String tab) {
+    if (!mounted) return;
+    switch (tab) {
+      case 'requests':
+        setState(() {
+          _selectedIndex = 2;
+          _networkShowRequests = true;
+          _networkSectionNonce++;
+        });
+        break;
+      case 'connections':
+        setState(() {
+          _selectedIndex = 2;
+          _networkShowRequests = false;
+          _networkSectionNonce++;
+        });
+        break;
+      case 'messages':
+        setState(() => _selectedIndex = 3);
+        break;
+    }
   }
 
   void _syncBlockedNames() {
@@ -132,7 +160,13 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         }
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('You and $name are now connected!')),
+            SnackBar(
+              content: Text('You and $name are now connected!'),
+              action: SnackBarAction(
+                label: 'View',
+                onPressed: () => _handleNavigateTab('connections'),
+              ),
+            ),
           );
         }
       } else if (mounted) {
@@ -141,9 +175,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
             content: Text('$name sent you a connection request'),
             action: SnackBarAction(
               label: 'View',
-              onPressed: () {
-                if (mounted) setState(() => _selectedIndex = 2);
-              },
+              onPressed: () => _handleNavigateTab('requests'),
             ),
           ),
         );
@@ -158,7 +190,13 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$name accepted your connection request!')),
+          SnackBar(
+            content: Text('$name accepted your connection request!'),
+            action: SnackBarAction(
+              label: 'View',
+              onPressed: () => _handleNavigateTab('connections'),
+            ),
+          ),
         );
       }
     } else if (action.type == 'dec') {
@@ -322,6 +360,8 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         networkRepository: widget.networkRepository,
         bleService: widget.bleService,
         currentProfile: _profile,
+        sectionRequestNonce: _networkSectionNonce,
+        requestedShowRequests: _networkShowRequests,
       ),
       MessagesScreen(
         currentUserId: widget.user.id,

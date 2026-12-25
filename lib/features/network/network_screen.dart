@@ -6,8 +6,10 @@ import '../../core/ble/ble_service.dart';
 import '../../core/theme/nexora_colors.dart';
 import '../../core/widgets/state_cards.dart';
 import '../messages/chat_screen.dart';
+import '../nearby/widgets/nearby_user_card.dart';
 import '../profile/domain/user_profile.dart';
 import '../profile/presentation/profile_photo_view.dart';
+import '../profile/presentation/public_profile_screen.dart';
 import 'domain/network_models.dart';
 import 'presentation/connection_details_screen.dart';
 import 'presentation/safety_sheet.dart';
@@ -20,12 +22,16 @@ class NetworkScreen extends StatefulWidget {
     required this.networkRepository,
     this.bleService,
     this.currentProfile,
+    this.sectionRequestNonce,
+    this.requestedShowRequests,
   });
 
   final String currentUserId;
   final NetworkRepository networkRepository;
   final BleService? bleService;
   final UserProfile? currentProfile;
+  final int? sectionRequestNonce;
+  final bool? requestedShowRequests;
 
   @override
   State<NetworkScreen> createState() => _NetworkScreenState();
@@ -40,9 +46,21 @@ class _NetworkScreenState extends State<NetworkScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.requestedShowRequests != null) {
+      _showRequests = widget.requestedShowRequests!;
+    }
     _sub = widget.networkRepository.changes.listen((_) {
       if (mounted) setState(() {});
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant NetworkScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.sectionRequestNonce != oldWidget.sectionRequestNonce &&
+        widget.requestedShowRequests != null) {
+      _showRequests = widget.requestedShowRequests!;
+    }
   }
 
   @override
@@ -52,11 +70,83 @@ class _NetworkScreenState extends State<NetworkScreen> {
     super.dispose();
   }
 
-  void _showSnack(String message) {
+  void _showSnack(String message, {SnackBarAction? action}) {
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(SnackBar(content: Text(message)));
+    messenger.showSnackBar(SnackBar(content: Text(message), action: action));
+  }
+
+  void _openDetails(ConnectionMember member) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ConnectionDetailsScreen(
+          member: member,
+          currentUserId: widget.currentUserId,
+          networkRepository: widget.networkRepository,
+          bleService: widget.bleService,
+          currentProfile: widget.currentProfile,
+        ),
+      ),
+    );
+  }
+
+  void _openRequestProfile(ConnectionMember member) {
+    final profile = UserProfile(
+      id: member.id,
+      displayName: member.displayName,
+      headline: member.headline,
+      bio: member.bio,
+      handle: member.handle,
+      avatarUrl: member.avatarUrl,
+      skills: member.skills,
+      interests: member.interests,
+    );
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => StreamBuilder<void>(
+          stream: widget.networkRepository.changes,
+          builder: (ctx, _) {
+            final live = widget.networkRepository.memberById(member.id);
+            final connState = live == null
+                ? NearbyConnectionState.none
+                : switch (live.status) {
+                    ConnectionStatus.accepted =>
+                      NearbyConnectionState.connected,
+                    ConnectionStatus.pending => live.isIncoming
+                        ? NearbyConnectionState.incoming
+                        : NearbyConnectionState.pending,
+                    _ => NearbyConnectionState.none,
+                  };
+            return PublicProfileScreen(
+              profile: profile,
+              connectionState: connState,
+              onConnect: connState == NearbyConnectionState.incoming
+                  ? () => _accept(live ?? member)
+                  : null,
+              onDecline: connState == NearbyConnectionState.incoming
+                  ? () => _decline(live ?? member)
+                  : null,
+              onMessage: connState == NearbyConnectionState.connected
+                  ? () {
+                      Navigator.of(ctx).pushReplacement(
+                        MaterialPageRoute<void>(
+                          builder: (_) => ChatScreen(
+                            member: live ?? member,
+                            currentUserId: widget.currentUserId,
+                            networkRepository: widget.networkRepository,
+                            bleService: widget.bleService,
+                            currentProfile: widget.currentProfile,
+                          ),
+                        ),
+                      );
+                    }
+                  : null,
+            );
+          },
+        ),
+      ),
+    );
   }
 
   Future<void> _accept(ConnectionMember member) async {
@@ -64,20 +154,30 @@ class _NetworkScreenState extends State<NetworkScreen> {
     setState(() => _busyMemberIds.add(member.id));
     try {
       await widget.networkRepository.acceptRequest(member.id);
+      if (mounted) setState(() => _showRequests = false);
+      String outcome = 'peer_not_live';
       final ble = widget.bleService;
       final me = widget.currentProfile;
       if (ble != null && me != null && member.ephemeralId.isNotEmpty) {
-        final outcome = await ble.sendPeerAction(
+        outcome = await ble.sendPeerAction(
           targetEphemeralId: member.ephemeralId,
           type: 'acc',
           displayName: me.displayName,
           headline: me.headline,
           handle: me.effectiveHandle,
         );
-        if (outcome != 'delivered') {
-          _showSnack('Accepted locally. Peer could not be notified nearby.');
-        }
       }
+      final updated = widget.networkRepository.memberById(member.id) ?? member;
+      final msg = outcome == 'delivered' || ble == null
+          ? 'Connected with ${member.displayName}!'
+          : 'Accepted locally. Peer could not be notified nearby.';
+      _showSnack(
+        msg,
+        action: SnackBarAction(
+          label: 'View',
+          onPressed: () => _openDetails(updated),
+        ),
+      );
     } on NetworkFailure catch (e) {
       _showSnack(e.message);
     } catch (_) {
@@ -205,91 +305,95 @@ class _NetworkScreenState extends State<NetworkScreen> {
       itemBuilder: (context, index) {
         final member = requests[index];
         return Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    ProfileAvatar(
-                      name: member.displayName,
-                      source: member.avatarUrl,
-                      size: 44,
-                      fontSize: 16,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            member.displayName,
-                            style: const TextStyle(
-                              color: NexoraColors.textPrimary,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 15,
-                            ),
-                          ),
-                          if (member.headline.isNotEmpty)
-                            Text(
-                              member.headline,
-                              style: const TextStyle(
-                                color: NexoraColors.textSecondary,
-                                fontSize: 12,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                if (member.isIncoming)
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => _openRequestProfile(member),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Row(
                     children: [
-                      Expanded(
-                        child: ElevatedButton(
-                          onPressed: _busyMemberIds.contains(member.id)
-                              ? null
-                              : () => _accept(member),
-                          child: const Text('Accept'),
-                        ),
+                      ProfileAvatar(
+                        name: member.displayName,
+                        source: member.avatarUrl,
+                        size: 44,
+                        fontSize: 16,
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 12),
                       Expanded(
-                        child: OutlinedButton(
-                          onPressed: _busyMemberIds.contains(member.id)
-                              ? null
-                              : () => _decline(member),
-                          child: const Text('Decline'),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              member.displayName,
+                              style: const TextStyle(
+                                color: NexoraColors.textPrimary,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 15,
+                              ),
+                            ),
+                            if (member.headline.isNotEmpty)
+                              Text(
+                                member.headline,
+                                style: const TextStyle(
+                                  color: NexoraColors.textSecondary,
+                                  fontSize: 12,
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                     ],
-                  )
-                else
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: NexoraColors.bgSurfaceElevated,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: NexoraColors.borderSubtle),
-                    ),
-                    child: const Text(
-                      'Sent · Waiting for reply',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: NexoraColors.textSecondary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
+                  ),
+                  const SizedBox(height: 14),
+                  if (member.isIncoming)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: _busyMemberIds.contains(member.id)
+                                ? null
+                                : () => _accept(member),
+                            child: const Text('Accept'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: _busyMemberIds.contains(member.id)
+                                ? null
+                                : () => _decline(member),
+                            child: const Text('Decline'),
+                          ),
+                        ),
+                      ],
+                    )
+                  else
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: NexoraColors.bgSurfaceElevated,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: NexoraColors.borderSubtle),
+                      ),
+                      child: const Text(
+                        'Sent · Waiting for reply',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: NexoraColors.textSecondary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         );

@@ -63,6 +63,9 @@ class _ControllableBleService implements BleService {
   @override
   Stream<PeerConnectionAction> get peerActions => const Stream.empty();
 
+  @override
+  Stream<String> get navigationEvents => const Stream.empty();
+
   Future<void> dispose() => controller.close();
 }
 

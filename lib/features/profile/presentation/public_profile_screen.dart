@@ -16,6 +16,7 @@ class PublicProfileScreen extends StatelessWidget {
     required this.profile,
     this.connectionState = NearbyConnectionState.none,
     this.onConnect,
+    this.onDecline,
     this.onMessage,
     this.onSafetyMenu,
   });
@@ -23,6 +24,7 @@ class PublicProfileScreen extends StatelessWidget {
   final UserProfile profile;
   final NearbyConnectionState connectionState;
   final VoidCallback? onConnect;
+  final VoidCallback? onDecline;
   final VoidCallback? onMessage;
   final VoidCallback? onSafetyMenu;
 
@@ -180,37 +182,85 @@ class PublicProfileScreen extends StatelessWidget {
                         .toList(growable: false),
                   ),
                 ],
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: canTapConnect
-                          ? ElevatedButton(
-                              onPressed: onConnect,
-                              child: Text(isIncoming ? 'Accept' : 'Connect'),
-                            )
-                          : OutlinedButton(
-                              onPressed: null,
-                              child: Text(
-                                isConnected ? 'Connected' : 'Pending',
-                              ),
-                            ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: isConnected ? onMessage : null,
-                        icon: Icon(
-                          isConnected
-                              ? Icons.chat_bubble_outline_rounded
-                              : Icons.lock_outline_rounded,
-                          size: 18,
-                        ),
-                        label: const Text('Message'),
+                if (isIncoming) ...[
+                  const SizedBox(height: 14),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: NexoraColors.primary.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: NexoraColors.primary.withOpacity(0.35),
                       ),
                     ),
-                  ],
-                ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '$safeName sent you a connection request',
+                          style: const TextStyle(
+                            color: NexoraColors.textPrimary,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ElevatedButton(
+                                onPressed: onConnect,
+                                child: const Text('Accept'),
+                              ),
+                            ),
+                            if (onDecline != null) ...[
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: OutlinedButton(
+                                  onPressed: onDecline,
+                                  child: const Text('Decline'),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                if (!isIncoming)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: canTapConnect
+                            ? ElevatedButton(
+                                onPressed: onConnect,
+                                child: const Text('Connect'),
+                              )
+                            : OutlinedButton(
+                                onPressed: null,
+                                child: Text(
+                                  isConnected ? 'Connected' : 'Pending',
+                                ),
+                              ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: isConnected ? onMessage : null,
+                          icon: Icon(
+                            isConnected
+                                ? Icons.chat_bubble_outline_rounded
+                                : Icons.lock_outline_rounded,
+                            size: 18,
+                          ),
+                          label: const Text('Message'),
+                        ),
+                      ),
+                    ],
+                  ),
               ],
             ),
           ),

@@ -29,6 +29,7 @@ abstract class BleService {
   });
   Stream<NearbySignal> get nearbySignals;
   Stream<PeerConnectionAction> get peerActions;
+  Stream<String> get navigationEvents;
 }
 
 /// Default MethodChannel/EventChannel bridge wired to Android `BleBridge.kt`.
@@ -152,7 +153,12 @@ class MethodChannelBleService implements BleService {
   @override
   Stream<NearbySignal> get nearbySignals {
     return _rawEvents
-        .where((event) => event is Map && event['eventType'] != 'action')
+        .where(
+          (event) =>
+              event is Map &&
+              event['eventType'] != 'action' &&
+              event['eventType'] != 'navigate',
+        )
         .map((event) => NearbySignal.fromMap(event as Map));
   }
 
@@ -161,5 +167,13 @@ class MethodChannelBleService implements BleService {
     return _rawEvents
         .where((event) => event is Map && event['eventType'] == 'action')
         .map((event) => PeerConnectionAction.fromMap(event as Map));
+  }
+
+  @override
+  Stream<String> get navigationEvents {
+    return _rawEvents
+        .where((event) => event is Map && event['eventType'] == 'navigate')
+        .map((event) => (event as Map)['tab']?.toString() ?? '')
+        .where((tab) => tab.isNotEmpty);
   }
 }

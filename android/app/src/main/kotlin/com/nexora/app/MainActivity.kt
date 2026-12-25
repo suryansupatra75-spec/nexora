@@ -16,8 +16,15 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         bleBridge = BleBridge(this, messenger)
+        bleBridge?.handleLaunchIntent(intent)
         localStoreBridge = LocalStoreBridge(applicationContext, messenger)
         mediaPickerBridge = MediaPickerBridge(this, messenger)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        bleBridge?.handleLaunchIntent(intent)
     }
 
     @Deprecated("Deprecated in Java")

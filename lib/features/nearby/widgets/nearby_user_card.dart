@@ -16,6 +16,7 @@ class NearbyUserCard extends StatelessWidget {
     this.connectionState = NearbyConnectionState.none,
     required this.onViewProfile,
     this.onConnect,
+    this.onDecline,
   });
 
   final UserProfile profile;
@@ -23,6 +24,7 @@ class NearbyUserCard extends StatelessWidget {
   final NearbyConnectionState connectionState;
   final VoidCallback onViewProfile;
   final VoidCallback? onConnect;
+  final VoidCallback? onDecline;
 
   @override
   Widget build(BuildContext context) {
@@ -171,13 +173,47 @@ class NearbyUserCard extends StatelessWidget {
                   ),
                 ),
               ],
+              if (connectionState == NearbyConnectionState.incoming) ...[
+                const SizedBox(height: 10),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: NexoraColors.primary.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: NexoraColors.primary.withOpacity(0.35),
+                    ),
+                  ),
+                  child: const Text(
+                    'Wants to connect with you',
+                    style: TextStyle(
+                      color: NexoraColors.primary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               Row(
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: onViewProfile,
-                      child: const Text('View Profile'),
+                      onPressed:
+                          connectionState == NearbyConnectionState.incoming &&
+                                  onDecline != null
+                              ? onDecline
+                              : onViewProfile,
+                      child: Text(
+                        connectionState == NearbyConnectionState.incoming &&
+                                onDecline != null
+                            ? 'Decline'
+                            : 'View Profile',
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),

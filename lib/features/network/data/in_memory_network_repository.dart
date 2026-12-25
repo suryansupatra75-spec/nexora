@@ -632,6 +632,20 @@ class InMemoryNetworkRepository implements NetworkRepository {
       );
     }
     _members[index] = member.copyWith(status: ConnectionStatus.accepted);
+    for (var i = 0; i < _notifications.length; i++) {
+      final n = _notifications[i];
+      if (n.memberId == memberId &&
+          n.kind == NetworkNotificationKind.connectionRequest &&
+          !n.isRead) {
+        _notifications[i] = n.copyWith(isRead: true);
+      }
+    }
+    _addNotification(
+      NetworkNotificationKind.connectionAccepted,
+      'You and ${member.displayName} connected',
+      'Tap to view profile or start chatting.',
+      memberId: memberId,
+    );
     _notify();
   }
 
@@ -648,6 +662,14 @@ class InMemoryNetworkRepository implements NetworkRepository {
       );
     }
     _members[index] = member.copyWith(status: ConnectionStatus.rejected);
+    for (var i = 0; i < _notifications.length; i++) {
+      final n = _notifications[i];
+      if (n.memberId == memberId &&
+          n.kind == NetworkNotificationKind.connectionRequest &&
+          !n.isRead) {
+        _notifications[i] = n.copyWith(isRead: true);
+      }
+    }
     _notify();
   }
 

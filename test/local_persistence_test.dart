@@ -62,6 +62,9 @@ class _TestBleService implements BleService {
 
   @override
   Stream<PeerConnectionAction> get peerActions => const Stream.empty();
+
+  @override
+  Stream<String> get navigationEvents => const Stream.empty();
 }
 
 void main() {

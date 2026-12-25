@@ -52,7 +52,7 @@ class AppNotificationItem {
 
 /// Screen 16 — Notifications Center.
 /// Streams live notifications from [NetworkRepository] with inline
-/// Accept / Decline actions for pending incoming connection requests.
+/// Accept / Decline actions and direct profile/chat access.
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({
     super.key,
@@ -75,6 +75,7 @@ class NotificationsScreen extends StatefulWidget {
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
   late List<AppNotificationItem> _localItems;
+  final Set<String> _busyIds = {};
   StreamSubscription<void>? _sub;
 
   @override
@@ -118,30 +119,65 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         .toList();
   }
 
+  void _showSnack(String text, {SnackBarAction? action}) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(content: Text(text), action: action));
+  }
+
   Future<void> _respond(
     AppNotificationItem item, {
     required bool accept,
   }) async {
     final repo = widget.networkRepository;
     if (repo == null || item.memberId.isEmpty) return;
+    if (_busyIds.contains(item.id)) return;
     final member = repo.memberById(item.memberId);
     if (member == null) return;
-    if (accept) {
-      await repo.acceptRequest(member.id);
-    } else {
-      await repo.declineRequest(member.id);
-    }
-    await repo.markNotificationRead(item.id);
-    final ble = widget.bleService;
-    final me = widget.currentProfile;
-    if (ble != null && me != null && member.ephemeralId.isNotEmpty) {
-      await ble.sendPeerAction(
-        targetEphemeralId: member.ephemeralId,
-        type: accept ? 'acc' : 'dec',
-        displayName: me.displayName,
-        headline: accept ? me.headline : '',
-        handle: accept ? me.effectiveHandle : '',
-      );
+    setState(() => _busyIds.add(item.id));
+    try {
+      if (accept) {
+        await repo.acceptRequest(member.id);
+      } else {
+        await repo.declineRequest(member.id);
+      }
+      await repo.markNotificationRead(item.id);
+      String delivery = 'peer_not_live';
+      final ble = widget.bleService;
+      final me = widget.currentProfile;
+      if (ble != null && me != null && member.ephemeralId.isNotEmpty) {
+        delivery = await ble.sendPeerAction(
+          targetEphemeralId: member.ephemeralId,
+          type: accept ? 'acc' : 'dec',
+          displayName: me.displayName,
+          headline: accept ? me.headline : '',
+          handle: accept ? me.effectiveHandle : '',
+        );
+      }
+      final updated = repo.memberById(member.id) ?? member;
+      if (accept) {
+        final msg = delivery == 'delivered' || ble == null
+            ? 'Connected with ${member.displayName}!'
+            : 'Accepted locally. Peer was not notified nearby.';
+        _showSnack(
+          msg,
+          action: widget.onOpenMember == null
+              ? null
+              : SnackBarAction(
+                  label: 'View',
+                  onPressed: () => widget.onOpenMember!(updated),
+                ),
+        );
+      } else {
+        _showSnack('Declined request from ${member.displayName}');
+      }
+    } on NetworkFailure catch (e) {
+      _showSnack(e.message);
+    } catch (_) {
+      _showSnack('Could not update request right now.');
+    } finally {
+      if (mounted) setState(() => _busyIds.remove(item.id));
     }
   }
 
@@ -216,11 +252,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 final member = (repo != null && item.memberId.isNotEmpty)
                     ? repo.memberById(item.memberId)
                     : null;
-                final canRespond =
-                    item.category == NotificationCategory.connectionRequest &&
-                        member != null &&
-                        member.status == ConnectionStatus.pending &&
-                        member.isIncoming;
+                final isReq =
+                    item.category == NotificationCategory.connectionRequest;
+                final canRespond = isReq &&
+                    member != null &&
+                    member.status == ConnectionStatus.pending &&
+                    member.isIncoming;
+                final isAccepted = member != null &&
+                    member.status == ConnectionStatus.accepted;
+                final isDeclined = member != null &&
+                    member.status == ConnectionStatus.rejected;
+                final busy = _busyIds.contains(item.id);
 
                 return Card(
                   shape: RoundedRectangleBorder(
@@ -239,7 +281,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         ListTile(
                           onTap: () {
                             _markRead(index, item);
-                            final canOpen = item.category ==
+                            final canOpen = isReq ||
+                                item.category ==
                                     NotificationCategory.connectionAccepted ||
                                 item.category ==
                                     NotificationCategory.connectionDeclined ||
@@ -295,20 +338,68 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               children: [
                                 Expanded(
                                   child: ElevatedButton(
-                                    onPressed: () =>
-                                        _respond(item, accept: true),
+                                    onPressed: busy
+                                        ? null
+                                        : () => _respond(item, accept: true),
                                     child: const Text('Accept'),
                                   ),
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: OutlinedButton(
-                                    onPressed: () =>
-                                        _respond(item, accept: false),
+                                    onPressed: busy
+                                        ? null
+                                        : () => _respond(item, accept: false),
                                     child: const Text('Decline'),
                                   ),
                                 ),
                               ],
+                            ),
+                          )
+                        else if (isAccepted &&
+                            (isReq ||
+                                item.category ==
+                                    NotificationCategory.connectionAccepted) &&
+                            widget.onOpenMember != null)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.check_circle_outline_rounded,
+                                  size: 16,
+                                  color: NexoraColors.success,
+                                ),
+                                const SizedBox(width: 6),
+                                const Text(
+                                  'Connected',
+                                  style: TextStyle(
+                                    color: NexoraColors.success,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const Spacer(),
+                                OutlinedButton(
+                                  onPressed: () => widget.onOpenMember!(member),
+                                  child: const Text('View Profile'),
+                                ),
+                              ],
+                            ),
+                          )
+                        else if (isReq && isDeclined)
+                          const Padding(
+                            padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                'Declined',
+                                style: TextStyle(
+                                  color: NexoraColors.textMuted,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
                             ),
                           ),
                       ],
