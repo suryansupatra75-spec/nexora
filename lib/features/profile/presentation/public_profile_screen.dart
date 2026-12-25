@@ -503,9 +503,8 @@ class _ProjectCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primaryUrl = entry.projectUrl.isNotEmpty
-        ? entry.projectUrl
-        : entry.repoUrl;
+    final primaryUrl =
+        entry.projectUrl.isNotEmpty ? entry.projectUrl : entry.repoUrl;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: InkWell(

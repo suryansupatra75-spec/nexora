@@ -585,6 +585,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
 
     final signals = _signalsByToken.values.toList()
       ..sort((a, b) => b.seenAt.compareTo(a.seenAt));
+    final blockedIds = widget.networkRepository?.blockedUserIds ?? const {};
 
     return Scaffold(
       appBar: AppBar(
@@ -869,12 +870,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
             )
           else if (_resolvedById.isNotEmpty)
             ..._resolvedById.values
-                .where(
-                  (p) =>
-                      !(widget.networkRepository?.blockedUserIds
-                              .contains(p.id) ??
-                          false),
-                )
+                .where((p) => !blockedIds.contains(p.id))
                 .map((profile) {
               final shared = _sharedInterestsFor(profile);
               final connState = _connectionStateFor(profile.id);
