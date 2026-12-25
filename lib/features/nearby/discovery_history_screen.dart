@@ -21,8 +21,7 @@ class DiscoveryHistoryScreen extends StatefulWidget {
   final List<NearbySignal> initialSignals;
   final Future<void> Function() onClearHistory;
   final Future<void> Function(NearbySignal signal)? onConnect;
-  final NearbyConnectionState Function(NearbySignal signal)?
-      connectionStateFor;
+  final NearbyConnectionState Function(NearbySignal signal)? connectionStateFor;
 
   @override
   State<DiscoveryHistoryScreen> createState() => _DiscoveryHistoryScreenState();

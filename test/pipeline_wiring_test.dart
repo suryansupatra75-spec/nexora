@@ -73,9 +73,8 @@ void main() {
     expect(privatePreview, isEmpty);
   });
 
-  test(
-    'explore repository supports CRUD, swap withdraw, sync, reset',
-    () async {
+  test('explore repository supports CRUD, swap withdraw, sync, reset',
+      () async {
     final store = InMemoryLocalStore();
     final repo = InMemoryExploreRepository(localStore: store);
     addTearDown(repo.dispose);
@@ -140,9 +139,8 @@ void main() {
     expect(repo.opportunities, isEmpty);
   });
 
-  test(
-    'network repository handles unblock, msg, token update, reset, IDs',
-    () async {
+  test('network repository handles unblock, msg, token update, reset, IDs',
+      () async {
     final store = InMemoryLocalStore();
     final repo = InMemoryNetworkRepository(localStore: store);
     addTearDown(repo.dispose);
@@ -197,9 +195,8 @@ void main() {
     expect(restored.notifications, isEmpty);
   });
 
-  testWidgets(
-    'PrivacySettingsScreen opens BlockedUsersScreen and unblocks',
-    (tester) async {
+  testWidgets('PrivacySettingsScreen opens BlockedUsersScreen and unblocks',
+      (tester) async {
     final repo = InMemoryNetworkRepository();
     addTearDown(repo.dispose);
     await repo.blockUser('peer_blocked');
