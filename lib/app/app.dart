@@ -89,7 +89,7 @@ class _NexoraAppState extends State<NexoraApp> {
       _authRepository = widget.authRepository!;
     }
 
-    if (pendingRestores.isNotEmpty) {
+    if (_ownsAuthRepository && pendingRestores.isNotEmpty) {
       _restoring = true;
       Future.wait(pendingRestores).whenComplete(() {
         if (mounted) setState(() => _restoring = false);

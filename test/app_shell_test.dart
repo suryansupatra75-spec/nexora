@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/app/app.dart';
 import 'package:nexora/core/ble/ble_models.dart';
 import 'package:nexora/core/ble/ble_service.dart';
+import 'package:nexora/core/storage/local_store.dart';
 import 'package:nexora/features/auth/data/in_memory_auth_repository.dart';
 import 'package:nexora/features/auth/domain/auth_models.dart';
 
@@ -81,6 +82,7 @@ void main() {
     await tester.pumpWidget(
       NexoraApp(
         bleService: _FakeBleService(),
+        localStore: InMemoryLocalStore(),
         authRepository: _authenticatedRepo(),
       ),
     );
@@ -99,6 +101,7 @@ void main() {
     await tester.pumpWidget(
       NexoraApp(
         bleService: _FakeBleService(),
+        localStore: InMemoryLocalStore(),
         authRepository: _authenticatedRepo(),
       ),
     );
@@ -121,6 +124,7 @@ void main() {
     await tester.pumpWidget(
       NexoraApp(
         bleService: _FakeBleService(),
+        localStore: InMemoryLocalStore(),
         authRepository: _authenticatedRepo(),
       ),
     );
