@@ -189,12 +189,28 @@ class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
                             onViewProfile: () {
                               Navigator.of(context).push(
                                 MaterialPageRoute<void>(
-                                  builder: (_) => PublicProfileScreen(
-                                    profile: profile,
-                                    connectionState: connState,
-                                    onConnect: canConnect
-                                        ? () => widget.onConnect!(sig)
-                                        : null,
+                                  builder: (_) => StreamBuilder<void>(
+                                    stream: widget.changes,
+                                    builder: (_, __) {
+                                      final liveState =
+                                          widget.connectionStateFor
+                                                  ?.call(sig) ??
+                                              connState;
+                                      final liveCanConnect = widget.onConnect !=
+                                              null &&
+                                          (liveState ==
+                                                  NearbyConnectionState.none ||
+                                              liveState ==
+                                                  NearbyConnectionState
+                                                      .incoming);
+                                      return PublicProfileScreen(
+                                        profile: profile,
+                                        connectionState: liveState,
+                                        onConnect: liveCanConnect
+                                            ? () => widget.onConnect!(sig)
+                                            : null,
+                                      );
+                                    },
                                   ),
                                 ),
                               );

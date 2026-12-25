@@ -1,3 +1,27 @@
+String _asString(Object? value, {String fallback = ''}) {
+  if (value is String) return value;
+  return fallback;
+}
+
+bool _asBool(Object? value, {bool fallback = false}) {
+  if (value is bool) return value;
+  return fallback;
+}
+
+/// Joins non-empty date/period segments without dangling separators.
+String formatDateRange(
+  String start,
+  String end, {
+  bool isCurrent = false,
+}) {
+  final s = start.trim();
+  final e = isCurrent ? 'Present' : end.trim();
+  if (s.isNotEmpty && e.isNotEmpty) return '$s – $e';
+  if (s.isNotEmpty) return s;
+  if (e.isNotEmpty) return e;
+  return '';
+}
+
 /// Experience entry mirroring `public.experiences`.
 class ExperienceEntry {
   const ExperienceEntry({
@@ -51,13 +75,13 @@ class ExperienceEntry {
 
   factory ExperienceEntry.fromJson(Map<String, dynamic> json) {
     return ExperienceEntry(
-      id: (json['id'] as String?) ?? '',
-      title: (json['title'] as String?) ?? '',
-      organization: (json['organization'] as String?) ?? '',
-      description: (json['description'] as String?) ?? '',
-      startDate: (json['startDate'] as String?) ?? '',
-      endDate: (json['endDate'] as String?) ?? '',
-      isCurrent: (json['isCurrent'] as bool?) ?? false,
+      id: _asString(json['id']),
+      title: _asString(json['title']),
+      organization: _asString(json['organization']),
+      description: _asString(json['description']),
+      startDate: _asString(json['startDate']),
+      endDate: _asString(json['endDate']),
+      isCurrent: _asBool(json['isCurrent']),
     );
   }
 }
@@ -110,12 +134,12 @@ class EducationEntry {
 
   factory EducationEntry.fromJson(Map<String, dynamic> json) {
     return EducationEntry(
-      id: (json['id'] as String?) ?? '',
-      institution: (json['institution'] as String?) ?? '',
-      program: (json['program'] as String?) ?? '',
-      description: (json['description'] as String?) ?? '',
-      startYear: (json['startYear'] as String?) ?? '',
-      endYear: (json['endYear'] as String?) ?? '',
+      id: _asString(json['id']),
+      institution: _asString(json['institution']),
+      program: _asString(json['program']),
+      description: _asString(json['description']),
+      startYear: _asString(json['startYear']),
+      endYear: _asString(json['endYear']),
     );
   }
 }
@@ -185,14 +209,14 @@ class ProjectEntry {
             .toList(growable: false)
         : const <String>[];
     return ProjectEntry(
-      id: (json['id'] as String?) ?? '',
-      title: (json['title'] as String?) ?? '',
-      description: (json['description'] as String?) ?? '',
+      id: _asString(json['id']),
+      title: _asString(json['title']),
+      description: _asString(json['description']),
       technologies: techs,
-      roleLabel: (json['roleLabel'] as String?) ?? '',
-      projectUrl: (json['projectUrl'] as String?) ?? '',
-      repoUrl: (json['repoUrl'] as String?) ?? '',
-      isPublic: (json['isPublic'] as bool?) ?? true,
+      roleLabel: _asString(json['roleLabel']),
+      projectUrl: _asString(json['projectUrl']),
+      repoUrl: _asString(json['repoUrl']),
+      isPublic: _asBool(json['isPublic'], fallback: true),
     );
   }
 }

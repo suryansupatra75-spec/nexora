@@ -77,9 +77,11 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
   }
 
   void _syncBlockedNames() {
-    widget.bleService.updateBlockedNames(
-      widget.networkRepository.blockedMemberNames.values.toList(),
-    );
+    try {
+      widget.bleService.updateBlockedNames(
+        widget.networkRepository.blockedMemberNames.values.toList(),
+      );
+    } catch (_) {}
   }
 
   void _scheduleAutoPause() {
@@ -87,7 +89,9 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     final hours = _profile.autoPauseHours.clamp(1, 24).toInt();
     _autoPauseTimer = Timer(Duration(hours: hours), () {
       if (!mounted || !_profile.discoveryEnabled) return;
-      widget.bleService.pauseDiscovery();
+      try {
+        widget.bleService.pauseDiscovery();
+      } catch (_) {}
       final next = _profile.copyWith(discoveryEnabled: false);
       setState(() => _profile = next);
       widget.localStore.writeJson('my_profile', next.toLocalJson());
@@ -165,8 +169,8 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         );
       }
     } else if (action.type == 'msg') {
-      final msgBody = action.body.isNotEmpty ? action.body : action.headline;
-      if (msgBody.trim().isEmpty) return;
+      final msgBody = action.body.trim();
+      if (msgBody.isEmpty) return;
       try {
         await widget.networkRepository.receiveIncomingMessage(
           memberId: memberId,
@@ -207,12 +211,17 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
           )
         : loaded.copyWith(id: widget.user.id);
     setState(() => _profile = resolved);
-    await widget.bleService.updatePublicPreview(
-      resolved.isPublic ? resolved.toBlePreview() : const {},
-    );
-    await widget.bleService.updateLocalAvatar(
-      resolved.isPublic ? resolved.avatarUrl : null,
-    );
+    if (resolved.discoveryEnabled) _scheduleAutoPause();
+    try {
+      await widget.bleService.updatePublicPreview(
+        resolved.isPublic ? resolved.toBlePreview() : const {},
+      );
+    } catch (_) {}
+    try {
+      await widget.bleService.updateLocalAvatar(
+        resolved.isPublic ? resolved.avatarUrl : null,
+      );
+    } catch (_) {}
     await widget.exploreRepository.updateMySkills(
       canTeach: resolved.skills,
       wantToLearn: resolved.wantedSkills,
@@ -224,17 +233,25 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     final prevAutoPauseHours = _profile.autoPauseHours;
     setState(() => _profile = next);
     widget.localStore.writeJson('my_profile', next.toLocalJson());
-    widget.bleService.updatePublicPreview(
-      next.isPublic ? next.toBlePreview() : const {},
-    );
-    widget.bleService.updateLocalAvatar(next.isPublic ? next.avatarUrl : null);
+    try {
+      widget.bleService.updatePublicPreview(
+        next.isPublic ? next.toBlePreview() : const {},
+      );
+    } catch (_) {}
+    try {
+      widget.bleService.updateLocalAvatar(
+        next.isPublic ? next.avatarUrl : null,
+      );
+    } catch (_) {}
     widget.exploreRepository.updateMySkills(
       canTeach: next.skills,
       wantToLearn: next.wantedSkills,
     );
     if (wasDiscoveryEnabled && !next.discoveryEnabled) {
       _cancelAutoPause();
-      widget.bleService.pauseDiscovery();
+      try {
+        widget.bleService.pauseDiscovery();
+      } catch (_) {}
     } else if (next.discoveryEnabled &&
         (!wasDiscoveryEnabled || prevAutoPauseHours != next.autoPauseHours)) {
       _scheduleAutoPause();

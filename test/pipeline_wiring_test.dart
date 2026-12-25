@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/core/ble/ble_models.dart';
 import 'package:nexora/core/ble/ble_service.dart';
 import 'package:nexora/core/storage/local_store.dart';
+import 'package:nexora/core/validation/input_validators.dart';
 import 'package:nexora/features/explore/data/in_memory_explore_repository.dart';
 import 'package:nexora/features/explore/domain/explore_models.dart';
 import 'package:nexora/features/messages/messages_screen.dart';
@@ -208,7 +209,6 @@ void main() {
       displayName: 'Kenji',
       headline: 'Rust Dev',
       ephemeralId: 'aaaaaaaaaaaaaaaa',
-      status: ConnectionStatus.accepted,
     );
     await repo.receiveIncomingRequest(peer);
     await repo.acceptRequest('peer_kenji');
@@ -416,5 +416,139 @@ void main() {
     expect(ble.sentActions.length, 1);
     expect(ble.sentActions.first.type, 'msg');
     expect(ble.sentActions.first.body, 'Hello Maya');
+  });
+
+  test('UserProfile.fromLocalJson survives malformed types cleanly', () {
+    final profile = UserProfile.fromLocalJson({
+      'id': 42,
+      'displayName': null,
+      'isPublic': 'yes',
+      'autoPauseHours': 3.7,
+      'avatarUrl': 123,
+      'experiences': [
+        {'id': 'e1', 'title': 99, 'isCurrent': 'true'},
+        'bad-entry',
+      ],
+      'education': [
+        {'id': 'ed1', 'institution': null},
+      ],
+      'projects': [
+        {'id': 'p1', 'title': 'Mesh', 'isPublic': 'no'},
+      ],
+    });
+    expect(profile.id, isEmpty);
+    expect(profile.displayName, isEmpty);
+    expect(profile.isPublic, isTrue);
+    expect(profile.autoPauseHours, 3);
+    expect(profile.avatarUrl, isNull);
+    expect(profile.experiences.length, 1);
+    expect(profile.education.length, 1);
+    expect(profile.projects.length, 1);
+  });
+
+  test('network guards block cleanup, duplicate names, and long reports',
+      () async {
+    final repo = InMemoryNetworkRepository();
+    addTearDown(repo.dispose);
+
+    await repo.receiveIncomingRequest(
+      const ConnectionMember(
+        id: 'peer_a',
+        displayName: 'Sam Lee',
+        headline: 'Dev',
+        ephemeralId: '1111111111111111',
+      ),
+    );
+    await repo.acceptRequest('peer_a');
+    await repo.receiveIncomingMessage(
+      memberId: 'peer_a',
+      displayName: 'Sam Lee',
+      body: 'Hi there',
+    );
+    await repo.receiveIncomingRequest(
+      const ConnectionMember(
+        id: 'peer_b',
+        displayName: 'Sam Lee',
+        headline: 'Designer',
+        ephemeralId: '2222222222222222',
+      ),
+    );
+    await repo.updateMemberEphemeralId('Sam Lee', '3333333333333333');
+    expect(repo.memberById('peer_a')?.ephemeralId, '1111111111111111');
+    expect(repo.memberById('peer_b')?.ephemeralId, '2222222222222222');
+
+    await expectLater(
+      repo.reportUser(
+        memberId: 'peer_a',
+        reason: 'Spam',
+        details: 'x' * 501,
+      ),
+      throwsA(isA<NetworkFailure>()),
+    );
+
+    await repo.blockUser('peer_a');
+    expect(repo.messagesWith('peer_a'), isEmpty);
+    expect(
+      repo.notifications.where((n) => n.memberId == 'peer_a'),
+      isEmpty,
+    );
+  });
+
+  test('explore late restore preserves unbookmark and ignores empty sync',
+      () async {
+    final store = InMemoryLocalStore();
+    final seed = InMemoryExploreRepository(localStore: store);
+    addTearDown(seed.dispose);
+    final opp = await seed.createOpportunity(
+      authorId: 'u1',
+      authorName: 'Alex',
+      kind: OpportunityKind.offer,
+      category: 'Tech',
+      title: 'Seed Post',
+      description: 'Seeded opportunity for restore race test.',
+      tags: ['Flutter'],
+      visibleNearby: true,
+    );
+    await seed.toggleSaved(opp.id);
+    seed.syncPeerProfiles(const [
+      SkillExchangeProfile(
+        userId: 'p1',
+        displayName: 'Aria',
+        headline: 'Rust Dev',
+        canTeach: ['Rust'],
+        wantToLearn: ['Flutter'],
+      ),
+    ]);
+    await Future<void>.delayed(Duration.zero);
+
+    final fresh = InMemoryExploreRepository(localStore: store);
+    addTearDown(fresh.dispose);
+    fresh.syncPeerProfiles(const []);
+    await fresh.restore();
+    expect(fresh.findComplementaryMatches().length, 0);
+    await fresh.updateMySkills(canTeach: ['Flutter'], wantToLearn: ['Rust']);
+    expect(fresh.findComplementaryMatches().length, 1);
+
+    await fresh.toggleSaved(opp.id);
+    expect(fresh.savedOpportunityIds.contains(opp.id), isFalse);
+  });
+
+  test('formatDateRange omits empty separators', () {
+    expect(formatDateRange('2024', '', isCurrent: true), '2024 – Present');
+    expect(formatDateRange('2024', ''), '2024');
+    expect(formatDateRange('', ''), '');
+  });
+
+  test('InputValidators.imageUpload accepts 7 MB JPG and rejects 9 MB JPG', () {
+    const sevenMb = 7 * 1024 * 1024;
+    const nineMb = 9 * 1024 * 1024;
+    expect(
+      InputValidators.imageUpload(fileName: 'photo.jpg', sizeBytes: sevenMb),
+      isNull,
+    );
+    expect(
+      InputValidators.imageUpload(fileName: 'photo.jpg', sizeBytes: nineMb),
+      isNotNull,
+    );
   });
 }

@@ -1,10 +1,14 @@
 package com.nexora.app.storage
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 /**
  * Zero-dependency app-private JSON store using Android `context.filesDir`.
@@ -16,6 +20,8 @@ class LocalStoreBridge(
 ) : MethodChannel.MethodCallHandler {
 
     private val channel = MethodChannel(messenger, CHANNEL)
+    private val executor: ExecutorService = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     init {
         channel.setMethodCallHandler(this)
@@ -29,11 +35,14 @@ class LocalStoreBridge(
                     result.error("INVALID_KEY", "Invalid storage key.", null)
                     return
                 }
-                try {
-                    val file = File(context.filesDir, "$key.json")
-                    result.success(if (file.exists()) file.readText() else null)
-                } catch (e: Exception) {
-                    result.error("READ_FAILED", e.message, null)
+                executor.execute {
+                    try {
+                        val file = File(context.filesDir, "$key.json")
+                        val content = if (file.exists()) file.readText() else null
+                        mainHandler.post { result.success(content) }
+                    } catch (e: Exception) {
+                        mainHandler.post { result.error("READ_FAILED", e.message, null) }
+                    }
                 }
             }
             "write" -> {
@@ -43,12 +52,19 @@ class LocalStoreBridge(
                     result.error("INVALID_ARGS", "Invalid key or value.", null)
                     return
                 }
-                try {
-                    val file = File(context.filesDir, "$key.json")
-                    file.writeText(value)
-                    result.success(true)
-                } catch (e: Exception) {
-                    result.error("WRITE_FAILED", e.message, null)
+                executor.execute {
+                    try {
+                        val target = File(context.filesDir, "$key.json")
+                        val tmp = File(context.filesDir, "$key.json.tmp")
+                        tmp.writeText(value)
+                        if (!tmp.renameTo(target)) {
+                            tmp.copyTo(target, overwrite = true)
+                            tmp.delete()
+                        }
+                        mainHandler.post { result.success(true) }
+                    } catch (e: Exception) {
+                        mainHandler.post { result.error("WRITE_FAILED", e.message, null) }
+                    }
                 }
             }
             "delete" -> {
@@ -57,12 +73,16 @@ class LocalStoreBridge(
                     result.error("INVALID_KEY", "Invalid storage key.", null)
                     return
                 }
-                try {
-                    val file = File(context.filesDir, "$key.json")
-                    if (file.exists()) file.delete()
-                    result.success(true)
-                } catch (e: Exception) {
-                    result.error("DELETE_FAILED", e.message, null)
+                executor.execute {
+                    try {
+                        val file = File(context.filesDir, "$key.json")
+                        if (file.exists()) file.delete()
+                        val tmp = File(context.filesDir, "$key.json.tmp")
+                        if (tmp.exists()) tmp.delete()
+                        mainHandler.post { result.success(true) }
+                    } catch (e: Exception) {
+                        mainHandler.post { result.error("DELETE_FAILED", e.message, null) }
+                    }
                 }
             }
             else -> result.notImplemented()
@@ -71,6 +91,7 @@ class LocalStoreBridge(
 
     fun dispose() {
         channel.setMethodCallHandler(null)
+        executor.shutdown()
     }
 
     companion object {

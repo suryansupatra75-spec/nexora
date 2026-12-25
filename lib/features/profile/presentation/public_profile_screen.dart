@@ -37,8 +37,9 @@ class PublicProfileScreen extends StatelessWidget {
     );
   }
 
-  void _copyLink(BuildContext context, String url) {
-    Clipboard.setData(ClipboardData(text: url));
+  Future<void> _copyLink(BuildContext context, String url) async {
+    await Clipboard.setData(ClipboardData(text: url));
+    if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Link copied')),
     );
@@ -63,6 +64,8 @@ class PublicProfileScreen extends StatelessWidget {
       if (profile.roleLabel.isNotEmpty) profile.roleLabel,
       if (profile.statusLabel.isNotEmpty) profile.statusLabel,
     ];
+    final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2.0;
+    final thumbCacheWidth = (96 * dpr).round();
 
     return Scaffold(
       backgroundColor: NexoraColors.bgCanvas,
@@ -272,6 +275,7 @@ class PublicProfileScreen extends StatelessWidget {
                         child: ProfilePhotoView(
                           source: profile.galleryPaths[index],
                           fit: BoxFit.cover,
+                          cacheWidth: thumbCacheWidth,
                         ),
                       ),
                     );
@@ -397,9 +401,15 @@ class _ExperienceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final period = entry.isCurrent
-        ? '${entry.startDate} – Present'
-        : '${entry.startDate} – ${entry.endDate}';
+    final period = formatDateRange(
+      entry.startDate,
+      entry.endDate,
+      isCurrent: entry.isCurrent,
+    );
+    final subtitleParts = <String>[
+      if (entry.organization.trim().isNotEmpty) entry.organization.trim(),
+      if (period.isNotEmpty) period,
+    ];
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Container(
@@ -421,14 +431,16 @@ class _ExperienceCard extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: 2),
-            Text(
-              '${entry.organization} · $period',
-              style: const TextStyle(
-                color: NexoraColors.textSecondary,
-                fontSize: 12,
+            if (subtitleParts.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(
+                subtitleParts.join(' · '),
+                style: const TextStyle(
+                  color: NexoraColors.textSecondary,
+                  fontSize: 12,
+                ),
               ),
-            ),
+            ],
             if (entry.description.isNotEmpty) ...[
               const SizedBox(height: 6),
               Text(
@@ -453,10 +465,10 @@ class _EducationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final details = [
-      if (entry.program.isNotEmpty) entry.program,
-      if (entry.startYear.isNotEmpty || entry.endYear.isNotEmpty)
-        '${entry.startYear} – ${entry.endYear}',
+    final years = formatDateRange(entry.startYear, entry.endYear);
+    final details = <String>[
+      if (entry.program.trim().isNotEmpty) entry.program.trim(),
+      if (years.isNotEmpty) years,
     ].join(' · ');
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),

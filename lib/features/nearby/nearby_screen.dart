@@ -129,7 +129,10 @@ class _NearbyScreenState extends State<NearbyScreen> {
         }
       }
     }
-    if (loaded && mounted) setState(() {});
+    if (loaded && mounted) {
+      setState(() {});
+      _syncSkillPeers();
+    }
   }
 
   void _syncSkillPeers() {
@@ -524,15 +527,19 @@ class _NearbyScreenState extends State<NearbyScreen> {
       _error = null;
     });
     try {
+      final isPublic = widget.currentProfile?.isPublic ?? true;
+      final preview = isPublic
+          ? widget.currentProfile?.toBlePreview()
+          : const <String, Object?>{};
+      final avatar = isPublic ? widget.currentProfile?.avatarUrl : null;
       final next = _state == DiscoveryState.active
           ? await widget.bleService.pauseDiscovery()
           : await widget.bleService.startDiscovery(
               ephemeralId: generateRotatingHexToken(),
-              publicPreview: widget.currentProfile?.toBlePreview(),
+              publicPreview: preview,
             );
       if (next == DiscoveryState.active) {
-        await widget.bleService
-            .updateLocalAvatar(widget.currentProfile?.avatarUrl);
+        await widget.bleService.updateLocalAvatar(avatar);
       }
       if (mounted) {
         setState(() => _state = next);

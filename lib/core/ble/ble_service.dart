@@ -129,20 +129,24 @@ class MethodChannelBleService implements BleService {
     String handle = '',
     String body = '',
   }) async {
-    final result = await _methodChannel.invokeMethod<dynamic>(
-      'sendPeerAction',
-      {
-        'targetEphemeralId': targetEphemeralId,
-        'type': type,
-        'displayName': displayName,
-        'headline': headline,
-        'handle': handle,
-        if (body.isNotEmpty) 'body': body,
-      },
-    );
-    if (result is String && result.isNotEmpty) return result;
-    if (result == true) return 'delivered';
-    return 'gatt_error';
+    try {
+      final result = await _methodChannel.invokeMethod<dynamic>(
+        'sendPeerAction',
+        {
+          'targetEphemeralId': targetEphemeralId,
+          'type': type,
+          'displayName': displayName,
+          'headline': headline,
+          'handle': handle,
+          if (body.isNotEmpty) 'body': body,
+        },
+      );
+      if (result is String && result.isNotEmpty) return result;
+      if (result == true) return 'delivered';
+      return 'gatt_error';
+    } on PlatformException {
+      return 'gatt_error';
+    }
   }
 
   @override

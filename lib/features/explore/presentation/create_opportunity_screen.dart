@@ -24,7 +24,7 @@ class CreateOpportunityScreen extends StatefulWidget {
 }
 
 class _CreateOpportunityScreenState extends State<CreateOpportunityScreen> {
-  static const List<String> _categories = [
+  static const List<String> _baseCategories = [
     'Tech',
     'Design',
     'Startups',
@@ -33,6 +33,8 @@ class _CreateOpportunityScreenState extends State<CreateOpportunityScreen> {
     'Freelance',
     'Collaboration',
   ];
+
+  late final List<String> _categories;
 
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _titleController;
@@ -59,8 +61,12 @@ class _CreateOpportunityScreenState extends State<CreateOpportunityScreen> {
       text: existing?.tags.join(', ') ?? '',
     );
     _kind = existing?.kind ?? OpportunityKind.need;
-    final rawCat = existing?.category ?? '';
-    _category = _categories.contains(rawCat) ? rawCat : _categories.first;
+    final rawCat = (existing?.category ?? '').trim();
+    _categories = List<String>.from(_baseCategories);
+    if (rawCat.isNotEmpty && !_categories.contains(rawCat)) {
+      _categories.add(rawCat);
+    }
+    _category = rawCat.isNotEmpty ? rawCat : _categories.first;
     _visibleNearby = existing?.visibleNearby ?? true;
   }
 

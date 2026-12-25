@@ -31,6 +31,7 @@ class _PhotoGalleryLightboxState extends State<PhotoGalleryLightbox> {
   late final PageController _pageController;
   late List<String> _photos;
   late int _currentIndex;
+  bool _closing = false;
 
   bool get _hasActions =>
       widget.onSetAsAvatar != null ||
@@ -61,6 +62,7 @@ class _PhotoGalleryLightboxState extends State<PhotoGalleryLightbox> {
   String get _currentPath => _photos[_currentIndex];
 
   void _handleSetAvatar() {
+    if (_closing || _photos.isEmpty) return;
     widget.onSetAsAvatar?.call(_currentPath);
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Updated profile photo')),
@@ -68,6 +70,7 @@ class _PhotoGalleryLightboxState extends State<PhotoGalleryLightbox> {
   }
 
   void _handleSetCover() {
+    if (_closing || _photos.isEmpty) return;
     widget.onSetAsCover?.call(_currentPath);
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Updated cover image')),
@@ -75,16 +78,25 @@ class _PhotoGalleryLightboxState extends State<PhotoGalleryLightbox> {
   }
 
   void _handleRemove() {
+    if (_closing || _photos.isEmpty) return;
     final removed = _currentPath;
-    widget.onRemove?.call(removed);
     if (_photos.length <= 1) {
+      _closing = true;
+      widget.onRemove?.call(removed);
       Navigator.of(context).pop();
       return;
     }
+    widget.onRemove?.call(removed);
     setState(() {
       _photos.removeAt(_currentIndex);
       if (_currentIndex >= _photos.length) {
         _currentIndex = _photos.length - 1;
+      }
+    });
+    final target = _currentIndex;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _pageController.hasClients) {
+        _pageController.jumpToPage(target);
       }
     });
   }

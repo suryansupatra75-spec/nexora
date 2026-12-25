@@ -56,6 +56,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -86,10 +87,12 @@ class BleBridge(
     private var activeClientGatt: BluetoothGatt? = null
     private var activeTimeoutRunnable: Runnable? = null
     private var rotationRunnable: Runnable? = null
+    private var restartAdvertiseRunnable: Runnable? = null
     private var activeAdvertiseCallback: AdvertiseCallback? = null
     private var activeScanCallback: ScanCallback? = null
 
     private val secureRandom = SecureRandom()
+    @Volatile
     private var localEphemeralId: String = ""
     @Volatile
     private var localPreviewBytes: ByteArray = ByteArray(0)
@@ -98,11 +101,11 @@ class BleBridge(
     @Volatile
     private var blockedNames: Set<String> = emptySet()
 
-    private val deviceByToken = HashMap<String, BluetoothDevice>()
+    private val deviceByToken = ConcurrentHashMap<String, BluetoothDevice>()
     private val fetchQueue = ArrayDeque<Pair<BluetoothDevice, String>>()
     private val actionQueue = ArrayDeque<PendingActionWrite>()
-    private val lastSuccessMs = HashMap<String, Long>()
-    private val lastAttemptMs = HashMap<String, Long>()
+    private val lastSuccessMs = ConcurrentHashMap<String, Long>()
+    private val lastAttemptMs = ConcurrentHashMap<String, Long>()
     private var isFetching = false
 
     private var pendingStartToken: String? = null
@@ -399,7 +402,21 @@ class BleBridge(
 
         scanner = leScanner
         activeScanCallback = scanCallback
-        leScanner.startScan(listOf(uuidFilter, dataFilter), scanSettings, scanCallback)
+        try {
+            leScanner.startScan(listOf(uuidFilter, dataFilter), scanSettings, scanCallback)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "BLE scan denied: ${e.message}")
+            stopBleOperations()
+            state = STATE_PERMISSION_DENIED
+            result.success(mapOf("state" to state))
+            return
+        } catch (e: IllegalStateException) {
+            Log.w(TAG, "BLE scan failed to start: ${e.message}")
+            stopBleOperations()
+            state = STATE_BLUETOOTH_OFF
+            result.success(mapOf("state" to state))
+            return
+        }
 
         state = STATE_ACTIVE
         scheduleTokenRotation()
@@ -438,12 +455,22 @@ class BleBridge(
 
         advertiser = leAdvertiser
         activeAdvertiseCallback = advertiseCallback
-        leAdvertiser.startAdvertising(
-            advertiseSettings,
-            advertiseData,
-            scanResponseData,
-            advertiseCallback,
-        )
+        try {
+            leAdvertiser.startAdvertising(
+                advertiseSettings,
+                advertiseData,
+                scanResponseData,
+                advertiseCallback,
+            )
+        } catch (e: SecurityException) {
+            Log.w(TAG, "BLE advertise denied: ${e.message}")
+            activeAdvertiseCallback = null
+            advertiser = null
+        } catch (e: IllegalStateException) {
+            Log.w(TAG, "BLE advertise failed to start: ${e.message}")
+            activeAdvertiseCallback = null
+            advertiser = null
+        }
     }
 
     private fun scheduleTokenRotation() {
@@ -458,6 +485,8 @@ class BleBridge(
     private fun cancelTokenRotation() {
         rotationRunnable?.let { mainHandler.removeCallbacks(it) }
         rotationRunnable = null
+        restartAdvertiseRunnable?.let { mainHandler.removeCallbacks(it) }
+        restartAdvertiseRunnable = null
     }
 
     @SuppressLint("MissingPermission")
@@ -476,14 +505,22 @@ class BleBridge(
         try {
             activeAdvertiseCallback?.let { advertiser?.stopAdvertising(it) }
         } catch (_: SecurityException) {
+        } catch (_: IllegalStateException) {
         } finally {
             activeAdvertiseCallback = null
             advertiser = null
         }
-        val leAdvertiser = adapter.bluetoothLeAdvertiser
-        if (leAdvertiser != null) {
-            startAdvertisingToken(leAdvertiser, newToken)
+        restartAdvertiseRunnable?.let { mainHandler.removeCallbacks(it) }
+        val restartRunnable = Runnable {
+            restartAdvertiseRunnable = null
+            if (state != STATE_ACTIVE || !hasRequiredPermissions()) return@Runnable
+            val currentAdapter = getBluetoothAdapter()
+            if (currentAdapter == null || !currentAdapter.isEnabled) return@Runnable
+            val leAdvertiser = currentAdapter.bluetoothLeAdvertiser ?: return@Runnable
+            startAdvertisingToken(leAdvertiser, localEphemeralId)
         }
+        restartAdvertiseRunnable = restartRunnable
+        mainHandler.postDelayed(restartRunnable, 200L)
         Log.i(TAG, "Rotated local BLE ephemeral ID")
         scheduleTokenRotation()
     }

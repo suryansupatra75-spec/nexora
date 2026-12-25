@@ -39,15 +39,19 @@ class _ChatScreenState extends State<ChatScreen> {
   String? _error;
   bool _sending = false;
 
+  ConnectionMember get _liveMember =>
+      widget.networkRepository.memberById(widget.member.id) ?? widget.member;
+
   @override
   void initState() {
     super.initState();
     widget.networkRepository.markConversationRead(widget.member.id);
     _sub = widget.networkRepository.changes.listen((_) {
-      if (mounted) {
+      if (!mounted) return;
+      if (widget.networkRepository.unreadCountFrom(widget.member.id) > 0) {
         widget.networkRepository.markConversationRead(widget.member.id);
-        setState(() {});
       }
+      setState(() {});
     });
   }
 
@@ -81,6 +85,13 @@ class _ChatScreenState extends State<ChatScreen> {
     };
   }
 
+  void _showSnack(String message) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<void> _send() async {
     final text = _composerController.text.trim();
     if (text.isEmpty || _sending) return;
@@ -97,9 +108,15 @@ class _ChatScreenState extends State<ChatScreen> {
       _composerController.clear();
       final ble = widget.bleService;
       final me = widget.currentProfile;
-      final token = widget.member.ephemeralId;
-      if (ble != null && me != null && token.isNotEmpty) {
-        final clip = _trimUtf8Bytes(text, 220);
+      final token = _liveMember.ephemeralId;
+      if (ble == null || me == null || token.isEmpty) {
+        _showSnack('Saved locally. Peer offline nearby.');
+        return;
+      }
+      final fullBytes = utf8.encode(text).length;
+      final clip = _trimUtf8Bytes(text, 220);
+      final wasClipped = fullBytes > 220;
+      try {
         final outcome = await ble.sendPeerAction(
           targetEphemeralId: token,
           type: 'msg',
@@ -107,14 +124,18 @@ class _ChatScreenState extends State<ChatScreen> {
           handle: me.effectiveHandle,
           body: clip,
         );
-        if (outcome != 'delivered' && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(_deliveryMessageFor(outcome))),
-          );
+        if (outcome != 'delivered') {
+          _showSnack(_deliveryMessageFor(outcome));
+        } else if (wasClipped) {
+          _showSnack('Sent shortened copy over Bluetooth (220B max).');
         }
+      } catch (_) {
+        _showSnack('Bluetooth delivery failed (saved locally).');
       }
     } on NetworkFailure catch (e) {
       if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Could not send message right now.');
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -122,10 +143,11 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final member = _liveMember;
     final isBlocked = widget.networkRepository.blockedUserIds.contains(
-      widget.member.id,
+      member.id,
     );
-    final messages = widget.networkRepository.messagesWith(widget.member.id);
+    final messages = widget.networkRepository.messagesWith(member.id);
 
     return Scaffold(
       appBar: AppBar(
@@ -133,8 +155,8 @@ class _ChatScreenState extends State<ChatScreen> {
         title: Row(
           children: [
             ProfileAvatar(
-              name: widget.member.displayName,
-              source: widget.member.avatarUrl,
+              name: member.displayName,
+              source: member.avatarUrl,
               size: 36,
               fontSize: 14,
             ),
@@ -144,7 +166,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    widget.member.displayName,
+                    member.displayName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -170,7 +192,7 @@ class _ChatScreenState extends State<ChatScreen> {
             onPressed: () async {
               final blocked = await showSafetyActionSheet(
                 context: context,
-                member: widget.member,
+                member: member,
                 repository: widget.networkRepository,
               );
               if (blocked && context.mounted) {
@@ -276,10 +298,12 @@ class _ChatScreenState extends State<ChatScreen> {
                     Expanded(
                       child: TextField(
                         controller: _composerController,
+                        maxLength: 2000,
                         textInputAction: TextInputAction.send,
                         onSubmitted: (_) => _send(),
                         decoration: const InputDecoration(
                           hintText: 'Message...',
+                          counterText: '',
                         ),
                       ),
                     ),

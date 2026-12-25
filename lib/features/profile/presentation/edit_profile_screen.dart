@@ -117,13 +117,25 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
+  List<String> _parseUniqueCsv(String raw) {
+    final seen = <String>{};
+    final out = <String>[];
+    for (final item in raw.split(',')) {
+      final trimmed = item.trim();
+      if (trimmed.isEmpty) continue;
+      if (seen.add(trimmed.toLowerCase())) out.add(trimmed);
+    }
+    return out;
+  }
+
   Future<void> _openSkillsEditor() async {
+    final typedInterests = _parseUniqueCsv(_interestsController.text);
     final result = await Navigator.of(context).push<SkillsInterestsResult>(
       MaterialPageRoute<SkillsInterestsResult>(
         builder: (_) => SkillsInterestsScreen(
           initialOffered: _draft.skills,
           initialWanted: _draft.wantedSkills,
-          initialInterests: _draft.interests,
+          initialInterests: typedInterests,
         ),
       ),
     );
@@ -173,16 +185,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   void _save() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    final parsedInterests = _interestsController.text
-        .split(',')
-        .map((item) => item.trim())
-        .where((item) => item.isNotEmpty)
-        .toList();
-    final parsedGoals = _goalsController.text
-        .split(',')
-        .map((item) => item.trim())
-        .where((item) => item.isNotEmpty)
-        .toList();
+    final parsedInterests = _parseUniqueCsv(_interestsController.text);
+    final parsedGoals = _parseUniqueCsv(_goalsController.text);
 
     Navigator.of(context).pop(
       _draft.copyWith(

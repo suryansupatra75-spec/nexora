@@ -24,18 +24,78 @@ class InMemoryNetworkRepository implements NetworkRepository {
   final Map<String, String> _blockedNames = {};
   final List<SafetyReport> _reports = [];
   final List<NetworkNotification> _notifications = [];
+  final Set<String> _removedMembersDuringRace = {};
+  final Set<String> _unblockedDuringRace = {};
   final _changesController = StreamController<void>.broadcast();
+  Future<void>? _restoreFuture;
+  bool _restored = false;
+  bool _mutatedBeforeRestore = false;
+  bool _resetCalled = false;
   int _nextMessageId = 1;
   int _nextNotificationId = 1;
 
-  Future<void> restore() async {
+  Future<void> restore() {
+    return _restoreFuture ??= _doRestore();
+  }
+
+  Future<void> _doRestore() async {
     final store = _localStore;
-    if (store == null) return;
-    final json = await store.readJson(storageKey);
-    if (json == null) return;
+    if (store == null) {
+      _restored = true;
+      return;
+    }
+    Map<String, dynamic>? json;
+    try {
+      json = await store.readJson(storageKey);
+    } catch (_) {
+      _restored = true;
+      return;
+    }
+    if (json == null || _resetCalled) {
+      _restored = true;
+      return;
+    }
+    final restoredBlocked = <String>{};
+    final rawBlocked = json['blockedIds'];
+    if (rawBlocked is List) {
+      restoredBlocked.addAll(
+        rawBlocked.map((e) => e.toString()).where((e) => e.isNotEmpty),
+      );
+    }
+    if (_mutatedBeforeRestore) {
+      for (final id in restoredBlocked) {
+        if (!_unblockedDuringRace.contains(id)) {
+          _blockedIds.add(id);
+        }
+      }
+    } else if (rawBlocked is List) {
+      _blockedIds
+        ..clear()
+        ..addAll(restoredBlocked);
+    }
+
+    final rawBlockedNames = json['blockedNames'];
+    if (rawBlockedNames is Map) {
+      if (!_mutatedBeforeRestore) {
+        _blockedNames.clear();
+      }
+      for (final entry in rawBlockedNames.entries) {
+        final key = entry.key.toString().trim();
+        final value = entry.value.toString().trim();
+        if (key.isEmpty || value.isEmpty) continue;
+        if (_mutatedBeforeRestore) {
+          if (_blockedIds.contains(key) && !_blockedNames.containsKey(key)) {
+            _blockedNames[key] = value;
+          }
+        } else {
+          _blockedNames[key] = value;
+        }
+      }
+    }
+
     final rawMembers = json['members'];
     if (rawMembers is List) {
-      _members.clear();
+      final restoredMembers = <ConnectionMember>[];
       for (final item in rawMembers) {
         if (item is! Map) continue;
         final id = (item['id'] as String?)?.trim() ?? '';
@@ -47,7 +107,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
           orElse: () => ConnectionStatus.pending,
         );
         final rawAvatar = (item['avatarUrl'] as String?)?.trim() ?? '';
-        _members.add(
+        restoredMembers.add(
           ConnectionMember(
             id: id,
             displayName: name,
@@ -64,10 +124,24 @@ class InMemoryNetworkRepository implements NetworkRepository {
           ),
         );
       }
+      if (_mutatedBeforeRestore) {
+        final existingIds = _members.map((m) => m.id).toSet();
+        for (final m in restoredMembers) {
+          if (!existingIds.contains(m.id) &&
+              !_removedMembersDuringRace.contains(m.id) &&
+              !_blockedIds.contains(m.id)) {
+            _members.add(m);
+          }
+        }
+      } else {
+        _members
+          ..clear()
+          ..addAll(restoredMembers);
+      }
     }
     final rawMessages = json['messages'];
     if (rawMessages is List) {
-      _messages.clear();
+      final restoredMessages = <DirectMessage>[];
       for (final item in rawMessages) {
         if (item is! Map) continue;
         final id = (item['id'] as String?)?.trim() ?? '';
@@ -76,7 +150,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
         final body = (item['body'] as String?) ?? '';
         if (id.isEmpty || senderId.isEmpty || recipientId.isEmpty) continue;
         final createdIso = (item['createdAtIso'] as String?) ?? '';
-        _messages.add(
+        restoredMessages.add(
           DirectMessage(
             id: id,
             senderId: senderId,
@@ -87,40 +161,34 @@ class InMemoryNetworkRepository implements NetworkRepository {
           ),
         );
       }
-      _nextMessageId = _nextNumericId(
-        _messages.map((m) => m.id),
-        'msg-',
-      );
-    }
-    final rawBlocked = json['blockedIds'];
-    if (rawBlocked is List) {
-      _blockedIds
-        ..clear()
-        ..addAll(
-          rawBlocked.map((e) => e.toString()).where((e) => e.isNotEmpty),
-        );
-    }
-    final rawBlockedNames = json['blockedNames'];
-    if (rawBlockedNames is Map) {
-      _blockedNames.clear();
-      for (final entry in rawBlockedNames.entries) {
-        final key = entry.key.toString().trim();
-        final value = entry.value.toString().trim();
-        if (key.isNotEmpty && value.isNotEmpty) {
-          _blockedNames[key] = value;
+      if (_mutatedBeforeRestore) {
+        final existingMsgIds = _messages.map((m) => m.id).toSet();
+        for (final msg in restoredMessages) {
+          if (existingMsgIds.contains(msg.id)) continue;
+          if (_blockedIds.contains(msg.senderId) ||
+              _blockedIds.contains(msg.recipientId)) {
+            continue;
+          }
+          _messages.add(msg);
         }
+      } else {
+        _messages
+          ..clear()
+          ..addAll(restoredMessages);
       }
+      final nextMsg = _nextNumericId(_messages.map((m) => m.id), 'msg-');
+      if (nextMsg > _nextMessageId) _nextMessageId = nextMsg;
     }
     final rawReports = json['reports'];
     if (rawReports is List) {
-      _reports.clear();
+      final restoredReports = <SafetyReport>[];
       for (final item in rawReports) {
         if (item is! Map) continue;
         final reportedId = (item['reportedUserId'] as String?)?.trim() ?? '';
         final reason = (item['reason'] as String?)?.trim() ?? '';
         if (reportedId.isEmpty || reason.isEmpty) continue;
         final createdIso = (item['createdAtIso'] as String?) ?? '';
-        _reports.add(
+        restoredReports.add(
           SafetyReport(
             reportedUserId: reportedId,
             reason: reason,
@@ -129,10 +197,17 @@ class InMemoryNetworkRepository implements NetworkRepository {
           ),
         );
       }
+      if (_mutatedBeforeRestore) {
+        _reports.addAll(restoredReports);
+      } else {
+        _reports
+          ..clear()
+          ..addAll(restoredReports);
+      }
     }
     final rawNotes = json['notifications'];
     if (rawNotes is List) {
-      _notifications.clear();
+      final restoredNotes = <NetworkNotification>[];
       for (final item in rawNotes) {
         if (item is! Map) continue;
         final id = (item['id'] as String?)?.trim() ?? '';
@@ -144,7 +219,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
           orElse: () => NetworkNotificationKind.connectionRequest,
         );
         final createdIso = (item['createdAtIso'] as String?) ?? '';
-        _notifications.add(
+        restoredNotes.add(
           NetworkNotification(
             id: id,
             kind: kind,
@@ -156,75 +231,93 @@ class InMemoryNetworkRepository implements NetworkRepository {
           ),
         );
       }
-      _nextNotificationId = _nextNumericId(
-        _notifications.map((n) => n.id),
-        'notif-',
-      );
+      if (_mutatedBeforeRestore) {
+        final existingNoteIds = _notifications.map((n) => n.id).toSet();
+        for (final note in restoredNotes) {
+          if (existingNoteIds.contains(note.id)) continue;
+          if (note.memberId.isNotEmpty && _blockedIds.contains(note.memberId)) {
+            continue;
+          }
+          _notifications.add(note);
+        }
+      } else {
+        _notifications
+          ..clear()
+          ..addAll(restoredNotes);
+      }
+      final nextNote =
+          _nextNumericId(_notifications.map((n) => n.id), 'notif-');
+      if (nextNote > _nextNotificationId) _nextNotificationId = nextNote;
     }
+    _restored = true;
     if (!_changesController.isClosed) _changesController.add(null);
   }
 
-  void _persist() {
+  Future<void> _persist() async {
     final store = _localStore;
     if (store == null) return;
-    store.writeJson(storageKey, {
-      'members': _members
-          .map(
-            (m) => {
-              'id': m.id,
-              'displayName': m.displayName,
-              'headline': m.headline,
-              'sharedInterest': m.sharedInterest,
-              'avatarUrl': m.avatarUrl ?? '',
-              'ephemeralId': m.ephemeralId,
-              'status': m.status.name,
-              'isIncoming': m.isIncoming,
-              'bio': m.bio,
-              'handle': m.handle,
-              'skills': m.skills,
-              'interests': m.interests,
-            },
-          )
-          .toList(),
-      'messages': _messages
-          .map(
-            (m) => {
-              'id': m.id,
-              'senderId': m.senderId,
-              'recipientId': m.recipientId,
-              'body': m.body,
-              'createdAtIso': m.createdAt.toUtc().toIso8601String(),
-              'isRead': m.isRead,
-            },
-          )
-          .toList(),
-      'blockedIds': _blockedIds.toList(),
-      'blockedNames': _blockedNames,
-      'reports': _reports
-          .map(
-            (r) => {
-              'reportedUserId': r.reportedUserId,
-              'reason': r.reason,
-              'details': r.details,
-              'createdAtIso': r.createdAt.toUtc().toIso8601String(),
-            },
-          )
-          .toList(),
-      'notifications': _notifications
-          .take(50)
-          .map(
-            (n) => {
-              'id': n.id,
-              'kind': n.kind.name,
-              'title': n.title,
-              'body': n.body,
-              'createdAtIso': n.createdAt.toUtc().toIso8601String(),
-              'memberId': n.memberId,
-              'isRead': n.isRead,
-            },
-          )
-          .toList(),
-    });
+    try {
+      await store.writeJson(storageKey, {
+        'members': _members
+            .map(
+              (m) => {
+                'id': m.id,
+                'displayName': m.displayName,
+                'headline': m.headline,
+                'sharedInterest': m.sharedInterest,
+                'avatarUrl': m.avatarUrl ?? '',
+                'ephemeralId': m.ephemeralId,
+                'status': m.status.name,
+                'isIncoming': m.isIncoming,
+                'bio': m.bio,
+                'handle': m.handle,
+                'skills': m.skills,
+                'interests': m.interests,
+              },
+            )
+            .toList(),
+        'messages': _messages
+            .map(
+              (m) => {
+                'id': m.id,
+                'senderId': m.senderId,
+                'recipientId': m.recipientId,
+                'body': m.body,
+                'createdAtIso': m.createdAt.toUtc().toIso8601String(),
+                'isRead': m.isRead,
+              },
+            )
+            .toList(),
+        'blockedIds': _blockedIds.toList(),
+        'blockedNames': _blockedNames,
+        'reports': _reports
+            .map(
+              (r) => {
+                'reportedUserId': r.reportedUserId,
+                'reason': r.reason,
+                'details': r.details,
+                'createdAtIso': r.createdAt.toUtc().toIso8601String(),
+              },
+            )
+            .toList(),
+        'notifications': _notifications
+            .take(50)
+            .map(
+              (n) => {
+                'id': n.id,
+                'kind': n.kind.name,
+                'title': n.title,
+                'body': n.body,
+                'createdAtIso': n.createdAt.toUtc().toIso8601String(),
+                'memberId': n.memberId,
+                'isRead': n.isRead,
+              },
+            )
+            .toList(),
+      });
+    } catch (_) {
+      // Best-effort offline cache write.
+    }
   }
 
   static String _pick(String primary, String fallback) =>
@@ -315,7 +408,12 @@ class InMemoryNetworkRepository implements NetworkRepository {
   @override
   Stream<void> get changes => _changesController.stream;
 
+  void _markMutated() {
+    if (!_restored) _mutatedBeforeRestore = true;
+  }
+
   void _notify() {
+    _markMutated();
     _persist();
     if (!_changesController.isClosed) {
       _changesController.add(null);
@@ -341,6 +439,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
           NetworkNotificationKind.connectionAccepted,
           'You and ${existing.displayName} connected',
           'Mutual connection confirmed nearby.',
+          memberId: existing.id,
         );
         _notify();
       }
@@ -388,6 +487,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
           NetworkNotificationKind.connectionAccepted,
           'You and ${member.displayName} connected',
           'Both sides tapped Connect nearby.',
+          memberId: member.id,
         );
         _notify();
         return ConnectionStatus.accepted;
@@ -450,12 +550,27 @@ class InMemoryNetworkRepository implements NetworkRepository {
       );
     } else {
       final existing = _members[idx];
-      if (existing.status == ConnectionStatus.accepted) return;
+      final nextHeadline = _pick(headline, existing.headline);
+      final nextAvatar = avatarUrl ?? existing.avatarUrl;
+      final nextToken = _pick(ephemeralId, existing.ephemeralId);
+      if (existing.status == ConnectionStatus.accepted) {
+        if (nextHeadline != existing.headline ||
+            nextAvatar != existing.avatarUrl ||
+            nextToken != existing.ephemeralId) {
+          _members[idx] = existing.copyWith(
+            headline: nextHeadline,
+            avatarUrl: nextAvatar,
+            ephemeralId: nextToken,
+          );
+          _notify();
+        }
+        return;
+      }
       _members[idx] = existing.copyWith(
         status: ConnectionStatus.accepted,
-        headline: _pick(headline, existing.headline),
-        avatarUrl: avatarUrl ?? existing.avatarUrl,
-        ephemeralId: _pick(ephemeralId, existing.ephemeralId),
+        headline: nextHeadline,
+        avatarUrl: nextAvatar,
+        ephemeralId: nextToken,
       );
     }
     _addNotification(
@@ -538,20 +653,35 @@ class InMemoryNetworkRepository implements NetworkRepository {
 
   @override
   Future<void> blockUser(String memberId) async {
-    final existing = memberById(memberId);
-    if (existing != null && existing.displayName.trim().isNotEmpty) {
-      _blockedNames[memberId] = existing.displayName.trim();
+    final cleanId = memberId.trim();
+    if (cleanId.isEmpty) {
+      throw const NetworkFailure('Invalid member ID.');
     }
-    _blockedIds.add(memberId);
-    _members.removeWhere((m) => m.id == memberId);
-    _notifications.removeWhere((n) => n.memberId == memberId && !n.isRead);
+    final existing = memberById(cleanId);
+    if (existing != null && existing.displayName.trim().isNotEmpty) {
+      _blockedNames[cleanId] = existing.displayName.trim();
+    }
+    _blockedIds.add(cleanId);
+    if (!_restored) {
+      _removedMembersDuringRace.add(cleanId);
+      _unblockedDuringRace.remove(cleanId);
+    }
+    _members.removeWhere((m) => m.id == cleanId);
+    _messages.removeWhere(
+      (m) => m.senderId == cleanId || m.recipientId == cleanId,
+    );
+    _notifications.removeWhere((n) => n.memberId == cleanId);
     _notify();
   }
 
   @override
   Future<void> unblockUser(String memberId) async {
-    final removedId = _blockedIds.remove(memberId);
-    final removedName = _blockedNames.remove(memberId) != null;
+    final cleanId = memberId.trim();
+    if (!_restored) {
+      _unblockedDuringRace.add(cleanId);
+    }
+    final removedId = _blockedIds.remove(cleanId);
+    final removedName = _blockedNames.remove(cleanId) != null;
     if (removedId || removedName) {
       _notify();
     }
@@ -559,6 +689,10 @@ class InMemoryNetworkRepository implements NetworkRepository {
 
   @override
   Future<void> reset() async {
+    _resetCalled = true;
+    _mutatedBeforeRestore = false;
+    _removedMembersDuringRace.clear();
+    _unblockedDuringRace.clear();
     _members.clear();
     _messages.clear();
     _blockedIds.clear();
@@ -569,7 +703,11 @@ class InMemoryNetworkRepository implements NetworkRepository {
     _nextNotificationId = 1;
     final store = _localStore;
     if (store != null) {
-      await store.delete(storageKey);
+      try {
+        await store.delete(storageKey);
+      } catch (_) {
+        // Best-effort local storage cleanup.
+      }
     }
     if (!_changesController.isClosed) {
       _changesController.add(null);
@@ -584,16 +722,20 @@ class InMemoryNetworkRepository implements NetworkRepository {
     final targetName = displayName.trim().toLowerCase();
     final token = ephemeralId.trim().toLowerCase();
     if (targetName.isEmpty || token.isEmpty) return;
-    var changed = false;
+    final matchingIndices = <int>[];
     for (var i = 0; i < _members.length; i++) {
-      final m = _members[i];
-      if (m.displayName.trim().toLowerCase() == targetName &&
-          m.ephemeralId != token) {
-        _members[i] = m.copyWith(ephemeralId: token);
-        changed = true;
+      if (_members[i].displayName.trim().toLowerCase() == targetName) {
+        matchingIndices.add(i);
       }
     }
-    if (changed) _notify();
+    // Skip ambiguous display-name matches to avoid hijacking another peer.
+    if (matchingIndices.length != 1) return;
+    final idx = matchingIndices.first;
+    final m = _members[idx];
+    if (m.ephemeralId != token) {
+      _members[idx] = m.copyWith(ephemeralId: token);
+      _notify();
+    }
   }
 
   @override
@@ -652,15 +794,23 @@ class InMemoryNetworkRepository implements NetworkRepository {
     required String reason,
     String details = '',
   }) async {
+    final cleanId = memberId.trim();
+    if (cleanId.isEmpty) {
+      throw const NetworkFailure('Invalid member ID.');
+    }
     final trimmedReason = reason.trim();
     if (trimmedReason.length < 2 || trimmedReason.length > 80) {
       throw const NetworkFailure('Please provide a valid report reason.');
     }
+    final trimmedDetails = details.trim();
+    if (trimmedDetails.length > 500) {
+      throw const NetworkFailure('Keep report details under 500 characters.');
+    }
     _reports.add(
       SafetyReport(
-        reportedUserId: memberId,
+        reportedUserId: cleanId,
         reason: trimmedReason,
-        details: details.trim(),
+        details: trimmedDetails,
         createdAt: DateTime.now().toUtc(),
       ),
     );
@@ -714,6 +864,9 @@ class InMemoryNetworkRepository implements NetworkRepository {
       throw const NetworkFailure(
         'Message must be between 1 and 2000 characters.',
       );
+    }
+    if (currentUserId.trim().isEmpty) {
+      throw const NetworkFailure('Sender ID is required.');
     }
     if (currentUserId == recipientId) {
       throw const NetworkFailure('Cannot message yourself.');

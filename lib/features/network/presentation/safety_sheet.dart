@@ -67,13 +67,29 @@ Future<bool> showSafetyActionSheet({
   );
 
   if (result == 'block') {
-    await repository.blockUser(member.id);
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Blocked ${member.displayName}.')),
-      );
+    try {
+      await repository.blockUser(member.id);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Blocked ${member.displayName}.')),
+        );
+      }
+      return true;
+    } on NetworkFailure catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message)),
+        );
+      }
+      return false;
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not block user right now.')),
+        );
+      }
+      return false;
     }
-    return true;
   }
 
   if (result == 'report' && context.mounted) {
@@ -155,12 +171,28 @@ Future<bool> _showReportDialog({
       },
     );
     if (confirmed != true) return false;
-    await repository.reportUser(
-      memberId: member.id,
-      reason: selectedReason,
-      details: detailsController.text.trim(),
-    );
-    return true;
+    try {
+      await repository.reportUser(
+        memberId: member.id,
+        reason: selectedReason,
+        details: detailsController.text.trim(),
+      );
+      return true;
+    } on NetworkFailure catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message)),
+        );
+      }
+      return false;
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not submit report right now.')),
+        );
+      }
+      return false;
+    }
   } finally {
     detailsController.dispose();
   }

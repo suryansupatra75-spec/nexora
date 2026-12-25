@@ -98,16 +98,26 @@ class _NexoraAppState extends State<NexoraApp> {
   }
 
   Future<void> _handleSignOutCleanup() async {
-    await _bleService.stopDiscovery();
-    await _bleService.clearPeerAvatars();
+    try {
+      await _bleService.stopDiscovery();
+    } catch (_) {}
+    try {
+      await _bleService.clearPeerAvatars();
+    } catch (_) {}
     await _networkRepository.reset();
     await _exploreRepository.reset(clearStorage: false);
   }
 
   Future<void> _handleDeleteAccountCleanup() async {
-    await _bleService.stopDiscovery();
-    await _bleService.clearPeerAvatars();
-    await _mediaPickerService.clearAllMedia();
+    try {
+      await _bleService.stopDiscovery();
+    } catch (_) {}
+    try {
+      await _bleService.clearPeerAvatars();
+    } catch (_) {}
+    try {
+      await _mediaPickerService.clearAllMedia();
+    } catch (_) {}
     await _networkRepository.reset();
     await _exploreRepository.reset(clearStorage: true);
   }

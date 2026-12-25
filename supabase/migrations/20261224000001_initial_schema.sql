@@ -29,7 +29,7 @@ create table if not exists public.profiles (
   display_name text not null default '' check (char_length(display_name) <= 80),
   headline text not null default '' check (char_length(headline) <= 120),
   bio text not null default '' check (char_length(bio) <= 400),
-  avatar_url text check (avatar_url is null or char_length(avatar_url) <= 500),
+  avatar_url text check (avatar_url is null or (char_length(avatar_url) <= 500 and avatar_url ~ '^https://')),
   interests text[] not null default '{}',
   networking_goals text[] not null default '{}',
   -- Privacy defaults (Rule 8: discovery OFF by default)
@@ -87,12 +87,12 @@ create index if not exists idx_blocks_blocked on public.blocks(blocked_id);
 create table if not exists public.reports (
   id uuid primary key default gen_random_uuid(),
   reporter_id uuid not null references public.profiles(id) on delete cascade,
-  reported_user_id uuid not null references public.profiles(id) on delete cascade,
+  reported_user_id uuid references public.profiles(id) on delete set null,
   reason text not null check (char_length(trim(reason)) between 2 and 80),
   details text not null default '' check (char_length(details) <= 1000),
   status text not null default 'open' check (status in ('open', 'reviewing', 'resolved', 'dismissed')),
   created_at timestamptz not null default now(),
-  check (reporter_id <> reported_user_id)
+  check (reported_user_id is null or reporter_id <> reported_user_id)
 );
 
 create index if not exists idx_reports_reporter on public.reports(reporter_id);

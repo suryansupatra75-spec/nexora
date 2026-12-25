@@ -71,7 +71,10 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
 
   bool _isLocalPath(String? path) {
     final trimmed = (path ?? '').trim();
-    return trimmed.isNotEmpty && !trimmed.startsWith('https://');
+    final lower = trimmed.toLowerCase();
+    return trimmed.isNotEmpty &&
+        !lower.startsWith('https://') &&
+        !lower.startsWith('http://');
   }
 
   bool _isReferenced(String path, UserProfile profile) {
@@ -207,18 +210,28 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
     _queueDeleteIfUnused(path, next);
   }
 
+  void _promoteToAvatar(String path) {
+    final previous = _profile.avatarUrl;
+    final next = _profile.copyWith(avatarUrl: path);
+    setState(() => _profile = next);
+    _queueDeleteIfUnused(previous, next);
+  }
+
+  void _promoteToCover(String path) {
+    final previous = _profile.coverUrl;
+    final next = _profile.copyWith(coverUrl: path);
+    setState(() => _profile = next);
+    _queueDeleteIfUnused(previous, next);
+  }
+
   void _openLightbox(int index) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => PhotoGalleryLightbox(
           photos: _profile.galleryPaths,
           initialIndex: index,
-          onSetAsAvatar: (path) {
-            setState(() => _profile = _profile.copyWith(avatarUrl: path));
-          },
-          onSetAsCover: (path) {
-            setState(() => _profile = _profile.copyWith(coverUrl: path));
-          },
+          onSetAsAvatar: _promoteToAvatar,
+          onSetAsCover: _promoteToCover,
           onRemove: _removeGalleryPhoto,
         ),
       ),
@@ -255,7 +268,7 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
                 title: const Text('Set as Profile Photo'),
                 onTap: () {
                   Navigator.of(sheetContext).pop();
-                  setState(() => _profile = _profile.copyWith(avatarUrl: path));
+                  _promoteToAvatar(path);
                 },
               ),
               ListTile(
@@ -266,7 +279,7 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
                 title: const Text('Set as Cover Image'),
                 onTap: () {
                   Navigator.of(sheetContext).pop();
-                  setState(() => _profile = _profile.copyWith(coverUrl: path));
+                  _promoteToCover(path);
                 },
               ),
               ListTile(
@@ -304,6 +317,7 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
   }
 
   Future<void> _save() async {
+    if (_didSave) return;
     _didSave = true;
     for (final path in _pendingDeletes) {
       if (!_isReferenced(path, _profile)) {
@@ -691,6 +705,8 @@ class _GalleryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2.0;
+    final thumbCacheWidth = (140 * dpr).round();
     return Material(
       color: NexoraColors.bgSurface,
       borderRadius: BorderRadius.circular(12),
@@ -700,7 +716,11 @@ class _GalleryTile extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            ProfilePhotoView(source: path, fit: BoxFit.cover),
+            ProfilePhotoView(
+              source: path,
+              fit: BoxFit.cover,
+              cacheWidth: thumbCacheWidth,
+            ),
             Positioned(
               left: 0,
               right: 0,

@@ -19,6 +19,7 @@ const corsHeaders = {
 };
 
 const MAX_TOKENS_PER_RESOLVE = 25;
+const MAX_ACTIVE_TOKENS_PER_USER = 5;
 const TOKEN_TTL_MS = 15 * 60 * 1000;
 const TOKEN_BYTE_LENGTH = 8; // 16 hex chars (compact enough for BLE service data)
 
@@ -84,6 +85,28 @@ Deno.serve(async (req: Request) => {
       .delete()
       .eq("user_id", user.id)
       .lt("expires_at", nowIso);
+
+    // Cap active tokens per user: prune oldest beyond MAX_ACTIVE_TOKENS_PER_USER - 1
+    const { data: activeRows, error: activeError } = await adminClient
+      .from("ble_ephemeral_tokens")
+      .select("id")
+      .eq("user_id", user.id)
+      .gte("expires_at", nowIso)
+      .order("created_at", { ascending: false });
+
+    if (activeError) {
+      return json({ error: "Failed to verify active tokens" }, 500);
+    }
+
+    const overflowIds = (activeRows ?? [])
+      .slice(MAX_ACTIVE_TOKENS_PER_USER - 1)
+      .map((row) => row.id as string);
+    if (overflowIds.length > 0) {
+      await adminClient
+        .from("ble_ephemeral_tokens")
+        .delete()
+        .in("id", overflowIds);
+    }
 
     let ephemeralId = generateHexToken();
     let insertError: { code?: string; message?: string } | null = null;

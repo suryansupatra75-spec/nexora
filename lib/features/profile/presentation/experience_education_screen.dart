@@ -4,6 +4,19 @@ import '../../../core/theme/nexora_colors.dart';
 import '../../../core/widgets/state_cards.dart';
 import '../domain/profile_sections.dart';
 
+int _nextNumericId(Iterable<String> existingIds, String prefix) {
+  var maxNum = 0;
+  final pattern = RegExp('^${RegExp.escape(prefix)}(\\d+)\$');
+  for (final id in existingIds) {
+    final match = pattern.firstMatch(id);
+    if (match != null) {
+      final parsed = int.tryParse(match.group(1)!) ?? 0;
+      if (parsed > maxNum) maxNum = parsed;
+    }
+  }
+  return maxNum + 1;
+}
+
 /// Screen 12 — Experience & Education Timeline Editor.
 class ExperienceEducationScreen extends StatefulWidget {
   const ExperienceEducationScreen({
@@ -23,196 +36,41 @@ class ExperienceEducationScreen extends StatefulWidget {
 class _ExperienceEducationScreenState extends State<ExperienceEducationScreen> {
   late List<ExperienceEntry> _experiences;
   late List<EducationEntry> _education;
-  int _nextId = 1;
+  int _nextExpId = 1;
+  int _nextEduId = 1;
 
   @override
   void initState() {
     super.initState();
     _experiences = List<ExperienceEntry>.from(widget.initialExperiences);
     _education = List<EducationEntry>.from(widget.initialEducation);
-    _nextId = _experiences.length + _education.length + 1;
+    _nextExpId = _nextNumericId(_experiences.map((e) => e.id), 'exp-');
+    _nextEduId = _nextNumericId(_education.map((e) => e.id), 'edu-');
   }
 
   Future<void> _addExperience() async {
-    final titleCtrl = TextEditingController();
-    final orgCtrl = TextEditingController();
-    final descCtrl = TextEditingController();
-    final startCtrl = TextEditingController();
-    final endCtrl = TextEditingController();
-    var isCurrent = false;
-
     final saved = await showDialog<ExperienceEntry>(
       context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialog) {
-            return AlertDialog(
-              backgroundColor: NexoraColors.bgSurfaceElevated,
-              title: const Text('Add Experience'),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: titleCtrl,
-                      decoration: const InputDecoration(labelText: 'Title'),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: orgCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Organization',
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: descCtrl,
-                      maxLines: 3,
-                      decoration: const InputDecoration(
-                        labelText: 'Description',
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: startCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Start (e.g., 2024)',
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    if (!isCurrent)
-                      TextField(
-                        controller: endCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'End (e.g., 2026)',
-                        ),
-                      ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      value: isCurrent,
-                      onChanged: (v) => setDialog(() => isCurrent = v),
-                      title: const Text('Currently working here'),
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: const Text('Cancel'),
-                ),
-                TextButton(
-                  onPressed: () {
-                    final title = titleCtrl.text.trim();
-                    final org = orgCtrl.text.trim();
-                    if (title.isEmpty || org.isEmpty) return;
-                    Navigator.of(dialogContext).pop(
-                      ExperienceEntry(
-                        id: 'exp-${_nextId++}',
-                        title: title,
-                        organization: org,
-                        description: descCtrl.text.trim(),
-                        startDate: startCtrl.text.trim(),
-                        endDate: isCurrent ? '' : endCtrl.text.trim(),
-                        isCurrent: isCurrent,
-                      ),
-                    );
-                  },
-                  child: const Text('Add'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      builder: (_) => _AddExperienceDialog(id: 'exp-$_nextExpId'),
     );
-
-    titleCtrl.dispose();
-    orgCtrl.dispose();
-    descCtrl.dispose();
-    startCtrl.dispose();
-    endCtrl.dispose();
-
     if (saved != null && mounted) {
-      setState(() => _experiences.add(saved));
+      setState(() {
+        _nextExpId++;
+        _experiences.add(saved);
+      });
     }
   }
 
   Future<void> _addEducation() async {
-    final instCtrl = TextEditingController();
-    final progCtrl = TextEditingController();
-    final startCtrl = TextEditingController();
-    final endCtrl = TextEditingController();
-
     final saved = await showDialog<EducationEntry>(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: NexoraColors.bgSurfaceElevated,
-          title: const Text('Add Education'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: instCtrl,
-                  decoration: const InputDecoration(labelText: 'Institution'),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: progCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Course / Program',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: startCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Start Year'),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: endCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'End Year'),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () {
-                final inst = instCtrl.text.trim();
-                if (inst.isEmpty) return;
-                Navigator.of(dialogContext).pop(
-                  EducationEntry(
-                    id: 'edu-${_nextId++}',
-                    institution: inst,
-                    program: progCtrl.text.trim(),
-                    startYear: startCtrl.text.trim(),
-                    endYear: endCtrl.text.trim(),
-                  ),
-                );
-              },
-              child: const Text('Add'),
-            ),
-          ],
-        );
-      },
+      builder: (_) => _AddEducationDialog(id: 'edu-$_nextEduId'),
     );
-
-    instCtrl.dispose();
-    progCtrl.dispose();
-    startCtrl.dispose();
-    endCtrl.dispose();
-
     if (saved != null && mounted) {
-      setState(() => _education.add(saved));
+      setState(() {
+        _nextEduId++;
+        _education.add(saved);
+      });
     }
   }
 
@@ -266,15 +124,21 @@ class _ExperienceEducationScreenState extends State<ExperienceEducationScreen> {
           else
             ..._experiences.asMap().entries.map((entry) {
               final e = entry.value;
-              final period = e.isCurrent
-                  ? '${e.startDate} – Present'
-                  : '${e.startDate} – ${e.endDate}';
+              final period = formatDateRange(
+                e.startDate,
+                e.endDate,
+                isCurrent: e.isCurrent,
+              );
+              final subtitle = <String>[
+                if (e.organization.trim().isNotEmpty) e.organization.trim(),
+                if (period.isNotEmpty) period,
+              ].join(' · ');
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Card(
                   child: ListTile(
                     title: Text(e.title),
-                    subtitle: Text('${e.organization} · $period'),
+                    subtitle: subtitle.isNotEmpty ? Text(subtitle) : null,
                     trailing: IconButton(
                       onPressed: () {
                         setState(() => _experiences.removeAt(entry.key));
@@ -319,14 +183,17 @@ class _ExperienceEducationScreenState extends State<ExperienceEducationScreen> {
           else
             ..._education.asMap().entries.map((entry) {
               final ed = entry.value;
+              final years = formatDateRange(ed.startYear, ed.endYear);
+              final subtitle = <String>[
+                if (ed.program.trim().isNotEmpty) ed.program.trim(),
+                if (years.isNotEmpty) years,
+              ].join(' · ');
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Card(
                   child: ListTile(
                     title: Text(ed.institution),
-                    subtitle: Text(
-                      '${ed.program} · ${ed.startYear} – ${ed.endYear}',
-                    ),
+                    subtitle: subtitle.isNotEmpty ? Text(subtitle) : null,
                     trailing: IconButton(
                       onPressed: () {
                         setState(() => _education.removeAt(entry.key));
@@ -342,6 +209,212 @@ class _ExperienceEducationScreenState extends State<ExperienceEducationScreen> {
             }),
         ],
       ),
+    );
+  }
+}
+
+class _AddExperienceDialog extends StatefulWidget {
+  const _AddExperienceDialog({required this.id});
+
+  final String id;
+
+  @override
+  State<_AddExperienceDialog> createState() => _AddExperienceDialogState();
+}
+
+class _AddExperienceDialogState extends State<_AddExperienceDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _titleCtrl = TextEditingController();
+  final _orgCtrl = TextEditingController();
+  final _descCtrl = TextEditingController();
+  final _startCtrl = TextEditingController();
+  final _endCtrl = TextEditingController();
+  bool _isCurrent = false;
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    _orgCtrl.dispose();
+    _descCtrl.dispose();
+    _startCtrl.dispose();
+    _endCtrl.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    Navigator.of(context).pop(
+      ExperienceEntry(
+        id: widget.id,
+        title: _titleCtrl.text.trim(),
+        organization: _orgCtrl.text.trim(),
+        description: _descCtrl.text.trim(),
+        startDate: _startCtrl.text.trim(),
+        endDate: _isCurrent ? '' : _endCtrl.text.trim(),
+        isCurrent: _isCurrent,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: NexoraColors.bgSurfaceElevated,
+      title: const Text('Add Experience'),
+      content: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _titleCtrl,
+                validator: (v) =>
+                    (v?.trim().isEmpty ?? true) ? 'Title is required.' : null,
+                decoration: const InputDecoration(labelText: 'Title'),
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: _orgCtrl,
+                validator: (v) => (v?.trim().isEmpty ?? true)
+                    ? 'Organization is required.'
+                    : null,
+                decoration: const InputDecoration(labelText: 'Organization'),
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: _descCtrl,
+                maxLines: 3,
+                decoration: const InputDecoration(labelText: 'Description'),
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: _startCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Start (e.g., 2024)',
+                ),
+              ),
+              const SizedBox(height: 10),
+              if (!_isCurrent)
+                TextFormField(
+                  controller: _endCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'End (e.g., 2026)',
+                  ),
+                ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _isCurrent,
+                onChanged: (v) => setState(() => _isCurrent = v),
+                title: const Text('Currently working here'),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: _submit,
+          child: const Text('Add'),
+        ),
+      ],
+    );
+  }
+}
+
+class _AddEducationDialog extends StatefulWidget {
+  const _AddEducationDialog({required this.id});
+
+  final String id;
+
+  @override
+  State<_AddEducationDialog> createState() => _AddEducationDialogState();
+}
+
+class _AddEducationDialogState extends State<_AddEducationDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _instCtrl = TextEditingController();
+  final _progCtrl = TextEditingController();
+  final _startCtrl = TextEditingController();
+  final _endCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _instCtrl.dispose();
+    _progCtrl.dispose();
+    _startCtrl.dispose();
+    _endCtrl.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    Navigator.of(context).pop(
+      EducationEntry(
+        id: widget.id,
+        institution: _instCtrl.text.trim(),
+        program: _progCtrl.text.trim(),
+        startYear: _startCtrl.text.trim(),
+        endYear: _endCtrl.text.trim(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: NexoraColors.bgSurfaceElevated,
+      title: const Text('Add Education'),
+      content: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _instCtrl,
+                validator: (v) => (v?.trim().isEmpty ?? true)
+                    ? 'Institution is required.'
+                    : null,
+                decoration: const InputDecoration(labelText: 'Institution'),
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: _progCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Course / Program',
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: _startCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Start Year'),
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: _endCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'End Year'),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: _submit,
+          child: const Text('Add'),
+        ),
+      ],
     );
   }
 }

@@ -33,6 +33,7 @@ class NetworkScreen extends StatefulWidget {
 
 class _NetworkScreenState extends State<NetworkScreen> {
   final _searchController = TextEditingController();
+  final Set<String> _busyMemberIds = {};
   bool _showRequests = true;
   StreamSubscription<void>? _sub;
 
@@ -51,31 +52,64 @@ class _NetworkScreenState extends State<NetworkScreen> {
     super.dispose();
   }
 
+  void _showSnack(String message) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<void> _accept(ConnectionMember member) async {
-    await widget.networkRepository.acceptRequest(member.id);
-    final ble = widget.bleService;
-    final me = widget.currentProfile;
-    if (ble != null && me != null && member.ephemeralId.isNotEmpty) {
-      await ble.sendPeerAction(
-        targetEphemeralId: member.ephemeralId,
-        type: 'acc',
-        displayName: me.displayName,
-        headline: me.headline,
-        handle: me.effectiveHandle,
-      );
+    if (_busyMemberIds.contains(member.id)) return;
+    setState(() => _busyMemberIds.add(member.id));
+    try {
+      await widget.networkRepository.acceptRequest(member.id);
+      final ble = widget.bleService;
+      final me = widget.currentProfile;
+      if (ble != null && me != null && member.ephemeralId.isNotEmpty) {
+        final outcome = await ble.sendPeerAction(
+          targetEphemeralId: member.ephemeralId,
+          type: 'acc',
+          displayName: me.displayName,
+          headline: me.headline,
+          handle: me.effectiveHandle,
+        );
+        if (outcome != 'delivered') {
+          _showSnack('Accepted locally. Peer could not be notified nearby.');
+        }
+      }
+    } on NetworkFailure catch (e) {
+      _showSnack(e.message);
+    } catch (_) {
+      _showSnack('Could not accept request right now.');
+    } finally {
+      if (mounted) setState(() => _busyMemberIds.remove(member.id));
     }
   }
 
   Future<void> _decline(ConnectionMember member) async {
-    await widget.networkRepository.declineRequest(member.id);
-    final ble = widget.bleService;
-    final me = widget.currentProfile;
-    if (ble != null && me != null && member.ephemeralId.isNotEmpty) {
-      await ble.sendPeerAction(
-        targetEphemeralId: member.ephemeralId,
-        type: 'dec',
-        displayName: me.displayName,
-      );
+    if (_busyMemberIds.contains(member.id)) return;
+    setState(() => _busyMemberIds.add(member.id));
+    try {
+      await widget.networkRepository.declineRequest(member.id);
+      final ble = widget.bleService;
+      final me = widget.currentProfile;
+      if (ble != null && me != null && member.ephemeralId.isNotEmpty) {
+        final outcome = await ble.sendPeerAction(
+          targetEphemeralId: member.ephemeralId,
+          type: 'dec',
+          displayName: me.displayName,
+        );
+        if (outcome != 'delivered') {
+          _showSnack('Declined locally. Peer could not be notified nearby.');
+        }
+      }
+    } on NetworkFailure catch (e) {
+      _showSnack(e.message);
+    } catch (_) {
+      _showSnack('Could not decline request right now.');
+    } finally {
+      if (mounted) setState(() => _busyMemberIds.remove(member.id));
     }
   }
 
@@ -102,8 +136,18 @@ class _NetworkScreenState extends State<NetworkScreen> {
             child: TextField(
               controller: _searchController,
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search_rounded),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: _searchController.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Clear search',
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() {});
+                        },
+                        icon: const Icon(Icons.close_rounded, size: 18),
+                      ),
                 hintText: 'Search connections...',
               ),
             ),
@@ -206,14 +250,18 @@ class _NetworkScreenState extends State<NetworkScreen> {
                     children: [
                       Expanded(
                         child: ElevatedButton(
-                          onPressed: () => _accept(member),
+                          onPressed: _busyMemberIds.contains(member.id)
+                              ? null
+                              : () => _accept(member),
                           child: const Text('Accept'),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: OutlinedButton(
-                          onPressed: () => _decline(member),
+                          onPressed: _busyMemberIds.contains(member.id)
+                              ? null
+                              : () => _decline(member),
                           child: const Text('Decline'),
                         ),
                       ),
@@ -327,12 +375,18 @@ class _NetworkScreenState extends State<NetworkScreen> {
                 ),
                 IconButton(
                   tooltip: 'More options',
-                  onPressed: () {
-                    showSafetyActionSheet(
-                      context: context,
-                      member: member,
-                      repository: widget.networkRepository,
-                    );
+                  onPressed: () async {
+                    try {
+                      await showSafetyActionSheet(
+                        context: context,
+                        member: member,
+                        repository: widget.networkRepository,
+                      );
+                    } on NetworkFailure catch (e) {
+                      _showSnack(e.message);
+                    } catch (_) {
+                      _showSnack('Action could not be completed.');
+                    }
                   },
                   icon: const Icon(Icons.more_vert_rounded),
                 ),

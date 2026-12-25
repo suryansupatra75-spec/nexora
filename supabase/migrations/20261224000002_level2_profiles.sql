@@ -57,7 +57,8 @@ create table if not exists public.experiences (
   end_date date,
   is_current boolean not null default false,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  check (end_date is null or start_date is null or end_date >= start_date)
 );
 
 create index if not exists idx_experiences_user on public.experiences(user_id);
@@ -79,7 +80,8 @@ create table if not exists public.education (
   start_year smallint check (start_year is null or start_year between 1950 and 2100),
   end_year smallint check (end_year is null or end_year between 1950 and 2100),
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  check (end_year is null or start_year is null or end_year >= start_year)
 );
 
 create index if not exists idx_education_user on public.education(user_id);
@@ -144,6 +146,20 @@ alter table public.education enable row level security;
 alter table public.projects enable row level security;
 alter table public.notifications enable row level security;
 
+-- Enforce is_public on profiles once the column exists
+drop policy if exists "profiles_select_visible" on public.profiles;
+create policy "profiles_select_visible"
+  on public.profiles for select
+  to authenticated
+  using (
+    id = auth.uid()
+    or (
+      ((discovery_enabled = true and is_public = true)
+        or public.are_connected(auth.uid(), id))
+      and not public.is_blocked(auth.uid(), id)
+    )
+  );
+
 -- social_links: hidden links strictly owner-only
 create policy "social_links_select_visible"
   on public.social_links for select
@@ -157,7 +173,8 @@ create policy "social_links_select_visible"
         select 1 from public.profiles p
         where p.id = user_id
           and p.show_social_links = true
-          and (p.discovery_enabled = true or public.are_connected(auth.uid(), user_id))
+          and ((p.discovery_enabled = true and p.is_public = true)
+            or public.are_connected(auth.uid(), user_id))
       )
     )
   );
@@ -190,7 +207,8 @@ create policy "experiences_select_visible"
         select 1 from public.profiles p
         where p.id = user_id
           and p.show_experience = true
-          and (p.discovery_enabled = true or public.are_connected(auth.uid(), user_id))
+          and ((p.discovery_enabled = true and p.is_public = true)
+            or public.are_connected(auth.uid(), user_id))
       )
     )
   );
@@ -223,7 +241,8 @@ create policy "education_select_visible"
         select 1 from public.profiles p
         where p.id = user_id
           and p.show_experience = true
-          and (p.discovery_enabled = true or public.are_connected(auth.uid(), user_id))
+          and ((p.discovery_enabled = true and p.is_public = true)
+            or public.are_connected(auth.uid(), user_id))
       )
     )
   );
@@ -257,7 +276,8 @@ create policy "projects_select_visible"
         select 1 from public.profiles p
         where p.id = user_id
           and p.show_projects = true
-          and (p.discovery_enabled = true or public.are_connected(auth.uid(), user_id))
+          and ((p.discovery_enabled = true and p.is_public = true)
+            or public.are_connected(auth.uid(), user_id))
       )
     )
   );

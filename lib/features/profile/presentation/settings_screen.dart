@@ -32,6 +32,8 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   late UserProfile _currentProfile;
   bool _deleting = false;
+  bool _confirmingDelete = false;
+  bool _signingOut = false;
 
   @override
   void initState() {
@@ -96,32 +98,79 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Future<void> _confirmSignOut(BuildContext context) async {
+    if (_signingOut || _deleting) return;
+    _signingOut = true;
+    final bool? confirmed;
+    try {
+      confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) {
+          return AlertDialog(
+            backgroundColor: NexoraColors.bgSurfaceElevated,
+            title: const Text('Sign out?'),
+            content: const Text(
+              'You can sign back in at any time. '
+              'Discovery will stop while signed out.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('Sign Out'),
+              ),
+            ],
+          );
+        },
+      );
+      if (confirmed == true) {
+        await widget.authRepository.signOut();
+        if (context.mounted) {
+          Navigator.of(context).popUntil((route) => route.isFirst);
+        }
+      }
+    } finally {
+      _signingOut = false;
+    }
+  }
+
   Future<void> _confirmDelete(BuildContext context) async {
-    if (_deleting) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: NexoraColors.bgSurfaceElevated,
-          title: const Text('Delete account?'),
-          content: const Text(
-            'This removes your local profile, connections, messages, and '
-            'opportunities stored on this device. This cannot be undone.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
+    if (_deleting || _confirmingDelete) return;
+    _confirmingDelete = true;
+    final bool? confirmed;
+    try {
+      confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) {
+          return AlertDialog(
+            backgroundColor: NexoraColors.bgSurfaceElevated,
+            title: const Text('Delete account?'),
+            content: const Text(
+              'This removes your local profile, connections, messages, and '
+              'opportunities stored on this device. This cannot be undone.',
             ),
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              style: TextButton.styleFrom(foregroundColor: NexoraColors.error),
-              child: const Text('Delete'),
-            ),
-          ],
-        );
-      },
-    );
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                style: TextButton.styleFrom(
+                  foregroundColor: NexoraColors.error,
+                ),
+                child: const Text('Delete'),
+              ),
+            ],
+          );
+        },
+      );
+    } finally {
+      _confirmingDelete = false;
+    }
 
     if (confirmed != true || !mounted) return;
     setState(() => _deleting = true);
@@ -153,14 +202,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 const Divider(),
                 ListTile(
+                  enabled: !_deleting,
                   leading: const Icon(Icons.logout_rounded),
                   title: const Text('Sign Out'),
-                  onTap: () async {
-                    await widget.authRepository.signOut();
-                    if (context.mounted) {
-                      Navigator.of(context).popUntil((route) => route.isFirst);
-                    }
-                  },
+                  onTap: () => _confirmSignOut(context),
                 ),
                 const Divider(),
                 ListTile(

@@ -239,6 +239,26 @@ class UserProfile {
   }
 
   factory UserProfile.fromLocalJson(Map<String, dynamic> json) {
+    String asString(Object? raw, {String fallback = ''}) {
+      return raw is String ? raw : fallback;
+    }
+
+    bool asBool(Object? raw, {bool fallback = false}) {
+      return raw is bool ? raw : fallback;
+    }
+
+    int asInt(Object? raw, {int fallback = 0}) {
+      if (raw is int) return raw;
+      if (raw is num) return raw.toInt();
+      if (raw is String) return int.tryParse(raw.trim()) ?? fallback;
+      return fallback;
+    }
+
+    String? asNullableString(Object? raw) {
+      if (raw is String && raw.isNotEmpty) return raw;
+      return null;
+    }
+
     List<String> strList(Object? raw) {
       if (raw is! List) return const [];
       return raw.map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
@@ -249,11 +269,11 @@ class UserProfile {
       final out = <SocialLink>[];
       for (final item in raw) {
         if (item is! Map) continue;
-        final id = (item['id'] as String?)?.trim() ?? '';
-        final label = (item['label'] as String?)?.trim() ?? '';
-        final url = (item['url'] as String?)?.trim() ?? '';
+        final id = asString(item['id']).trim();
+        final label = asString(item['label']).trim();
+        final url = asString(item['url']).trim();
         if (id.isEmpty || url.isEmpty) continue;
-        final rawPlatform = (item['platform'] as String?) ?? '';
+        final rawPlatform = asString(item['platform']);
         final platform = SocialPlatform.values.firstWhere(
           (p) => p.name == rawPlatform,
           orElse: () => SocialPlatform.website,
@@ -264,8 +284,8 @@ class UserProfile {
             platform: platform,
             label: label.isEmpty ? platform.label : label,
             url: url,
-            isVisible: (item['isVisible'] as bool?) ?? true,
-            displayOrder: (item['displayOrder'] as int?) ?? 0,
+            isVisible: asBool(item['isVisible'], fallback: true),
+            displayOrder: asInt(item['displayOrder']),
           ),
         );
       }
@@ -280,25 +300,29 @@ class UserProfile {
       final out = <T>[];
       for (final item in raw) {
         if (item is Map) {
-          out.add(fromJson(Map<String, dynamic>.from(item)));
+          final safeMap = <String, dynamic>{
+            for (final entry in item.entries)
+              if (entry.key is String) entry.key as String: entry.value,
+          };
+          out.add(fromJson(safeMap));
         }
       }
       return out;
     }
 
     return UserProfile(
-      id: (json['id'] as String?) ?? '',
-      displayName: (json['displayName'] as String?) ?? '',
-      handle: (json['handle'] as String?) ?? '',
-      availabilityTag: (json['availabilityTag'] as String?) ?? '',
-      headline: (json['headline'] as String?) ?? '',
-      bio: (json['bio'] as String?) ?? '',
-      avatarUrl: json['avatarUrl'] as String?,
-      coverUrl: json['coverUrl'] as String?,
+      id: asString(json['id']),
+      displayName: asString(json['displayName']),
+      handle: asString(json['handle']),
+      availabilityTag: asString(json['availabilityTag']),
+      headline: asString(json['headline']),
+      bio: asString(json['bio']),
+      avatarUrl: asNullableString(json['avatarUrl']),
+      coverUrl: asNullableString(json['coverUrl']),
       galleryPaths: strList(json['galleryPaths']),
-      roleLabel: (json['roleLabel'] as String?) ?? '',
-      statusLabel: (json['statusLabel'] as String?) ?? '',
-      experienceSummary: (json['experienceSummary'] as String?) ?? '',
+      roleLabel: asString(json['roleLabel']),
+      statusLabel: asString(json['statusLabel']),
+      experienceSummary: asString(json['experienceSummary']),
       experiences: parseEntries(json['experiences'], ExperienceEntry.fromJson),
       education: parseEntries(json['education'], EducationEntry.fromJson),
       projects: parseEntries(json['projects'], ProjectEntry.fromJson),
@@ -307,14 +331,14 @@ class UserProfile {
       skills: strList(json['skills']),
       wantedSkills: strList(json['wantedSkills']),
       socialLinks: parseLinks(json['socialLinks']),
-      discoveryEnabled: (json['discoveryEnabled'] as bool?) ?? false,
-      showApproxPresence: (json['showApproxPresence'] as bool?) ?? true,
-      autoPauseHours: (json['autoPauseHours'] as int?) ?? 1,
-      isPublic: (json['isPublic'] as bool?) ?? true,
-      showBio: (json['showBio'] as bool?) ?? true,
-      showExperience: (json['showExperience'] as bool?) ?? true,
-      showProjects: (json['showProjects'] as bool?) ?? true,
-      showSocialLinks: (json['showSocialLinks'] as bool?) ?? true,
+      discoveryEnabled: asBool(json['discoveryEnabled']),
+      showApproxPresence: asBool(json['showApproxPresence'], fallback: true),
+      autoPauseHours: asInt(json['autoPauseHours'], fallback: 1),
+      isPublic: asBool(json['isPublic'], fallback: true),
+      showBio: asBool(json['showBio'], fallback: true),
+      showExperience: asBool(json['showExperience'], fallback: true),
+      showProjects: asBool(json['showProjects'], fallback: true),
+      showSocialLinks: asBool(json['showSocialLinks'], fallback: true),
     );
   }
 

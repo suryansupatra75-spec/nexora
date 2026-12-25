@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/nexora_colors.dart';
@@ -28,12 +30,22 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
   static const List<int> _autoPauseOptions = [1, 2, 4, 8];
 
   late UserProfile _profile;
+  StreamSubscription<void>? _networkSub;
   bool _deleting = false;
+  bool _confirmingDelete = false;
 
   @override
   void initState() {
     super.initState();
     _profile = widget.profile;
+    _subscribeNetwork();
+  }
+
+  void _subscribeNetwork() {
+    _networkSub?.cancel();
+    _networkSub = widget.networkRepository?.changes.listen((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
@@ -42,6 +54,15 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
     if (oldWidget.profile != widget.profile) {
       _profile = widget.profile;
     }
+    if (oldWidget.networkRepository != widget.networkRepository) {
+      _subscribeNetwork();
+    }
+  }
+
+  @override
+  void dispose() {
+    _networkSub?.cancel();
+    super.dispose();
   }
 
   void _update(UserProfile next) {
@@ -50,30 +71,39 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
   }
 
   Future<void> _confirmDeleteAccount() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: NexoraColors.bgSurfaceElevated,
-          title: const Text('Delete account?'),
-          content: const Text(
-            'This removes your local profile, connections, messages, and '
-            'opportunities on this device. This action cannot be undone.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
+    if (_deleting || _confirmingDelete) return;
+    _confirmingDelete = true;
+    final bool? confirmed;
+    try {
+      confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) {
+          return AlertDialog(
+            backgroundColor: NexoraColors.bgSurfaceElevated,
+            title: const Text('Delete account?'),
+            content: const Text(
+              'This removes your local profile, connections, messages, and '
+              'opportunities on this device. This action cannot be undone.',
             ),
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              style: TextButton.styleFrom(foregroundColor: NexoraColors.error),
-              child: const Text('Delete'),
-            ),
-          ],
-        );
-      },
-    );
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                style: TextButton.styleFrom(
+                  foregroundColor: NexoraColors.error,
+                ),
+                child: const Text('Delete'),
+              ),
+            ],
+          );
+        },
+      );
+    } finally {
+      _confirmingDelete = false;
+    }
 
     if (confirmed != true || !mounted) return;
     setState(() => _deleting = true);
@@ -238,8 +268,8 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                     : '${blockedIds.length} account(s) blocked',
               ),
               trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () {
-                Navigator.of(context).push(
+              onTap: () async {
+                await Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => BlockedUsersScreen(
                       initialBlockedIds:
@@ -251,6 +281,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                     ),
                   ),
                 );
+                if (mounted) setState(() {});
               },
             ),
           ),

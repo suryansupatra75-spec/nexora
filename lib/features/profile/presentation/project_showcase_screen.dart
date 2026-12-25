@@ -5,6 +5,19 @@ import '../../../core/validation/input_validators.dart';
 import '../../../core/widgets/state_cards.dart';
 import '../domain/profile_sections.dart';
 
+int _nextProjectId(Iterable<String> existingIds) {
+  var maxNum = 0;
+  final pattern = RegExp(r'^proj-(\d+)$');
+  for (final id in existingIds) {
+    final match = pattern.firstMatch(id);
+    if (match != null) {
+      final parsed = int.tryParse(match.group(1)!) ?? 0;
+      if (parsed > maxNum) maxNum = parsed;
+    }
+  }
+  return maxNum + 1;
+}
+
 /// Screen 13 — Project Showcase Manager.
 /// Strict HTTPS validation on external/repo URLs & public visibility toggle.
 class ProjectShowcaseScreen extends StatefulWidget {
@@ -24,136 +37,19 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
   void initState() {
     super.initState();
     _projects = List<ProjectEntry>.from(widget.initialProjects);
-    _nextId = _projects.length + 1;
+    _nextId = _nextProjectId(_projects.map((p) => p.id));
   }
 
   Future<void> _addProject() async {
-    final formKey = GlobalKey<FormState>();
-    final titleCtrl = TextEditingController();
-    final descCtrl = TextEditingController();
-    final techCtrl = TextEditingController();
-    final roleCtrl = TextEditingController();
-    final urlCtrl = TextEditingController();
-    final repoCtrl = TextEditingController();
-    var isPublic = true;
-
     final saved = await showDialog<ProjectEntry>(
       context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialog) {
-            return AlertDialog(
-              backgroundColor: NexoraColors.bgSurfaceElevated,
-              title: const Text('Add Project'),
-              content: Form(
-                key: formKey,
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      TextFormField(
-                        controller: titleCtrl,
-                        validator: (v) {
-                          final len = v?.trim().length ?? 0;
-                          if (len == 0) return 'Title is required.';
-                          if (len > 100) return 'Max 100 characters.';
-                          return null;
-                        },
-                        decoration: const InputDecoration(labelText: 'Title'),
-                      ),
-                      const SizedBox(height: 10),
-                      TextFormField(
-                        controller: descCtrl,
-                        maxLines: 3,
-                        decoration: const InputDecoration(
-                          labelText: 'Description',
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      TextFormField(
-                        controller: roleCtrl,
-                        decoration: const InputDecoration(labelText: 'Role'),
-                      ),
-                      const SizedBox(height: 10),
-                      TextFormField(
-                        controller: techCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Technologies (comma-separated)',
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      TextFormField(
-                        controller: urlCtrl,
-                        validator: (v) =>
-                            InputValidators.httpsUrl(v, required: false),
-                        decoration: const InputDecoration(
-                          labelText: 'Project URL (optional https://)',
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      TextFormField(
-                        controller: repoCtrl,
-                        validator: (v) =>
-                            InputValidators.httpsUrl(v, required: false),
-                        decoration: const InputDecoration(
-                          labelText: 'GitHub Repo (optional https://)',
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        value: isPublic,
-                        onChanged: (v) => setDialog(() => isPublic = v),
-                        title: const Text('Visible on public profile'),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: const Text('Cancel'),
-                ),
-                TextButton(
-                  onPressed: () {
-                    if (!(formKey.currentState?.validate() ?? false)) return;
-                    final techs = techCtrl.text
-                        .split(',')
-                        .map((s) => s.trim())
-                        .where((s) => s.isNotEmpty)
-                        .toList();
-                    Navigator.of(dialogContext).pop(
-                      ProjectEntry(
-                        id: 'proj-${_nextId++}',
-                        title: titleCtrl.text.trim(),
-                        description: descCtrl.text.trim(),
-                        roleLabel: roleCtrl.text.trim(),
-                        technologies: techs,
-                        projectUrl: urlCtrl.text.trim(),
-                        repoUrl: repoCtrl.text.trim(),
-                        isPublic: isPublic,
-                      ),
-                    );
-                  },
-                  child: const Text('Add'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      builder: (_) => _AddProjectDialog(id: 'proj-$_nextId'),
     );
-
-    titleCtrl.dispose();
-    descCtrl.dispose();
-    techCtrl.dispose();
-    roleCtrl.dispose();
-    urlCtrl.dispose();
-    repoCtrl.dispose();
-
     if (saved != null && mounted) {
-      setState(() => _projects.add(saved));
+      setState(() {
+        _nextId++;
+        _projects.add(saved);
+      });
     }
   }
 
@@ -232,6 +128,17 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
                             ),
                           ],
                         ),
+                        if (p.roleLabel.isNotEmpty) ...[
+                          Text(
+                            p.roleLabel,
+                            style: const TextStyle(
+                              color: NexoraColors.textMuted,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                        ],
                         if (p.description.isNotEmpty)
                           Text(
                             p.description,
@@ -240,6 +147,30 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
                               fontSize: 13,
                             ),
                           ),
+                        if (p.projectUrl.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            p.projectUrl,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: NexoraColors.accent,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                        if (p.repoUrl.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            p.repoUrl,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: NexoraColors.textMuted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
                         if (p.technologies.isNotEmpty) ...[
                           const SizedBox(height: 10),
                           Wrap(
@@ -264,6 +195,137 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
                 );
               },
             ),
+    );
+  }
+}
+
+class _AddProjectDialog extends StatefulWidget {
+  const _AddProjectDialog({required this.id});
+
+  final String id;
+
+  @override
+  State<_AddProjectDialog> createState() => _AddProjectDialogState();
+}
+
+class _AddProjectDialogState extends State<_AddProjectDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _titleCtrl = TextEditingController();
+  final _descCtrl = TextEditingController();
+  final _techCtrl = TextEditingController();
+  final _roleCtrl = TextEditingController();
+  final _urlCtrl = TextEditingController();
+  final _repoCtrl = TextEditingController();
+  bool _isPublic = true;
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    _descCtrl.dispose();
+    _techCtrl.dispose();
+    _roleCtrl.dispose();
+    _urlCtrl.dispose();
+    _repoCtrl.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    final techs = _techCtrl.text
+        .split(',')
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+    Navigator.of(context).pop(
+      ProjectEntry(
+        id: widget.id,
+        title: _titleCtrl.text.trim(),
+        description: _descCtrl.text.trim(),
+        roleLabel: _roleCtrl.text.trim(),
+        technologies: techs,
+        projectUrl: _urlCtrl.text.trim(),
+        repoUrl: _repoCtrl.text.trim(),
+        isPublic: _isPublic,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: NexoraColors.bgSurfaceElevated,
+      title: const Text('Add Project'),
+      content: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _titleCtrl,
+                validator: (v) {
+                  final len = v?.trim().length ?? 0;
+                  if (len == 0) return 'Title is required.';
+                  if (len > 100) return 'Max 100 characters.';
+                  return null;
+                },
+                decoration: const InputDecoration(labelText: 'Title'),
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: _descCtrl,
+                maxLines: 3,
+                decoration: const InputDecoration(labelText: 'Description'),
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: _roleCtrl,
+                decoration: const InputDecoration(labelText: 'Role'),
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: _techCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Technologies (comma-separated)',
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: _urlCtrl,
+                validator: (v) => InputValidators.httpsUrl(v, required: false),
+                decoration: const InputDecoration(
+                  labelText: 'Project URL (optional https://)',
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: _repoCtrl,
+                validator: (v) => InputValidators.httpsUrl(v, required: false),
+                decoration: const InputDecoration(
+                  labelText: 'GitHub Repo (optional https://)',
+                ),
+              ),
+              const SizedBox(height: 8),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _isPublic,
+                onChanged: (v) => setState(() => _isPublic = v),
+                title: const Text('Visible on public profile'),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: _submit,
+          child: const Text('Add'),
+        ),
+      ],
     );
   }
 }

@@ -7,6 +7,7 @@ import '../../core/theme/nexora_colors.dart';
 import '../../core/widgets/state_cards.dart';
 import '../network/domain/network_models.dart';
 import '../profile/domain/user_profile.dart';
+import '../profile/presentation/profile_photo_view.dart';
 import 'chat_screen.dart';
 
 /// Tab 4: Messages list matching Stitch (`NEXORA - Messages`).
@@ -65,8 +66,18 @@ class _MessagesScreenState extends State<MessagesScreen> {
             child: TextField(
               controller: _searchController,
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search_rounded),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: _searchController.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Clear search',
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() {});
+                        },
+                        icon: const Icon(Icons.close_rounded, size: 18),
+                      ),
                 hintText: 'Search conversations...',
               ),
             ),
@@ -97,22 +108,13 @@ class _MessagesScreenState extends State<MessagesScreen> {
                       final unread = widget.networkRepository.unreadCountFrom(
                         member.id,
                       );
-                      final initial = member.displayName.isNotEmpty
-                          ? member.displayName[0].toUpperCase()
-                          : 'N';
-
                       return ListTile(
                         minVerticalPadding: 14,
-                        leading: CircleAvatar(
-                          backgroundColor:
-                              NexoraColors.primary.withOpacity(0.18),
-                          child: Text(
-                            initial,
-                            style: const TextStyle(
-                              color: NexoraColors.textPrimary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                        leading: ProfileAvatar(
+                          name: member.displayName,
+                          source: member.avatarUrl,
+                          size: 42,
+                          fontSize: 15,
                         ),
                         title: Text(
                           member.displayName,

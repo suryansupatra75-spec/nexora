@@ -32,6 +32,8 @@ class InMemoryExploreRepository implements ExploreRepository {
   final Set<String> _savedOpportunityIds = {};
   final Set<String> _requestedSwapPeerIds = {};
   final Set<String> _deletedDuringRaceIds = {};
+  final Set<String> _removedSavedIds = {};
+  final Set<String> _removedInterestIds = {};
   List<String> _teachingSkills;
   List<String> _learningSkills;
   final _changesController = StreamController<void>.broadcast();
@@ -123,8 +125,16 @@ class InMemoryExploreRepository implements ExploreRepository {
     final restoredSwaps = strList(json['requestedSwapPeerIds']);
 
     if (_mutatedBeforeRestore) {
-      _expressedInterestIds.addAll(restoredInterests);
-      _savedOpportunityIds.addAll(restoredSaved);
+      for (final id in restoredInterests) {
+        if (!_removedInterestIds.contains(id)) {
+          _expressedInterestIds.add(id);
+        }
+      }
+      for (final id in restoredSaved) {
+        if (!_removedSavedIds.contains(id)) {
+          _savedOpportunityIds.add(id);
+        }
+      }
       _requestedSwapPeerIds.addAll(restoredSwaps);
       if (_teachingSkills.isEmpty) {
         _teachingSkills = _normalizeList(strList(json['teachingSkills']));
@@ -446,6 +456,9 @@ class InMemoryExploreRepository implements ExploreRepository {
     _markMutated();
     if (!_expressedInterestIds.remove(opportunityId)) {
       _expressedInterestIds.add(opportunityId);
+      _removedInterestIds.remove(opportunityId);
+    } else if (!_restored) {
+      _removedInterestIds.add(opportunityId);
     }
     _notify();
   }
@@ -458,6 +471,9 @@ class InMemoryExploreRepository implements ExploreRepository {
     _markMutated();
     if (!_savedOpportunityIds.remove(opportunityId)) {
       _savedOpportunityIds.add(opportunityId);
+      _removedSavedIds.remove(opportunityId);
+    } else if (!_restored) {
+      _removedSavedIds.add(opportunityId);
     }
     _notify();
   }
@@ -475,6 +491,7 @@ class InMemoryExploreRepository implements ExploreRepository {
 
   @override
   void syncPeerProfiles(List<SkillExchangeProfile> peers) {
+    if (peers.isEmpty && (!_restored || _peerProfiles.isEmpty)) return;
     final seen = <String>{};
     _peerProfiles.clear();
     for (final peer in peers) {
@@ -487,12 +504,13 @@ class InMemoryExploreRepository implements ExploreRepository {
   }
 
   @override
-  List<SkillMatch> findComplementaryMatches() {
+  List<SkillMatch> findComplementaryMatches({String? excludeUserId}) {
     final myTeachLower = _teachingSkills.map((s) => s.toLowerCase()).toSet();
     final myLearnLower = _learningSkills.map((s) => s.toLowerCase()).toSet();
 
     final matches = <SkillMatch>[];
     for (final peer in _peerProfiles) {
+      if (excludeUserId != null && peer.userId == excludeUserId) continue;
       final theyTeachYou = peer.canTeach
           .where((s) => myLearnLower.contains(s.toLowerCase()))
           .toList();
@@ -544,6 +562,8 @@ class InMemoryExploreRepository implements ExploreRepository {
     _resetCalled = true;
     _mutatedBeforeRestore = false;
     _deletedDuringRaceIds.clear();
+    _removedSavedIds.clear();
+    _removedInterestIds.clear();
     _opportunities.clear();
     _peerProfiles.clear();
     _expressedInterestIds.clear();

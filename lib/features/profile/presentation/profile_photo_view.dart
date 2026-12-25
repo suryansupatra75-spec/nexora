@@ -13,6 +13,7 @@ class ProfilePhotoView extends StatelessWidget {
     this.fit = BoxFit.cover,
     this.width,
     this.height,
+    this.cacheWidth,
     this.fallback,
   });
 
@@ -20,6 +21,7 @@ class ProfilePhotoView extends StatelessWidget {
   final BoxFit fit;
   final double? width;
   final double? height;
+  final int? cacheWidth;
   final Widget? fallback;
 
   Widget _buildFallback() {
@@ -42,6 +44,7 @@ class ProfilePhotoView extends StatelessWidget {
         trimmed,
         width: width,
         height: height,
+        cacheWidth: cacheWidth,
         fit: fit,
         errorBuilder: (_, __, ___) => _buildFallback(),
       );
@@ -50,6 +53,7 @@ class ProfilePhotoView extends StatelessWidget {
       File(trimmed),
       width: width,
       height: height,
+      cacheWidth: cacheWidth,
       fit: fit,
       errorBuilder: (_, __, ___) => _buildFallback(),
     );
@@ -89,6 +93,8 @@ class ProfileAvatar extends StatelessWidget {
       ),
     );
 
+    final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2.0;
+    final decodeWidth = (size * dpr).round();
     return Container(
       width: size,
       height: size,
@@ -104,6 +110,7 @@ class ProfileAvatar extends StatelessWidget {
           source: source,
           width: size,
           height: size,
+          cacheWidth: decodeWidth > 0 ? decodeWidth : null,
           fallback: fallback,
         ),
       ),

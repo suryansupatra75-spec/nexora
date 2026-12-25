@@ -72,11 +72,11 @@ abstract final class InputValidators {
     return null;
   }
 
-  /// Validates image extension and max file size (5 MB default).
+  /// Validates image extension and max file size (8 MB default).
   static String? imageUpload({
     required String fileName,
     required int sizeBytes,
-    int maxBytes = 5 * 1024 * 1024,
+    int maxBytes = 8 * 1024 * 1024,
   }) {
     final lower = fileName.trim().toLowerCase();
     final allowed = lower.endsWith('.jpg') ||
@@ -85,7 +85,7 @@ abstract final class InputValidators {
         lower.endsWith('.webp');
     if (!allowed) return 'Only JPG, PNG, or WebP images are supported.';
     if (sizeBytes <= 0) return 'Selected image file is empty.';
-    if (sizeBytes > maxBytes) return 'Image must be 5 MB or smaller.';
+    if (sizeBytes > maxBytes) return 'Image must be 8 MB or smaller.';
     return null;
   }
 }

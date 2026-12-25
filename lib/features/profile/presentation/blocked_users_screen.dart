@@ -22,6 +22,7 @@ class BlockedUsersScreen extends StatefulWidget {
 
 class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
   late final Set<String> _blockedIds;
+  final Set<String> _unblockingIds = <String>{};
 
   @override
   void initState() {
@@ -29,19 +30,42 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
     _blockedIds = Set<String>.from(widget.initialBlockedIds);
   }
 
+  String _labelFor(String id) {
+    final raw = (widget.blockedNames[id] ?? '').trim();
+    return raw.isNotEmpty ? raw : 'Blocked Member';
+  }
+
   Future<void> _unblock(String id) async {
-    await widget.onUnblock?.call(id);
-    if (mounted) {
+    if (_unblockingIds.contains(id)) return;
+    setState(() => _unblockingIds.add(id));
+    try {
+      await widget.onUnblock?.call(id);
+      if (!mounted) return;
       setState(() => _blockedIds.remove(id));
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('User unblocked')),
       );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not unblock user. Try again.')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _unblockingIds.remove(id));
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final ids = _blockedIds.toList()..sort();
+    final ids = _blockedIds.toList()
+      ..sort((a, b) {
+        final cmp = _labelFor(a)
+            .toLowerCase()
+            .compareTo(_labelFor(b).toLowerCase());
+        return cmp != 0 ? cmp : a.compareTo(b);
+      });
 
     return Scaffold(
       appBar: AppBar(title: const Text('Blocked Users')),
@@ -52,7 +76,8 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                 icon: Icons.shield_outlined,
                 title: 'No blocked accounts',
                 message:
-                    'Anyone you block cannot send connection requests, message you, or see your profile.',
+                    'Anyone you block cannot send connection requests, '
+                    'message you, or see your profile.',
               ),
             )
           : ListView.separated(
@@ -63,6 +88,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                 final id = ids[index];
                 final rawName = (widget.blockedNames[id] ?? '').trim();
                 final label = rawName.isNotEmpty ? rawName : 'Blocked Member';
+                final busy = _unblockingIds.contains(id);
                 return ListTile(
                   leading: const CircleAvatar(
                     backgroundColor: NexoraColors.bgSurfaceElevated,
@@ -88,8 +114,14 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                     ),
                   ),
                   trailing: TextButton(
-                    onPressed: () => _unblock(id),
-                    child: const Text('Unblock'),
+                    onPressed: busy ? null : () => _unblock(id),
+                    child: busy
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Unblock'),
                   ),
                 );
               },

@@ -44,11 +44,11 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
     super.dispose();
   }
 
-  Opportunity _liveOpportunity() {
+  Opportunity? _liveOpportunity() {
     for (final item in widget.repository.opportunities) {
       if (item.id == widget.opportunity.id) return item;
     }
-    return widget.opportunity;
+    return null;
   }
 
   void _showSnack(String message) {
@@ -143,6 +143,40 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final opp = _liveOpportunity();
+    if (opp == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Opportunity')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.info_outline_rounded,
+                  size: 36,
+                  color: NexoraColors.textMuted,
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Opportunity no longer available',
+                  style: TextStyle(
+                    color: NexoraColors.textPrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                OutlinedButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Go Back'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     final isNeed = opp.kind == OpportunityKind.need;
     final badgeColor = isNeed ? NexoraColors.secondary : NexoraColors.primary;
     final isMine = opp.authorId == widget.currentUserId;

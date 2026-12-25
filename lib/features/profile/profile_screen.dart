@@ -126,20 +126,40 @@ class ProfileScreen extends StatelessWidget {
     }
   }
 
-  void _copyHandle(BuildContext context) {
+  Future<void> _copyHandle(BuildContext context) async {
     final handleText = '@${profile.effectiveHandle}';
-    Clipboard.setData(ClipboardData(text: handleText));
+    await Clipboard.setData(ClipboardData(text: handleText));
+    if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Handle copied')),
     );
   }
 
+  bool _isLocalMediaPath(String? path) {
+    final trimmed = (path ?? '').trim();
+    final lower = trimmed.toLowerCase();
+    return trimmed.isNotEmpty &&
+        !lower.startsWith('https://') &&
+        !lower.startsWith('http://');
+  }
+
   Future<void> _deleteMediaSafely(String path) async {
+    if (!_isLocalMediaPath(path)) return;
     final picker = mediaPickerService ?? MethodChannelMediaPickerService();
     try {
       await picker.deleteMedia(path);
     } catch (_) {
       // Ignore cleanup errors when the file is already absent.
+    }
+  }
+
+  void _deleteIfUnused(String? oldPath, UserProfile next) {
+    if (!_isLocalMediaPath(oldPath)) return;
+    final stillUsed = oldPath == next.avatarUrl ||
+        oldPath == next.coverUrl ||
+        next.galleryPaths.contains(oldPath);
+    if (!stillUsed) {
+      _deleteMediaSafely(oldPath!);
     }
   }
 
@@ -151,12 +171,16 @@ class ProfileScreen extends StatelessWidget {
           photos: current.galleryPaths,
           initialIndex: index,
           onSetAsAvatar: (path) {
+            final previous = current.avatarUrl;
             current = current.copyWith(avatarUrl: path);
             onProfileChanged(current);
+            _deleteIfUnused(previous, current);
           },
           onSetAsCover: (path) {
+            final previous = current.coverUrl;
             current = current.copyWith(coverUrl: path);
             onProfileChanged(current);
+            _deleteIfUnused(previous, current);
           },
           onRemove: (path) {
             final nextPaths = current.galleryPaths
@@ -164,11 +188,7 @@ class ProfileScreen extends StatelessWidget {
                 .toList(growable: false);
             current = current.copyWith(galleryPaths: nextPaths);
             onProfileChanged(current);
-            final stillUsed =
-                path == current.avatarUrl || path == current.coverUrl;
-            if (!stillUsed && !path.startsWith('https://')) {
-              _deleteMediaSafely(path);
-            }
+            _deleteIfUnused(path, current);
           },
         ),
       ),
@@ -320,7 +340,13 @@ class ProfileScreen extends StatelessWidget {
         ? 'Visible nearby · Rotating ID'
         : 'Hidden nearby · Tap to turn on';
     final completion = profile.completionPercent;
-    final tags = <String>[...profile.skills, ...profile.interests];
+    final seenTags = <String>{};
+    final tags = <String>[
+      for (final tag in [...profile.skills, ...profile.interests])
+        if (seenTags.add(tag.toLowerCase())) tag,
+    ];
+    final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2.0;
+    final thumbCacheWidth = (96 * dpr).round();
 
     return Scaffold(
       backgroundColor: NexoraColors.bgCanvas,
@@ -416,6 +442,38 @@ class ProfileScreen extends StatelessWidget {
                   label: statusText,
                   onTap: () => _openPrivacySettings(context),
                 ),
+                if (!profile.isPublic) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: NexoraColors.bgSurface,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: NexoraColors.borderSubtle),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.lock_outline_rounded,
+                          size: 13,
+                          color: NexoraColors.textMuted,
+                        ),
+                        SizedBox(width: 6),
+                        Text(
+                          'Profile is private · Hidden from others',
+                          style: TextStyle(
+                            color: NexoraColors.textMuted,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 if (completion < 100) ...[
                   const SizedBox(height: 16),
                   _CompletionMeter(
@@ -477,6 +535,7 @@ class ProfileScreen extends StatelessWidget {
                       child: ProfilePhotoView(
                         source: profile.galleryPaths[index],
                         fit: BoxFit.cover,
+                        cacheWidth: thumbCacheWidth,
                       ),
                     ),
                   );
