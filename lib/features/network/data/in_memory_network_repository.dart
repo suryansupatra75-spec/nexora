@@ -262,12 +262,13 @@ class InMemoryNetworkRepository implements NetworkRepository {
       final existing = _members[existingIdx];
       // If the peer already sent an incoming request, mutual tap accepts it!
       if (existing.status == ConnectionStatus.pending && existing.isIncoming) {
+        final nextEphemeral = member.ephemeralId.isNotEmpty
+            ? member.ephemeralId
+            : existing.ephemeralId;
         _members[existingIdx] = existing.copyWith(
           status: ConnectionStatus.accepted,
           avatarUrl: member.avatarUrl ?? existing.avatarUrl,
-          ephemeralId: member.ephemeralId.isNotEmpty
-              ? member.ephemeralId
-              : existing.ephemeralId,
+          ephemeralId: nextEphemeral,
         );
         _addNotification(
           NetworkNotificationKind.connectionAccepted,
@@ -306,15 +307,17 @@ class InMemoryNetworkRepository implements NetworkRepository {
       }
       // Two-sided connect: auto-accept when we already sent outgoing pending!
       if (existing.status == ConnectionStatus.pending && !existing.isIncoming) {
+        final nextHeadline = member.headline.isNotEmpty
+            ? member.headline
+            : existing.headline;
+        final nextEphemeral = member.ephemeralId.isNotEmpty
+            ? member.ephemeralId
+            : existing.ephemeralId;
         _members[idx] = existing.copyWith(
           status: ConnectionStatus.accepted,
-          headline: member.headline.isNotEmpty
-              ? member.headline
-              : existing.headline,
+          headline: nextHeadline,
           avatarUrl: member.avatarUrl ?? existing.avatarUrl,
-          ephemeralId: member.ephemeralId.isNotEmpty
-              ? member.ephemeralId
-              : existing.ephemeralId,
+          ephemeralId: nextEphemeral,
         );
         _addNotification(
           NetworkNotificationKind.connectionAccepted,
@@ -324,10 +327,11 @@ class InMemoryNetworkRepository implements NetworkRepository {
         _notify();
         return ConnectionStatus.accepted;
       }
+      final nextEphemeral = member.ephemeralId.isNotEmpty
+          ? member.ephemeralId
+          : existing.ephemeralId;
       _members[idx] = existing.copyWith(
-        ephemeralId: member.ephemeralId.isNotEmpty
-            ? member.ephemeralId
-            : existing.ephemeralId,
+        ephemeralId: nextEphemeral,
         avatarUrl: member.avatarUrl ?? existing.avatarUrl,
       );
       _notify();
@@ -345,12 +349,13 @@ class InMemoryNetworkRepository implements NetworkRepository {
         isIncoming: true,
       ),
     );
+    final noteBody = member.headline.isNotEmpty
+        ? member.headline
+        : 'Open Network to accept or decline.';
     _addNotification(
       NetworkNotificationKind.connectionRequest,
       '${member.displayName} wants to connect',
-      member.headline.isNotEmpty
-          ? member.headline
-          : 'Open Network to accept or decline.',
+      noteBody,
     );
     _notify();
     return ConnectionStatus.pending;
@@ -382,12 +387,14 @@ class InMemoryNetworkRepository implements NetworkRepository {
     } else {
       final existing = _members[idx];
       if (existing.status == ConnectionStatus.accepted) return;
+      final nextHeadline = headline.isNotEmpty ? headline : existing.headline;
+      final nextEphemeral =
+          ephemeralId.isNotEmpty ? ephemeralId : existing.ephemeralId;
       _members[idx] = existing.copyWith(
         status: ConnectionStatus.accepted,
-        headline: headline.isNotEmpty ? headline : existing.headline,
+        headline: nextHeadline,
         avatarUrl: avatarUrl ?? existing.avatarUrl,
-        ephemeralId:
-            ephemeralId.isNotEmpty ? ephemeralId : existing.ephemeralId,
+        ephemeralId: nextEphemeral,
       );
     }
     _addNotification(
