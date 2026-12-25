@@ -59,13 +59,13 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final ids = _blockedIds.toList()
-      ..sort((a, b) {
-        final left = _labelFor(a).toLowerCase();
-        final right = _labelFor(b).toLowerCase();
-        final cmp = left.compareTo(right);
-        return cmp != 0 ? cmp : a.compareTo(b);
-      });
+    final ids = _blockedIds.toList();
+    ids.sort((a, b) {
+      final left = _labelFor(a).toLowerCase();
+      final right = _labelFor(b).toLowerCase();
+      final cmp = left.compareTo(right);
+      return cmp != 0 ? cmp : a.compareTo(b);
+    });
 
     return Scaffold(
       appBar: AppBar(title: const Text('Blocked Users')),
