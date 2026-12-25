@@ -107,6 +107,7 @@ class _NexoraAppState extends State<NexoraApp> {
   Future<void> _handleDeleteAccountCleanup() async {
     await _bleService.stopDiscovery();
     await _bleService.clearPeerAvatars();
+    await _mediaPickerService.clearAllMedia();
     await _networkRepository.reset();
     await _exploreRepository.reset(clearStorage: true);
   }

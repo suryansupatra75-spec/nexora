@@ -10,8 +10,8 @@ import '../../core/theme/nexora_colors.dart';
 import '../../core/widgets/nexora_logo.dart';
 import '../../core/widgets/state_cards.dart';
 import '../explore/domain/explore_models.dart';
-import '../messages/chat_screen.dart';
 import '../network/domain/network_models.dart';
+import '../network/presentation/connection_details_screen.dart';
 import '../network/presentation/safety_sheet.dart';
 import '../notifications/notifications_screen.dart';
 import '../profile/domain/user_profile.dart';
@@ -67,6 +67,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
 
   final Map<String, NearbySignal> _signalsByToken = {};
   final Map<String, UserProfile> _resolvedById = {};
+  final _historyChangesController = StreamController<void>.broadcast();
   bool _resolving = false;
   String? _resolveMessage;
   StreamSubscription<NearbySignal>? _signalSubscription;
@@ -91,6 +92,9 @@ class _NearbyScreenState extends State<NearbyScreen> {
         _signalsByToken[signal.ephemeralId] = merged;
         if (isNew || changed) {
           setState(() {});
+          if (!_historyChangesController.isClosed) {
+            _historyChangesController.add(null);
+          }
           _persistSignals();
           if (merged.hasPreview) {
             widget.networkRepository?.updateMemberEphemeralId(
@@ -209,6 +213,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
   void dispose() {
     _signalSubscription?.cancel();
     _networkSub?.cancel();
+    _historyChangesController.close();
     super.dispose();
   }
 
@@ -611,6 +616,8 @@ class _NearbyScreenState extends State<NearbyScreen> {
                 MaterialPageRoute<void>(
                   builder: (_) => DiscoveryHistoryScreen(
                     initialSignals: _signalsByToken.values.toList(),
+                    changes: _historyChangesController.stream,
+                    signalsProvider: () => _signalsByToken.values.toList(),
                     connectionStateFor: (sig) {
                       final p = _profileFromSignal(sig);
                       return _connectionStateFor(p.id);
@@ -653,10 +660,20 @@ class _NearbyScreenState extends State<NearbyScreen> {
                     onOpenMember: widget.networkRepository == null
                         ? null
                         : (member) {
+                            if (member.status != ConnectionStatus.accepted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Open Network to accept or decline',
+                                  ),
+                                ),
+                              );
+                              return;
+                            }
                             final myId = widget.currentProfile?.id ?? '';
                             Navigator.of(context).push(
                               MaterialPageRoute<void>(
-                                builder: (_) => ChatScreen(
+                                builder: (_) => ConnectionDetailsScreen(
                                   member: member,
                                   currentUserId: myId,
                                   networkRepository: widget.networkRepository!,

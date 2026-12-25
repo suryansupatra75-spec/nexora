@@ -8,10 +8,12 @@ class BlockedUsersScreen extends StatefulWidget {
   const BlockedUsersScreen({
     super.key,
     this.initialBlockedIds = const {},
+    this.blockedNames = const {},
     this.onUnblock,
   });
 
   final Set<String> initialBlockedIds;
+  final Map<String, String> blockedNames;
   final Future<void> Function(String userId)? onUnblock;
 
   @override
@@ -59,6 +61,8 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
               separatorBuilder: (_, __) => const Divider(),
               itemBuilder: (context, index) {
                 final id = ids[index];
+                final rawName = (widget.blockedNames[id] ?? '').trim();
+                final label = rawName.isNotEmpty ? rawName : 'Blocked Member';
                 return ListTile(
                   leading: const CircleAvatar(
                     backgroundColor: NexoraColors.bgSurfaceElevated,
@@ -68,12 +72,14 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                       size: 20,
                     ),
                   ),
-                  title: const Text(
-                    'Blocked Member',
-                    style: TextStyle(color: NexoraColors.textPrimary),
+                  title: Text(
+                    label,
+                    style: const TextStyle(color: NexoraColors.textPrimary),
                   ),
                   subtitle: Text(
-                    'Hidden from your network ($id)',
+                    rawName.isNotEmpty
+                        ? 'Hidden from your network'
+                        : 'Hidden from your network ($id)',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(

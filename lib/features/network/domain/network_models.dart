@@ -154,9 +154,11 @@ abstract class NetworkRepository {
   List<ConnectionMember> get pendingRequests;
   List<ConnectionMember> get acceptedConnections;
   Set<String> get blockedUserIds;
+  Map<String, String> get blockedMemberNames;
   List<SafetyReport> get reports;
   List<NetworkNotification> get notifications;
   int get unreadNotificationCount;
+  int get totalUnreadMessages;
 
   Stream<void> get changes;
 
@@ -185,6 +187,9 @@ abstract class NetworkRepository {
     required String memberId,
     required String displayName,
     required String body,
+    String headline = '',
+    String handle = '',
+    String? avatarUrl,
   });
   Future<void> reportUser({
     required String memberId,

@@ -1,13 +1,71 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexora/core/ble/ble_models.dart';
+import 'package:nexora/core/ble/ble_service.dart';
 import 'package:nexora/core/storage/local_store.dart';
 import 'package:nexora/features/explore/data/in_memory_explore_repository.dart';
 import 'package:nexora/features/explore/domain/explore_models.dart';
+import 'package:nexora/features/messages/messages_screen.dart';
 import 'package:nexora/features/network/data/in_memory_network_repository.dart';
 import 'package:nexora/features/network/domain/network_models.dart';
 import 'package:nexora/features/profile/domain/profile_sections.dart';
 import 'package:nexora/features/profile/domain/user_profile.dart';
+import 'package:nexora/features/profile/presentation/blocked_users_screen.dart';
 import 'package:nexora/features/profile/presentation/privacy_settings_screen.dart';
+
+class _MsgBleService implements BleService {
+  final List<({String target, String type, String body})> sentActions = [];
+
+  @override
+  Future<DiscoveryState> getStatus() async => DiscoveryState.idle;
+
+  @override
+  Future<DiscoveryState> startDiscovery({
+    required String ephemeralId,
+    Map<String, Object?>? publicPreview,
+  }) async =>
+      DiscoveryState.active;
+
+  @override
+  Future<DiscoveryState> pauseDiscovery() async => DiscoveryState.paused;
+
+  @override
+  Future<DiscoveryState> stopDiscovery() async => DiscoveryState.idle;
+
+  @override
+  Future<void> openAppSettings() async {}
+
+  @override
+  Future<void> updatePublicPreview(Map<String, Object?> publicPreview) async {}
+
+  @override
+  Future<void> updateLocalAvatar(String? avatarPath) async {}
+
+  @override
+  Future<void> clearPeerAvatars() async {}
+
+  @override
+  Future<void> updateBlockedNames(List<String> names) async {}
+
+  @override
+  Future<String> sendPeerAction({
+    required String targetEphemeralId,
+    required String type,
+    required String displayName,
+    String headline = '',
+    String handle = '',
+    String body = '',
+  }) async {
+    sentActions.add((target: targetEphemeralId, type: type, body: body));
+    return 'delivered';
+  }
+
+  @override
+  Stream<NearbySignal> get nearbySignals => const Stream.empty();
+
+  @override
+  Stream<PeerConnectionAction> get peerActions => const Stream.empty();
+}
 
 void main() {
   test('profile entries round-trip JSON and toBlePreview respects privacy', () {
@@ -228,5 +286,135 @@ void main() {
 
     expect(repo.blockedUserIds.contains('peer_blocked'), isFalse);
     expect(find.text('No blocked accounts'), findsOneWidget);
+  });
+
+  test('totalUnreadMessages and blockedMemberNames track state and persist',
+      () async {
+    final store = InMemoryLocalStore();
+    final repo = InMemoryNetworkRepository(localStore: store);
+    addTearDown(repo.dispose);
+
+    const peer1 = ConnectionMember(
+      id: 'peer_maya',
+      displayName: 'Maya Lin',
+      headline: 'Product Designer',
+      ephemeralId: '1111111111111111',
+    );
+    const peer2 = ConnectionMember(
+      id: 'peer_leo',
+      displayName: 'Leo Park',
+      headline: 'Backend Dev',
+      ephemeralId: '2222222222222222',
+    );
+    await repo.receiveIncomingRequest(peer1);
+    await repo.acceptRequest('peer_maya');
+    await repo.receiveIncomingRequest(peer2);
+    await repo.acceptRequest('peer_leo');
+
+    await repo.receiveIncomingMessage(
+      memberId: 'peer_maya',
+      displayName: 'Maya Lin',
+      body: 'Hey!',
+    );
+    await repo.receiveIncomingMessage(
+      memberId: 'peer_leo',
+      displayName: 'Leo Park',
+      body: 'Yo!',
+    );
+    expect(repo.totalUnreadMessages, 2);
+
+    await repo.markConversationRead('peer_maya');
+    expect(repo.totalUnreadMessages, 1);
+
+    await repo.blockUser('peer_leo');
+    expect(repo.blockedMemberNames['peer_leo'], 'Leo Park');
+
+    final restored = InMemoryNetworkRepository(localStore: store);
+    addTearDown(restored.dispose);
+    await restored.restore();
+    expect(restored.blockedMemberNames['peer_leo'], 'Leo Park');
+
+    await restored.unblockUser('peer_leo');
+    expect(restored.blockedMemberNames.containsKey('peer_leo'), isFalse);
+
+    await restored.blockUser('peer_maya');
+    await restored.reset();
+    expect(restored.blockedMemberNames, isEmpty);
+  });
+
+  test('explore repository persists and restores synced peerProfiles',
+      () async {
+    final store = InMemoryLocalStore();
+    final repo = InMemoryExploreRepository(localStore: store);
+    addTearDown(repo.dispose);
+
+    await repo.updateMySkills(canTeach: ['Flutter'], wantToLearn: ['Rust']);
+    repo.syncPeerProfiles(const [
+      SkillExchangeProfile(
+        userId: 'peer-2',
+        displayName: 'Aria',
+        headline: 'Rust Dev',
+        canTeach: ['Rust'],
+        wantToLearn: ['Flutter'],
+      ),
+    ]);
+    await Future<void>.delayed(Duration.zero);
+
+    final restored = InMemoryExploreRepository(localStore: store);
+    addTearDown(restored.dispose);
+    await restored.restore();
+    expect(restored.findComplementaryMatches().length, 1);
+    expect(restored.findComplementaryMatches().first.peer.displayName, 'Aria');
+  });
+
+  testWidgets('BlockedUsersScreen renders real name from blockedNames',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: BlockedUsersScreen(
+          initialBlockedIds: {'peer_leo'},
+          blockedNames: {'peer_leo': 'Leo Park'},
+        ),
+      ),
+    );
+    expect(find.text('Leo Park'), findsOneWidget);
+  });
+
+  testWidgets('MessagesScreen forwards bleService and profile to ChatScreen',
+      (tester) async {
+    final repo = InMemoryNetworkRepository();
+    addTearDown(repo.dispose);
+    final ble = _MsgBleService();
+
+    await repo.receiveIncomingRequest(
+      const ConnectionMember(
+        id: 'peer_maya',
+        displayName: 'Maya Lin',
+        headline: 'Designer',
+        ephemeralId: 'aaaaaaaaaaaaaaaa',
+      ),
+    );
+    await repo.acceptRequest('peer_maya');
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MessagesScreen(
+          currentUserId: 'me',
+          networkRepository: repo,
+          bleService: ble,
+          currentProfile: const UserProfile(id: 'me', displayName: 'Alex'),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Maya Lin'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'Hello Maya');
+    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.pumpAndSettle();
+
+    expect(ble.sentActions.length, 1);
+    expect(ble.sentActions.first.type, 'msg');
+    expect(ble.sentActions.first.body, 'Hello Maya');
   });
 }

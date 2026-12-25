@@ -244,6 +244,9 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                     builder: (_) => BlockedUsersScreen(
                       initialBlockedIds:
                           widget.networkRepository?.blockedUserIds ?? const {},
+                      blockedNames:
+                          widget.networkRepository?.blockedMemberNames ??
+                              const {},
                       onUnblock: widget.networkRepository?.unblockUser,
                     ),
                   ),

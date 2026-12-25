@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/ble/ble_models.dart';
@@ -16,12 +18,16 @@ class DiscoveryHistoryScreen extends StatefulWidget {
     required this.onClearHistory,
     this.onConnect,
     this.connectionStateFor,
+    this.changes,
+    this.signalsProvider,
   });
 
   final List<NearbySignal> initialSignals;
   final Future<void> Function() onClearHistory;
   final Future<void> Function(NearbySignal signal)? onConnect;
   final NearbyConnectionState Function(NearbySignal signal)? connectionStateFor;
+  final Stream<void>? changes;
+  final List<NearbySignal> Function()? signalsProvider;
 
   @override
   State<DiscoveryHistoryScreen> createState() => _DiscoveryHistoryScreenState();
@@ -30,16 +36,26 @@ class DiscoveryHistoryScreen extends StatefulWidget {
 class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
   final _searchCtrl = TextEditingController();
   late List<NearbySignal> _signals;
+  StreamSubscription<void>? _changesSub;
 
   @override
   void initState() {
     super.initState();
     _signals = List<NearbySignal>.from(widget.initialSignals)
       ..sort((a, b) => b.seenAt.compareTo(a.seenAt));
+    _changesSub = widget.changes?.listen((_) {
+      if (!mounted) return;
+      final provider = widget.signalsProvider;
+      if (provider == null) return;
+      final updated = List<NearbySignal>.from(provider())
+        ..sort((a, b) => b.seenAt.compareTo(a.seenAt));
+      setState(() => _signals = updated);
+    });
   }
 
   @override
   void dispose() {
+    _changesSub?.cancel();
     _searchCtrl.dispose();
     super.dispose();
   }

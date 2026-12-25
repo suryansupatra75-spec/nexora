@@ -39,6 +39,9 @@ class _ControllableBleService implements BleService {
   @override
   Future<void> clearPeerAvatars() async {}
 
+  @override
+  Future<void> updateBlockedNames(List<String> names) async {}
+
   final List<({String target, String type})> sentActions = [];
 
   @override

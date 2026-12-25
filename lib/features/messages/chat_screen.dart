@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
@@ -57,6 +58,30 @@ class _ChatScreenState extends State<ChatScreen> {
     super.dispose();
   }
 
+  static String _trimUtf8Bytes(String input, int maxBytes) {
+    final out = StringBuffer();
+    var used = 0;
+    for (final rune in input.runes) {
+      final ch = String.fromCharCode(rune);
+      final len = utf8.encode(ch).length;
+      if (used + len > maxBytes) break;
+      out.write(ch);
+      used += len;
+    }
+    return out.toString();
+  }
+
+  static String _deliveryMessageFor(String outcome) {
+    return switch (outcome) {
+      'payload_too_large' => 'Message too long for Bluetooth (saved locally).',
+      'peer_outdated' => 'Peer needs latest APK for live chat.',
+      'peer_not_live' => 'Saved locally. Peer offline nearby.',
+      'gatt_error' || 'timeout' =>
+        'Bluetooth delivery failed (saved locally).',
+      _ => 'Saved locally. Delivery unconfirmed.',
+    };
+  }
+
   Future<void> _send() async {
     final text = _composerController.text.trim();
     if (text.isEmpty || _sending) return;
@@ -75,7 +100,7 @@ class _ChatScreenState extends State<ChatScreen> {
       final me = widget.currentProfile;
       final token = widget.member.ephemeralId;
       if (ble != null && me != null && token.isNotEmpty) {
-        final clip = text.length > 220 ? text.substring(0, 220) : text;
+        final clip = _trimUtf8Bytes(text, 220);
         final outcome = await ble.sendPeerAction(
           targetEphemeralId: token,
           type: 'msg',
@@ -85,9 +110,7 @@ class _ChatScreenState extends State<ChatScreen> {
         );
         if (outcome != 'delivered' && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Saved locally. Peer is offline.'),
-            ),
+            SnackBar(content: Text(_deliveryMessageFor(outcome))),
           );
         }
       }

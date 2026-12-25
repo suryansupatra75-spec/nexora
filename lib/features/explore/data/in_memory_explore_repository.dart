@@ -146,6 +146,38 @@ class InMemoryExploreRepository implements ExploreRepository {
       _learningSkills = _normalizeList(strList(json['learningSkills']));
     }
 
+    final rawPeers = json['peerProfiles'];
+    if (rawPeers is List) {
+      final restoredPeers = <SkillExchangeProfile>[];
+      for (final item in rawPeers) {
+        if (item is! Map) continue;
+        final userId = (item['userId'] as String?)?.trim() ?? '';
+        final displayName = (item['displayName'] as String?)?.trim() ?? '';
+        if (userId.isEmpty || displayName.isEmpty) continue;
+        restoredPeers.add(
+          SkillExchangeProfile(
+            userId: userId,
+            displayName: displayName,
+            headline: (item['headline'] as String?) ?? '',
+            canTeach: _normalizeList(strList(item['canTeach'])),
+            wantToLearn: _normalizeList(strList(item['wantToLearn'])),
+          ),
+        );
+      }
+      if (_mutatedBeforeRestore) {
+        final existingPeerIds = _peerProfiles.map((p) => p.userId).toSet();
+        for (final peer in restoredPeers) {
+          if (existingPeerIds.add(peer.userId)) {
+            _peerProfiles.add(peer);
+          }
+        }
+      } else {
+        _peerProfiles
+          ..clear()
+          ..addAll(restoredPeers);
+      }
+    }
+
     _restored = true;
     _emitChange();
   }
@@ -189,6 +221,17 @@ class InMemoryExploreRepository implements ExploreRepository {
         'requestedSwapPeerIds': _requestedSwapPeerIds.toList(),
         'teachingSkills': _teachingSkills,
         'learningSkills': _learningSkills,
+        'peerProfiles': _peerProfiles
+            .map(
+              (p) => {
+                'userId': p.userId,
+                'displayName': p.displayName,
+                'headline': p.headline,
+                'canTeach': p.canTeach,
+                'wantToLearn': p.wantToLearn,
+              },
+            )
+            .toList(),
       });
     } catch (_) {
       // Best-effort offline cache write.
@@ -439,7 +482,8 @@ class InMemoryExploreRepository implements ExploreRepository {
       if (id.isEmpty || !seen.add(id)) continue;
       _peerProfiles.add(peer);
     }
-    _emitChange();
+    _markMutated();
+    _notify();
   }
 
   @override

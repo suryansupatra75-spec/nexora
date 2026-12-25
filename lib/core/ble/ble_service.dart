@@ -18,6 +18,7 @@ abstract class BleService {
   Future<void> updatePublicPreview(Map<String, Object?> publicPreview);
   Future<void> updateLocalAvatar(String? avatarPath);
   Future<void> clearPeerAvatars();
+  Future<void> updateBlockedNames(List<String> names);
   Future<String> sendPeerAction({
     required String targetEphemeralId,
     required String type,
@@ -109,6 +110,14 @@ class MethodChannelBleService implements BleService {
   @override
   Future<void> clearPeerAvatars() async {
     await _methodChannel.invokeMethod<bool>('clearPeerAvatars');
+  }
+
+  @override
+  Future<void> updateBlockedNames(List<String> names) async {
+    await _methodChannel.invokeMethod<bool>(
+      'updateBlockedNames',
+      {'names': names},
+    );
   }
 
   @override

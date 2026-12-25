@@ -66,6 +66,7 @@ class MediaPickerBridge(
                 )
             }
             "deleteMedia" -> handleDeleteMedia(call, result)
+            "clearAllMedia" -> handleClearAllMedia(result)
             else -> result.notImplemented()
         }
     }
@@ -404,6 +405,33 @@ class MediaPickerBridge(
                 e.message ?: "Could not delete media file.",
                 null,
             )
+        }
+    }
+
+    private fun handleClearAllMedia(result: MethodChannel.Result) {
+        executor.execute {
+            try {
+                val mediaDir = File(appContext.filesDir, MEDIA_DIR_NAME)
+                if (mediaDir.exists() && mediaDir.isDirectory) {
+                    val canonicalDir = mediaDir.canonicalFile
+                    val prefix = canonicalDir.path + File.separator
+                    canonicalDir.listFiles()?.forEach { entry ->
+                        try {
+                            val canonicalEntry = entry.canonicalFile
+                            if (canonicalEntry.path.startsWith(prefix) &&
+                                canonicalEntry.isFile
+                            ) {
+                                canonicalEntry.delete()
+                            }
+                        } catch (_: Exception) {
+                            // Best-effort cleanup; continue with remaining files.
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+                // Ensure account deletion cleanup still completes cleanly.
+            }
+            postToMain { result.success(true) }
         }
     }
 

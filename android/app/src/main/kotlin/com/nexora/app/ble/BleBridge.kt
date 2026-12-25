@@ -49,6 +49,7 @@ import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.charset.StandardCharsets
+import java.security.SecureRandom
 import java.text.SimpleDateFormat
 import java.util.ArrayDeque
 import java.util.Date
@@ -84,14 +85,18 @@ class BleBridge(
     private var gattServer: BluetoothGattServer? = null
     private var activeClientGatt: BluetoothGatt? = null
     private var activeTimeoutRunnable: Runnable? = null
+    private var rotationRunnable: Runnable? = null
     private var activeAdvertiseCallback: AdvertiseCallback? = null
     private var activeScanCallback: ScanCallback? = null
 
+    private val secureRandom = SecureRandom()
     private var localEphemeralId: String = ""
     @Volatile
     private var localPreviewBytes: ByteArray = ByteArray(0)
     @Volatile
     private var localAvatarBytes: ByteArray = ByteArray(0)
+    @Volatile
+    private var blockedNames: Set<String> = emptySet()
 
     private val deviceByToken = HashMap<String, BluetoothDevice>()
     private val fetchQueue = ArrayDeque<Pair<BluetoothDevice, String>>()
@@ -157,6 +162,14 @@ class BleBridge(
                         result.success(compressed.isNotEmpty())
                     }
                 }.start()
+            }
+            "updateBlockedNames" -> {
+                val rawList = call.argument<List<*>>("names") ?: emptyList<Any>()
+                blockedNames = rawList
+                    .mapNotNull { (it as? String)?.trim()?.lowercase(Locale.US) }
+                    .filter { it.isNotEmpty() }
+                    .toSet()
+                result.success(true)
             }
             "sendPeerAction" -> handleSendPeerAction(call, result)
             "openAppSettings" -> {
@@ -287,7 +300,9 @@ class BleBridge(
             if (handle.isNotEmpty()) put("u", handle)
             val bodyArg = call.argument<String>("body")?.trim().orEmpty().take(220)
             val msgBody = if (type == "msg" && bodyArg.isEmpty()) headline else bodyArg
-            if (msgBody.isNotEmpty()) put("b", msgBody)
+            if (msgBody.isNotEmpty()) {
+                trimBodyToByteBudget(this, msgBody)
+            }
         }
         val bytes = obj.toString().toByteArray(StandardCharsets.UTF_8)
         if (bytes.size > MAX_ACTION_BYTES) {
@@ -348,39 +363,7 @@ class BleBridge(
 
         val leAdvertiser = adapter.bluetoothLeAdvertiser
         if (leAdvertiser != null) {
-            val advertiseSettings = AdvertiseSettings.Builder()
-                .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_BALANCED)
-                .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM)
-                .setConnectable(true)
-                .build()
-
-            val tokenBytes = decodeHexToken(token)
-            val advertiseData = AdvertiseData.Builder()
-                .setIncludeDeviceName(false)
-                .setIncludeTxPowerLevel(false)
-                .addServiceData(SERVICE_PARCEL_UUID, tokenBytes)
-                .build()
-
-            val scanResponseData = AdvertiseData.Builder()
-                .setIncludeDeviceName(false)
-                .setIncludeTxPowerLevel(false)
-                .addServiceUuid(SERVICE_PARCEL_UUID)
-                .build()
-
-            val advertiseCallback = object : AdvertiseCallback() {
-                override fun onStartFailure(errorCode: Int) {
-                    Log.w(TAG, "BLE advertise failed with errorCode=$errorCode")
-                }
-            }
-
-            advertiser = leAdvertiser
-            activeAdvertiseCallback = advertiseCallback
-            leAdvertiser.startAdvertising(
-                advertiseSettings,
-                advertiseData,
-                scanResponseData,
-                advertiseCallback,
-            )
+            startAdvertisingToken(leAdvertiser, token)
         }
 
         val leScanner = adapter.bluetoothLeScanner
@@ -419,7 +402,111 @@ class BleBridge(
         leScanner.startScan(listOf(uuidFilter, dataFilter), scanSettings, scanCallback)
 
         state = STATE_ACTIVE
+        scheduleTokenRotation()
         result.success(mapOf("state" to state))
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun startAdvertisingToken(
+        leAdvertiser: BluetoothLeAdvertiser,
+        token: String,
+    ) {
+        val advertiseSettings = AdvertiseSettings.Builder()
+            .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_BALANCED)
+            .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM)
+            .setConnectable(true)
+            .build()
+
+        val tokenBytes = decodeHexToken(token)
+        val advertiseData = AdvertiseData.Builder()
+            .setIncludeDeviceName(false)
+            .setIncludeTxPowerLevel(false)
+            .addServiceData(SERVICE_PARCEL_UUID, tokenBytes)
+            .build()
+
+        val scanResponseData = AdvertiseData.Builder()
+            .setIncludeDeviceName(false)
+            .setIncludeTxPowerLevel(false)
+            .addServiceUuid(SERVICE_PARCEL_UUID)
+            .build()
+
+        val advertiseCallback = object : AdvertiseCallback() {
+            override fun onStartFailure(errorCode: Int) {
+                Log.w(TAG, "BLE advertise failed with errorCode=$errorCode")
+            }
+        }
+
+        advertiser = leAdvertiser
+        activeAdvertiseCallback = advertiseCallback
+        leAdvertiser.startAdvertising(
+            advertiseSettings,
+            advertiseData,
+            scanResponseData,
+            advertiseCallback,
+        )
+    }
+
+    private fun scheduleTokenRotation() {
+        cancelTokenRotation()
+        val runnable = Runnable {
+            rotateLocalEphemeralId()
+        }
+        rotationRunnable = runnable
+        mainHandler.postDelayed(runnable, ROTATION_INTERVAL_MS)
+    }
+
+    private fun cancelTokenRotation() {
+        rotationRunnable?.let { mainHandler.removeCallbacks(it) }
+        rotationRunnable = null
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun rotateLocalEphemeralId() {
+        if (state != STATE_ACTIVE || !hasRequiredPermissions()) {
+            cancelTokenRotation()
+            return
+        }
+        val adapter = getBluetoothAdapter()
+        if (adapter == null || !adapter.isEnabled) {
+            cancelTokenRotation()
+            return
+        }
+        val newToken = generateEphemeralToken()
+        localEphemeralId = newToken
+        try {
+            activeAdvertiseCallback?.let { advertiser?.stopAdvertising(it) }
+        } catch (_: SecurityException) {
+        } finally {
+            activeAdvertiseCallback = null
+            advertiser = null
+        }
+        val leAdvertiser = adapter.bluetoothLeAdvertiser
+        if (leAdvertiser != null) {
+            startAdvertisingToken(leAdvertiser, newToken)
+        }
+        Log.i(TAG, "Rotated local BLE ephemeral ID")
+        scheduleTokenRotation()
+    }
+
+    private fun generateEphemeralToken(): String {
+        val bytes = ByteArray(TOKEN_BYTE_LENGTH)
+        secureRandom.nextBytes(bytes)
+        return encodeHexToken(bytes)
+    }
+
+    private fun trimBodyToByteBudget(obj: JSONObject, rawBody: String): String {
+        var candidate = rawBody.trim().take(220)
+        while (candidate.isNotEmpty()) {
+            obj.put("b", candidate)
+            val size = obj.toString().toByteArray(StandardCharsets.UTF_8).size
+            if (size <= MAX_ACTION_BYTES) {
+                return candidate
+            }
+            val lastCpStart = candidate.offsetByCodePoints(candidate.length, -1)
+            candidate = candidate.substring(0, lastCpStart)
+        }
+        obj.remove("b")
+        return ""
     }
 
     @SuppressLint("MissingPermission")
@@ -552,6 +639,10 @@ class BleBridge(
                 return false
             }
             val name = obj.optString("n", "").trim().take(48)
+            val normalizedName = name.lowercase(Locale.US)
+            if (normalizedName.isNotEmpty() && normalizedName in blockedNames) {
+                return false
+            }
             val headline = obj.optString("h", "").trim().take(80)
             val handle = obj.optString("u", "").trim().take(32)
             val rawBody = obj.optString("b", "").trim().take(220)
@@ -597,6 +688,10 @@ class BleBridge(
     }
 
     private fun postSystemNotification(type: String, name: String, headline: String) {
+        val normalizedName = name.trim().lowercase(Locale.US)
+        if (normalizedName.isNotEmpty() && normalizedName in blockedNames) {
+            return
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(
                 activity,
@@ -1242,6 +1337,7 @@ class BleBridge(
 
     @SuppressLint("MissingPermission")
     private fun stopBleOperations() {
+        cancelTokenRotation()
         fetchQueue.clear()
         while (actionQueue.isNotEmpty()) {
             actionQueue.pollFirst()?.onDone?.invoke("peer_not_live")
@@ -1360,7 +1456,8 @@ class BleBridge(
         const val TOKEN_HEX_LENGTH = 16
         const val MAX_PREVIEW_BYTES = 480
         const val MAX_AVATAR_BYTES = 496
-        const val MAX_ACTION_BYTES = 384
+        const val MAX_ACTION_BYTES = 480
+        const val ROTATION_INTERVAL_MS = 15L * 60L * 1000L
         const val FETCH_SUCCESS_COOLDOWN_MS = 60_000L
         const val FETCH_RETRY_COOLDOWN_MS = 6_000L
         const val MTU_FALLBACK_MS = 1_800L

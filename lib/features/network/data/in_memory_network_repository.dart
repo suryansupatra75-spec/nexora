@@ -21,6 +21,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
   final List<ConnectionMember> _members;
   final List<DirectMessage> _messages;
   final Set<String> _blockedIds = {};
+  final Map<String, String> _blockedNames = {};
   final List<SafetyReport> _reports = [];
   final List<NetworkNotification> _notifications = [];
   final _changesController = StreamController<void>.broadcast();
@@ -98,6 +99,17 @@ class InMemoryNetworkRepository implements NetworkRepository {
         ..addAll(
           rawBlocked.map((e) => e.toString()).where((e) => e.isNotEmpty),
         );
+    }
+    final rawBlockedNames = json['blockedNames'];
+    if (rawBlockedNames is Map) {
+      _blockedNames.clear();
+      for (final entry in rawBlockedNames.entries) {
+        final key = entry.key.toString().trim();
+        final value = entry.value.toString().trim();
+        if (key.isNotEmpty && value.isNotEmpty) {
+          _blockedNames[key] = value;
+        }
+      }
     }
     final rawReports = json['reports'];
     if (rawReports is List) {
@@ -187,6 +199,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
           )
           .toList(),
       'blockedIds': _blockedIds.toList(),
+      'blockedNames': _blockedNames,
       'reports': _reports
           .map(
             (r) => {
@@ -277,6 +290,10 @@ class InMemoryNetworkRepository implements NetworkRepository {
   Set<String> get blockedUserIds => Set.unmodifiable(_blockedIds);
 
   @override
+  Map<String, String> get blockedMemberNames =>
+      Map.unmodifiable(_blockedNames);
+
+  @override
   List<SafetyReport> get reports => List.unmodifiable(_reports);
 
   @override
@@ -286,6 +303,15 @@ class InMemoryNetworkRepository implements NetworkRepository {
   @override
   int get unreadNotificationCount =>
       _notifications.where((n) => !n.isRead).length;
+
+  @override
+  int get totalUnreadMessages {
+    var total = 0;
+    for (final member in acceptedConnections) {
+      total += unreadCountFrom(member.id);
+    }
+    return total;
+  }
 
   @override
   Stream<void> get changes => _changesController.stream;
@@ -513,6 +539,10 @@ class InMemoryNetworkRepository implements NetworkRepository {
 
   @override
   Future<void> blockUser(String memberId) async {
+    final existing = memberById(memberId);
+    if (existing != null && existing.displayName.trim().isNotEmpty) {
+      _blockedNames[memberId] = existing.displayName.trim();
+    }
     _blockedIds.add(memberId);
     _members.removeWhere((m) => m.id == memberId);
     _notifications.removeWhere((n) => n.memberId == memberId && !n.isRead);
@@ -521,7 +551,9 @@ class InMemoryNetworkRepository implements NetworkRepository {
 
   @override
   Future<void> unblockUser(String memberId) async {
-    if (_blockedIds.remove(memberId)) {
+    final removedId = _blockedIds.remove(memberId);
+    final removedName = _blockedNames.remove(memberId) != null;
+    if (removedId || removedName) {
       _notify();
     }
   }
@@ -531,6 +563,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
     _members.clear();
     _messages.clear();
     _blockedIds.clear();
+    _blockedNames.clear();
     _reports.clear();
     _notifications.clear();
     _nextMessageId = 1;
@@ -569,14 +602,30 @@ class InMemoryNetworkRepository implements NetworkRepository {
     required String memberId,
     required String displayName,
     required String body,
+    String headline = '',
+    String handle = '',
+    String? avatarUrl,
   }) async {
     if (_blockedIds.contains(memberId)) return;
     final trimmed = body.trim();
     if (trimmed.isEmpty || trimmed.length > 2000) return;
-    final isConnected = _members.any(
+    final idx = _members.indexWhere(
       (m) => m.id == memberId && m.status == ConnectionStatus.accepted,
     );
-    if (!isConnected) return;
+    if (idx == -1) return;
+    final existing = _members[idx];
+    final cleanHeadline = headline.trim();
+    final cleanHandle = handle.trim();
+    final cleanAvatar = (avatarUrl ?? '').trim();
+    if (cleanHeadline.isNotEmpty ||
+        cleanHandle.isNotEmpty ||
+        cleanAvatar.isNotEmpty) {
+      _members[idx] = existing.copyWith(
+        headline: cleanHeadline.isNotEmpty ? cleanHeadline : existing.headline,
+        handle: cleanHandle.isNotEmpty ? cleanHandle : existing.handle,
+        avatarUrl: cleanAvatar.isNotEmpty ? cleanAvatar : existing.avatarUrl,
+      );
+    }
     final safeName =
         displayName.trim().isNotEmpty ? displayName.trim() : 'Member';
     _messages.add(

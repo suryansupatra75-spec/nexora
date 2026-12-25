@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/ble/ble_service.dart';
 import '../../core/theme/nexora_colors.dart';
 import '../../core/widgets/state_cards.dart';
 import '../network/domain/network_models.dart';
+import '../profile/domain/user_profile.dart';
 import 'chat_screen.dart';
 
 /// Tab 4: Messages list matching Stitch (`NEXORA - Messages`).
@@ -13,10 +15,14 @@ class MessagesScreen extends StatefulWidget {
     super.key,
     required this.currentUserId,
     required this.networkRepository,
+    this.bleService,
+    this.currentProfile,
   });
 
   final String currentUserId;
   final NetworkRepository networkRepository;
+  final BleService? bleService;
+  final UserProfile? currentProfile;
 
   @override
   State<MessagesScreen> createState() => _MessagesScreenState();
@@ -151,6 +157,8 @@ class _MessagesScreenState extends State<MessagesScreen> {
                                 member: member,
                                 currentUserId: widget.currentUserId,
                                 networkRepository: widget.networkRepository,
+                                bleService: widget.bleService,
+                                currentProfile: widget.currentProfile,
                               ),
                             ),
                           );

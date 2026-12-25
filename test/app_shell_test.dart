@@ -50,6 +50,9 @@ class _FakeBleService implements BleService {
   Future<void> clearPeerAvatars() async {}
 
   @override
+  Future<void> updateBlockedNames(List<String> names) async {}
+
+  @override
   Future<String> sendPeerAction({
     required String targetEphemeralId,
     required String type,

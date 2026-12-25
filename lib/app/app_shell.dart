@@ -48,6 +48,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
   late final MediaPickerService _mediaPickerService;
   StreamSubscription<PeerConnectionAction>? _peerActionSub;
   StreamSubscription<void>? _networkSub;
+  Timer? _autoPauseTimer;
 
   @override
   void initState() {
@@ -59,17 +60,43 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
       displayName: widget.user.displayName,
     );
     _loadLocalProfile();
+    _syncBlockedNames();
     _peerActionSub = widget.bleService.peerActions.listen(_handlePeerAction);
     _networkSub = widget.networkRepository.changes.listen((_) {
+      _syncBlockedNames();
       if (mounted) setState(() {});
     });
   }
 
   @override
   void dispose() {
+    _autoPauseTimer?.cancel();
     _peerActionSub?.cancel();
     _networkSub?.cancel();
     super.dispose();
+  }
+
+  void _syncBlockedNames() {
+    widget.bleService.updateBlockedNames(
+      widget.networkRepository.blockedMemberNames.values.toList(),
+    );
+  }
+
+  void _scheduleAutoPause() {
+    _autoPauseTimer?.cancel();
+    final hours = _profile.autoPauseHours.clamp(1, 24).toInt();
+    _autoPauseTimer = Timer(Duration(hours: hours), () {
+      if (!mounted || !_profile.discoveryEnabled) return;
+      widget.bleService.pauseDiscovery();
+      final next = _profile.copyWith(discoveryEnabled: false);
+      setState(() => _profile = next);
+      widget.localStore.writeJson('my_profile', next.toLocalJson());
+    });
+  }
+
+  void _cancelAutoPause() {
+    _autoPauseTimer?.cancel();
+    _autoPauseTimer = null;
   }
 
   Future<void> _handlePeerAction(PeerConnectionAction action) async {
@@ -145,6 +172,9 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
           memberId: memberId,
           displayName: name,
           body: msgBody,
+          headline: action.headline,
+          handle: action.handle,
+          avatarUrl: avatar,
         );
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -191,6 +221,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
 
   void _updateProfile(UserProfile next) {
     final wasDiscoveryEnabled = _profile.discoveryEnabled;
+    final prevAutoPauseHours = _profile.autoPauseHours;
     setState(() => _profile = next);
     widget.localStore.writeJson('my_profile', next.toLocalJson());
     widget.bleService.updatePublicPreview(
@@ -202,11 +233,20 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
       wantToLearn: next.wantedSkills,
     );
     if (wasDiscoveryEnabled && !next.discoveryEnabled) {
+      _cancelAutoPause();
       widget.bleService.pauseDiscovery();
+    } else if (next.discoveryEnabled &&
+        (!wasDiscoveryEnabled || prevAutoPauseHours != next.autoPauseHours)) {
+      _scheduleAutoPause();
     }
   }
 
   void _handleDiscoveryStateChanged(bool active) {
+    if (active) {
+      _scheduleAutoPause();
+    } else {
+      _cancelAutoPause();
+    }
     if (_profile.discoveryEnabled == active) return;
     final next = _profile.copyWith(discoveryEnabled: active);
     setState(() => _profile = next);
@@ -269,6 +309,8 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
       MessagesScreen(
         currentUserId: widget.user.id,
         networkRepository: widget.networkRepository,
+        bleService: widget.bleService,
+        currentProfile: _profile,
       ),
       ProfileScreen(
         authRepository: widget.authRepository,
@@ -283,6 +325,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     final incomingCount = widget.networkRepository.pendingRequests
         .where((m) => m.isIncoming)
         .length;
+    final unreadMessages = widget.networkRepository.totalUnreadMessages;
 
     return Scaffold(
       body: IndexedStack(index: _selectedIndex, children: screens),
@@ -315,9 +358,17 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
             ),
             label: 'Network',
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.chat_bubble_outline_rounded),
-            selectedIcon: Icon(Icons.chat_bubble_rounded),
+          NavigationDestination(
+            icon: Badge(
+              isLabelVisible: unreadMessages > 0,
+              label: Text('$unreadMessages'),
+              child: const Icon(Icons.chat_bubble_outline_rounded),
+            ),
+            selectedIcon: Badge(
+              isLabelVisible: unreadMessages > 0,
+              label: Text('$unreadMessages'),
+              child: const Icon(Icons.chat_bubble_rounded),
+            ),
             label: 'Messages',
           ),
           const NavigationDestination(

@@ -53,6 +53,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final TextEditingController _bioController;
   late final TextEditingController _expSummaryController;
   late final TextEditingController _interestsController;
+  late final TextEditingController _goalsController;
   late String _statusLabel;
   late String _availabilityTag;
 
@@ -69,6 +70,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         TextEditingController(text: _draft.experienceSummary);
     _interestsController =
         TextEditingController(text: _draft.interests.join(', '));
+    _goalsController =
+        TextEditingController(text: _draft.networkingGoals.join(', '));
     _statusLabel =
         _statusOptions.contains(_draft.statusLabel) ? _draft.statusLabel : '';
     _availabilityTag = _availabilityOptions.contains(_draft.availabilityTag)
@@ -85,6 +88,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _bioController.dispose();
     _expSummaryController.dispose();
     _interestsController.dispose();
+    _goalsController.dispose();
     super.dispose();
   }
 
@@ -174,6 +178,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         .map((item) => item.trim())
         .where((item) => item.isNotEmpty)
         .toList();
+    final parsedGoals = _goalsController.text
+        .split(',')
+        .map((item) => item.trim())
+        .where((item) => item.isNotEmpty)
+        .toList();
 
     Navigator.of(context).pop(
       _draft.copyWith(
@@ -186,6 +195,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         bio: _bioController.text.trim(),
         experienceSummary: _expSummaryController.text.trim(),
         interests: parsedInterests,
+        networkingGoals: parsedGoals,
       ),
     );
   }
@@ -381,6 +391,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   decoration: const InputDecoration(
                     labelText: 'Networking Interests (comma-separated)',
                     hintText: 'AI, Flutter, Design Systems, Startups',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _goalsController,
+                  decoration: const InputDecoration(
+                    labelText: 'Networking Goals (comma-separated)',
+                    hintText: 'Co-founder, Mentorship, Collaborators, Job',
                   ),
                 ),
                 const SizedBox(height: 24),

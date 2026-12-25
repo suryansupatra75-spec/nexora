@@ -28,6 +28,9 @@ abstract class MediaPickerService {
   ///
   /// Returns `true` if the file existed and was deleted, `false` otherwise.
   Future<bool> deleteMedia(String path);
+
+  /// Deletes all imported files inside app-private media storage.
+  Future<void> clearAllMedia();
 }
 
 int _clampMaxCount(int maxCount) {
@@ -76,6 +79,11 @@ class MethodChannelMediaPickerService implements MediaPickerService {
     );
     return deleted ?? false;
   }
+
+  @override
+  Future<void> clearAllMedia() async {
+    await _channel.invokeMethod<bool>('clearAllMedia');
+  }
 }
 
 /// In-memory fake implementation for unit and widget tests.
@@ -104,6 +112,7 @@ class FakeMediaPickerService implements MediaPickerService {
 
   int pickImageCalls = 0;
   int pickMultipleCalls = 0;
+  int clearAllMediaCalls = 0;
 
   @override
   Future<String?> pickImage() async {
@@ -131,5 +140,10 @@ class FakeMediaPickerService implements MediaPickerService {
     if (trimmed.isEmpty) return false;
     deletedPaths.add(trimmed);
     return deleteResult;
+  }
+
+  @override
+  Future<void> clearAllMedia() async {
+    clearAllMediaCalls++;
   }
 }
