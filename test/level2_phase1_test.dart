@@ -31,7 +31,7 @@ void main() {
       expect(
         InputValidators.imageUpload(
           fileName: 'huge.jpg',
-          sizeBytes: 6 * 1024 * 1024,
+          sizeBytes: 9 * 1024 * 1024,
         ),
         isNotNull,
       );
