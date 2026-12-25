@@ -61,8 +61,9 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
   Widget build(BuildContext context) {
     final ids = _blockedIds.toList()
       ..sort((a, b) {
-        final cmp =
-            _labelFor(a).toLowerCase().compareTo(_labelFor(b).toLowerCase());
+        final left = _labelFor(a).toLowerCase();
+        final right = _labelFor(b).toLowerCase();
+        final cmp = left.compareTo(right);
         return cmp != 0 ? cmp : a.compareTo(b);
       });
 
