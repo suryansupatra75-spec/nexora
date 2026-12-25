@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/ble/ble_service.dart';
 import '../../../core/theme/nexora_colors.dart';
 import '../../messages/chat_screen.dart';
 import '../../nearby/widgets/nearby_user_card.dart';
 import '../../profile/domain/user_profile.dart';
+import '../../profile/presentation/profile_photo_view.dart';
 import '../../profile/presentation/public_profile_screen.dart';
 import '../domain/network_models.dart';
 import 'safety_sheet.dart';
@@ -16,31 +18,36 @@ class ConnectionDetailsScreen extends StatelessWidget {
     required this.member,
     required this.currentUserId,
     required this.networkRepository,
+    this.bleService,
+    this.currentProfile,
   });
 
   final ConnectionMember member;
   final String currentUserId;
   final NetworkRepository networkRepository;
+  final BleService? bleService;
+  final UserProfile? currentProfile;
+
+  Future<void> _openSafety(BuildContext context) async {
+    final blocked = await showSafetyActionSheet(
+      context: context,
+      member: member,
+      repository: networkRepository,
+    );
+    if (blocked && context.mounted) {
+      Navigator.of(context).pop();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final initial = member.displayName.isNotEmpty
-        ? member.displayName[0].toUpperCase()
-        : 'N';
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Connection'),
         actions: [
           IconButton(
             tooltip: 'Safety options',
-            onPressed: () {
-              showSafetyActionSheet(
-                context: context,
-                member: member,
-                repository: networkRepository,
-              );
-            },
+            onPressed: () => _openSafety(context),
             icon: const Icon(Icons.more_vert_rounded),
           ),
         ],
@@ -53,17 +60,11 @@ class ConnectionDetailsScreen extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               child: Column(
                 children: [
-                  CircleAvatar(
-                    radius: 36,
-                    backgroundColor: NexoraColors.primary.withOpacity(0.2),
-                    child: Text(
-                      initial,
-                      style: const TextStyle(
-                        color: NexoraColors.textPrimary,
-                        fontSize: 26,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                  ProfileAvatar(
+                    name: member.displayName,
+                    source: member.avatarUrl,
+                    size: 72,
+                    fontSize: 26,
                   ),
                   const SizedBox(height: 12),
                   Text(
@@ -99,6 +100,8 @@ class ConnectionDetailsScreen extends StatelessWidget {
                                   member: member,
                                   currentUserId: currentUserId,
                                   networkRepository: networkRepository,
+                                  bleService: bleService,
+                                  currentProfile: currentProfile,
                                 ),
                               ),
                             );
@@ -118,6 +121,11 @@ class ConnectionDetailsScreen extends StatelessWidget {
                               id: member.id,
                               displayName: member.displayName,
                               headline: member.headline,
+                              avatarUrl: member.avatarUrl,
+                              bio: member.bio,
+                              handle: member.handle,
+                              skills: member.skills,
+                              interests: member.interests,
                             );
                             Navigator.of(context).push(
                               MaterialPageRoute<void>(
@@ -132,6 +140,8 @@ class ConnectionDetailsScreen extends StatelessWidget {
                                           member: member,
                                           currentUserId: currentUserId,
                                           networkRepository: networkRepository,
+                                          bleService: bleService,
+                                          currentProfile: currentProfile,
                                         ),
                                       ),
                                     );
@@ -164,13 +174,7 @@ class ConnectionDetailsScreen extends StatelessWidget {
                 'Block or Report',
                 style: TextStyle(color: NexoraColors.error),
               ),
-              onTap: () {
-                showSafetyActionSheet(
-                  context: context,
-                  member: member,
-                  repository: networkRepository,
-                );
-              },
+              onTap: () => _openSafety(context),
             ),
           ),
         ],

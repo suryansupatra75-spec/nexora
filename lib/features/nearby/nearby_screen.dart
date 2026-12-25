@@ -9,6 +9,8 @@ import '../../core/storage/local_store.dart';
 import '../../core/theme/nexora_colors.dart';
 import '../../core/widgets/nexora_logo.dart';
 import '../../core/widgets/state_cards.dart';
+import '../explore/domain/explore_models.dart';
+import '../messages/chat_screen.dart';
 import '../network/domain/network_models.dart';
 import '../network/presentation/safety_sheet.dart';
 import '../notifications/notifications_screen.dart';
@@ -32,14 +34,18 @@ class NearbyScreen extends StatefulWidget {
     this.localStore,
     this.currentProfile,
     this.networkRepository,
+    this.exploreRepository,
     this.profileResolver,
+    this.onDiscoveryStateChanged,
   });
 
   final BleService bleService;
   final LocalStore? localStore;
   final UserProfile? currentProfile;
   final NetworkRepository? networkRepository;
+  final ExploreRepository? exploreRepository;
   final NearbyProfileResolver? profileResolver;
+  final ValueChanged<bool>? onDiscoveryStateChanged;
 
   @override
   State<NearbyScreen> createState() => _NearbyScreenState();
@@ -86,7 +92,13 @@ class _NearbyScreenState extends State<NearbyScreen> {
         if (isNew || changed) {
           setState(() {});
           _persistSignals();
-          if (!merged.hasPreview) {
+          if (merged.hasPreview) {
+            widget.networkRepository?.updateMemberEphemeralId(
+              merged.displayName,
+              merged.ephemeralId,
+            );
+            _syncSkillPeers();
+          } else {
             _resolveNearbyProfiles();
           }
         }
@@ -116,11 +128,32 @@ class _NearbyScreenState extends State<NearbyScreen> {
     if (loaded && mounted) setState(() {});
   }
 
+  void _syncSkillPeers() {
+    final explore = widget.exploreRepository;
+    if (explore == null) return;
+    final blocked = widget.networkRepository?.blockedUserIds ?? const {};
+    final peers = _dedupeByPerson(_signalsByToken.values.toList())
+        .map(_profileFromSignal)
+        .where((p) => !blocked.contains(p.id))
+        .map(
+          (p) => SkillExchangeProfile(
+            userId: p.id,
+            displayName: p.displayName,
+            headline: p.headline,
+            canTeach: p.skills,
+            wantToLearn: p.interests,
+          ),
+        )
+        .toList();
+    explore.syncPeerProfiles(peers);
+  }
+
   Future<void> _persistSignals() async {
     final store = widget.localStore;
     if (store == null) return;
-    final list =
-        _signalsByToken.values.take(30).map((s) => s.toJson()).toList();
+    final sorted = _signalsByToken.values.toList()
+      ..sort((a, b) => b.seenAt.compareTo(a.seenAt));
+    final list = sorted.take(30).map((s) => s.toJson()).toList();
     await store.writeJson('nearby_cache', {'signals': list});
   }
 
@@ -208,6 +241,10 @@ class _NearbyScreenState extends State<NearbyScreen> {
           id: profile.id,
           displayName: profile.displayName,
           headline: profile.headline,
+          bio: profile.bio,
+          handle: profile.handle,
+          skills: profile.skills,
+          interests: profile.interests,
           sharedInterest: shared.isNotEmpty ? shared.first : '',
           avatarUrl: profile.avatarUrl,
           ephemeralId: ephemeralId,
@@ -357,7 +394,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
       MaterialPageRoute<void>(
         builder: (_) => StreamBuilder<void>(
           stream: widget.networkRepository?.changes,
-          builder: (_, __) {
+          builder: (builderContext, __) {
             final connState = _connectionStateFor(profile.id);
             return PublicProfileScreen(
               profile: profile,
@@ -373,15 +410,20 @@ class _NearbyScreenState extends State<NearbyScreen> {
                   : null,
               onSafetyMenu: widget.networkRepository == null
                   ? null
-                  : () => showSafetyActionSheet(
-                        context: context,
+                  : () async {
+                      final blocked = await showSafetyActionSheet(
+                        context: builderContext,
                         member: ConnectionMember(
                           id: profile.id,
                           displayName: profile.displayName,
                           headline: profile.headline,
                         ),
                         repository: widget.networkRepository!,
-                      ),
+                      );
+                      if (blocked && builderContext.mounted) {
+                        Navigator.of(builderContext).pop();
+                      }
+                    },
             );
           },
         ),
@@ -390,8 +432,10 @@ class _NearbyScreenState extends State<NearbyScreen> {
   }
 
   Widget _buildPreviewList(List<NearbySignal> signals) {
+    final blocked = widget.networkRepository?.blockedUserIds ?? const {};
     final deduped = _dedupeByPerson(signals)
         .map((s) => (sig: s, profile: _profileFromSignal(s)))
+        .where((entry) => !blocked.contains(entry.profile.id))
         .where((entry) => _matchesFilter(entry.profile))
         .toList();
     if (deduped.isEmpty) {
@@ -485,7 +529,10 @@ class _NearbyScreenState extends State<NearbyScreen> {
         await widget.bleService
             .updateLocalAvatar(widget.currentProfile?.avatarUrl);
       }
-      if (mounted) setState(() => _state = next);
+      if (mounted) {
+        setState(() => _state = next);
+        widget.onDiscoveryStateChanged?.call(next == DiscoveryState.active);
+      }
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -509,6 +556,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
           _resolvedById.clear();
           _resolveMessage = null;
         });
+        widget.onDiscoveryStateChanged?.call(false);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -562,6 +610,21 @@ class _NearbyScreenState extends State<NearbyScreen> {
                 MaterialPageRoute<void>(
                   builder: (_) => DiscoveryHistoryScreen(
                     initialSignals: _signalsByToken.values.toList(),
+                    connectionStateFor: (sig) {
+                      final p = _profileFromSignal(sig);
+                      return _connectionStateFor(p.id);
+                    },
+                    onConnect: widget.networkRepository == null
+                        ? null
+                        : (sig) {
+                            final p = _profileFromSignal(sig);
+                            final shared = _sharedInterestsFor(p);
+                            return _sendConnect(
+                              p,
+                              shared,
+                              ephemeralId: sig.ephemeralId,
+                            );
+                          },
                     onClearHistory: () async {
                       await widget.localStore?.delete('nearby_cache');
                       if (mounted) {
@@ -586,6 +649,22 @@ class _NearbyScreenState extends State<NearbyScreen> {
                     networkRepository: widget.networkRepository,
                     bleService: widget.bleService,
                     currentProfile: widget.currentProfile,
+                    onOpenMember: widget.networkRepository == null
+                        ? null
+                        : (member) {
+                            final myId = widget.currentProfile?.id ?? '';
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => ChatScreen(
+                                  member: member,
+                                  currentUserId: myId,
+                                  networkRepository: widget.networkRepository!,
+                                  bleService: widget.bleService,
+                                  currentProfile: widget.currentProfile,
+                                ),
+                              ),
+                            );
+                          },
                   ),
                 ),
               );
@@ -789,7 +868,14 @@ class _NearbyScreenState extends State<NearbyScreen> {
                   'Nearby signals appear here once participating devices opt in. Profiles are verified via rotating temporary IDs.',
             )
           else if (_resolvedById.isNotEmpty)
-            ..._resolvedById.values.map((profile) {
+            ..._resolvedById.values
+                .where(
+                  (p) =>
+                      !(widget.networkRepository?.blockedUserIds
+                              .contains(p.id) ??
+                          false),
+                )
+                .map((profile) {
               final shared = _sharedInterestsFor(profile);
               final connState = _connectionStateFor(profile.id);
               return Padding(

@@ -16,11 +16,16 @@ class ExploreScreen extends StatefulWidget {
     required this.currentUserId,
     required this.currentUserName,
     required this.exploreRepository,
+    this.onAuthorTap,
+    this.onSkillsChanged,
   });
 
   final String currentUserId;
   final String currentUserName;
   final ExploreRepository exploreRepository;
+  final void Function(String authorId, String authorName)? onAuthorTap;
+  final void Function(List<String> canTeach, List<String> wantToLearn)?
+      onSkillsChanged;
 
   @override
   State<ExploreScreen> createState() => _ExploreScreenState();
@@ -35,6 +40,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     'AI',
     'Study',
     'Freelance',
+    'Collaboration',
   ];
 
   final _searchController = TextEditingController();
@@ -58,6 +64,19 @@ class _ExploreScreenState extends State<ExploreScreen> {
     super.dispose();
   }
 
+  void _showSnack(String message, {SnackBarAction? action}) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(message),
+        duration: const Duration(seconds: 2),
+        action: action,
+      ),
+    );
+  }
+
   void _openCreate() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -75,28 +94,48 @@ class _ExploreScreenState extends State<ExploreScreen> {
       MaterialPageRoute<void>(
         builder: (_) => SkillExchangeScreen(
           repository: widget.exploreRepository,
+          onSkillsChanged: widget.onSkillsChanged,
         ),
       ),
     );
   }
 
   Future<void> _toggleSaved(Opportunity opp, bool wasSaved) async {
-    await widget.exploreRepository.toggleSaved(opp.id);
-    if (!mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(wasSaved ? 'Removed from saved' : 'Saved'),
-        duration: const Duration(seconds: 2),
+    try {
+      await widget.exploreRepository.toggleSaved(opp.id);
+      _showSnack(
+        wasSaved ? 'Removed from saved' : 'Saved',
         action: SnackBarAction(
           label: 'Undo',
-          onPressed: () {
-            widget.exploreRepository.toggleSaved(opp.id);
+          onPressed: () async {
+            try {
+              await widget.exploreRepository.toggleSaved(opp.id);
+            } on ExploreFailure catch (e) {
+              _showSnack(e.message);
+            } catch (_) {
+              _showSnack('Could not update bookmark.');
+            }
           },
         ),
-      ),
-    );
+      );
+    } on ExploreFailure catch (e) {
+      _showSnack(e.message);
+    } catch (_) {
+      _showSnack('Could not update bookmark.');
+    }
+  }
+
+  Future<void> _toggleInterest(Opportunity opp) async {
+    try {
+      await widget.exploreRepository.toggleInterest(
+        currentUserId: widget.currentUserId,
+        opportunityId: opp.id,
+      );
+    } on ExploreFailure catch (e) {
+      _showSnack(e.message);
+    } catch (_) {
+      _showSnack('Could not update interest.');
+    }
   }
 
   String _formatTimeAgo(DateTime createdAt) {
@@ -130,6 +169,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
       if (query.isEmpty) return true;
       return opp.title.toLowerCase().contains(query) ||
           opp.description.toLowerCase().contains(query) ||
+          opp.authorName.toLowerCase().contains(query) ||
+          opp.category.toLowerCase().contains(query) ||
           opp.tags.any((t) => t.toLowerCase().contains(query));
     }).toList();
 
@@ -159,11 +200,25 @@ class _ExploreScreenState extends State<ExploreScreen> {
             child: TextField(
               controller: _searchController,
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
-                prefixIcon: Icon(
+              decoration: InputDecoration(
+                prefixIcon: const Icon(
                   Icons.search_rounded,
                   color: NexoraColors.textMuted,
                 ),
+                suffixIcon: _searchController.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Clear search',
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() {});
+                        },
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          size: 18,
+                          color: NexoraColors.textMuted,
+                        ),
+                      ),
                 hintText: 'Search opportunities, skills...',
               ),
             ),
@@ -310,17 +365,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                 opportunity: opp,
                                 currentUserId: widget.currentUserId,
                                 repository: widget.exploreRepository,
+                                onAuthorTap: widget.onAuthorTap,
                               ),
                             ),
                           );
                         },
                         onToggleSaved: () => _toggleSaved(opp, isSaved),
-                        onToggleInterest: () {
-                          widget.exploreRepository.toggleInterest(
-                            currentUserId: widget.currentUserId,
-                            opportunityId: opp.id,
-                          );
-                        },
+                        onToggleInterest: () => _toggleInterest(opp),
                       );
                     },
                   ),

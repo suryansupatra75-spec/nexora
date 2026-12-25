@@ -277,6 +277,8 @@ class _NetworkScreenState extends State<NetworkScreen> {
                     member: member,
                     currentUserId: widget.currentUserId,
                     networkRepository: widget.networkRepository,
+                    bleService: widget.bleService,
+                    currentProfile: widget.currentProfile,
                   ),
                 ),
               );
@@ -312,6 +314,8 @@ class _NetworkScreenState extends State<NetworkScreen> {
                           member: member,
                           currentUserId: widget.currentUserId,
                           networkRepository: widget.networkRepository,
+                          bleService: widget.bleService,
+                          currentProfile: widget.currentProfile,
                         ),
                       ),
                     );

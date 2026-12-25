@@ -17,12 +17,14 @@ abstract class BleService {
   Future<void> openAppSettings();
   Future<void> updatePublicPreview(Map<String, Object?> publicPreview);
   Future<void> updateLocalAvatar(String? avatarPath);
+  Future<void> clearPeerAvatars();
   Future<String> sendPeerAction({
     required String targetEphemeralId,
     required String type,
     required String displayName,
     String headline = '',
     String handle = '',
+    String body = '',
   });
   Stream<NearbySignal> get nearbySignals;
   Stream<PeerConnectionAction> get peerActions;
@@ -105,12 +107,18 @@ class MethodChannelBleService implements BleService {
   }
 
   @override
+  Future<void> clearPeerAvatars() async {
+    await _methodChannel.invokeMethod<bool>('clearPeerAvatars');
+  }
+
+  @override
   Future<String> sendPeerAction({
     required String targetEphemeralId,
     required String type,
     required String displayName,
     String headline = '',
     String handle = '',
+    String body = '',
   }) async {
     final result = await _methodChannel.invokeMethod<dynamic>(
       'sendPeerAction',
@@ -120,6 +128,7 @@ class MethodChannelBleService implements BleService {
         'displayName': displayName,
         'headline': headline,
         'handle': handle,
+        if (body.isNotEmpty) 'body': body,
       },
     );
     if (result is String && result.isNotEmpty) return result;

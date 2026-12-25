@@ -14,10 +14,15 @@ class DiscoveryHistoryScreen extends StatefulWidget {
     super.key,
     required this.initialSignals,
     required this.onClearHistory,
+    this.onConnect,
+    this.connectionStateFor,
   });
 
   final List<NearbySignal> initialSignals;
   final Future<void> Function() onClearHistory;
+  final Future<void> Function(NearbySignal signal)? onConnect;
+  final NearbyConnectionState Function(NearbySignal signal)?
+      connectionStateFor;
 
   @override
   State<DiscoveryHistoryScreen> createState() => _DiscoveryHistoryScreenState();
@@ -125,12 +130,27 @@ class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
                     separatorBuilder: (_, __) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       final sig = visible[index];
+                      final normName = sig.displayName
+                          .trim()
+                          .toLowerCase()
+                          .replaceAll(' ', '_');
+                      final stableId = 'peer_$normName';
                       final profile = UserProfile(
-                        id: sig.ephemeralId,
+                        id: stableId,
                         displayName: sig.displayName,
                         headline: sig.headline,
+                        bio: sig.bio,
+                        handle: sig.handle,
+                        avatarUrl:
+                            sig.avatarPath.isNotEmpty ? sig.avatarPath : null,
                         skills: sig.skills,
+                        interests: sig.interests,
                       );
+                      final connState = widget.connectionStateFor?.call(sig) ??
+                          NearbyConnectionState.none;
+                      final canConnect = widget.onConnect != null &&
+                          (connState == NearbyConnectionState.none ||
+                              connState == NearbyConnectionState.incoming);
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -147,11 +167,20 @@ class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
                           ),
                           NearbyUserCard(
                             profile: profile,
+                            connectionState: connState,
+                            onConnect: canConnect
+                                ? () => widget.onConnect!(sig)
+                                : null,
                             onViewProfile: () {
                               Navigator.of(context).push(
                                 MaterialPageRoute<void>(
-                                  builder: (_) =>
-                                      PublicProfileScreen(profile: profile),
+                                  builder: (_) => PublicProfileScreen(
+                                    profile: profile,
+                                    connectionState: connState,
+                                    onConnect: canConnect
+                                        ? () => widget.onConnect!(sig)
+                                        : null,
+                                  ),
                                 ),
                               );
                             },

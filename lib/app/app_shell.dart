@@ -14,6 +14,7 @@ import '../features/nearby/nearby_screen.dart';
 import '../features/network/domain/network_models.dart';
 import '../features/network/network_screen.dart';
 import '../features/profile/domain/user_profile.dart';
+import '../features/profile/presentation/public_profile_screen.dart';
 import '../features/profile/profile_screen.dart';
 
 /// Persistent 5-tab navigation shell matching docs/DESIGN.md.
@@ -83,6 +84,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
           id: memberId,
           displayName: name,
           headline: action.headline,
+          handle: action.handle,
           avatarUrl: avatar,
           ephemeralId: action.senderEphemeralId,
         ),
@@ -135,6 +137,31 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
           SnackBar(content: Text('$name declined your connection request')),
         );
       }
+    } else if (action.type == 'msg') {
+      final msgBody = action.body.isNotEmpty ? action.body : action.headline;
+      if (msgBody.trim().isEmpty) return;
+      try {
+        await widget.networkRepository.receiveIncomingMessage(
+          memberId: memberId,
+          displayName: name,
+          body: msgBody,
+        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('$name sent you a message'),
+              action: SnackBarAction(
+                label: 'View',
+                onPressed: () {
+                  if (mounted) setState(() => _selectedIndex = 3);
+                },
+              ),
+            ),
+          );
+        }
+      } on NetworkFailure {
+        // Ignore messages from blocked or unconnected peers.
+      }
     }
   }
 
@@ -142,18 +169,73 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     final json = await widget.localStore.readJson('my_profile');
     if (json == null || !mounted) return;
     final loaded = UserProfile.fromLocalJson(json);
-    if (loaded.displayName.trim().isNotEmpty) {
-      setState(() => _profile = loaded);
-      await widget.bleService.updatePublicPreview(loaded.toBlePreview());
-      await widget.bleService.updateLocalAvatar(loaded.avatarUrl);
-    }
+    if (loaded.id.isNotEmpty && loaded.id != widget.user.id) return;
+    final resolved = loaded.displayName.trim().isEmpty
+        ? loaded.copyWith(
+            id: widget.user.id,
+            displayName: widget.user.displayName,
+          )
+        : loaded.copyWith(id: widget.user.id);
+    setState(() => _profile = resolved);
+    await widget.bleService.updatePublicPreview(
+      resolved.isPublic ? resolved.toBlePreview() : const {},
+    );
+    await widget.bleService.updateLocalAvatar(
+      resolved.isPublic ? resolved.avatarUrl : null,
+    );
+    await widget.exploreRepository.updateMySkills(
+      canTeach: resolved.skills,
+      wantToLearn: resolved.wantedSkills,
+    );
   }
 
   void _updateProfile(UserProfile next) {
+    final wasDiscoveryEnabled = _profile.discoveryEnabled;
     setState(() => _profile = next);
     widget.localStore.writeJson('my_profile', next.toLocalJson());
-    widget.bleService.updatePublicPreview(next.toBlePreview());
-    widget.bleService.updateLocalAvatar(next.avatarUrl);
+    widget.bleService.updatePublicPreview(
+      next.isPublic ? next.toBlePreview() : const {},
+    );
+    widget.bleService.updateLocalAvatar(next.isPublic ? next.avatarUrl : null);
+    widget.exploreRepository.updateMySkills(
+      canTeach: next.skills,
+      wantToLearn: next.wantedSkills,
+    );
+    if (wasDiscoveryEnabled && !next.discoveryEnabled) {
+      widget.bleService.pauseDiscovery();
+    }
+  }
+
+  void _handleDiscoveryStateChanged(bool active) {
+    if (_profile.discoveryEnabled == active) return;
+    final next = _profile.copyWith(discoveryEnabled: active);
+    setState(() => _profile = next);
+    widget.localStore.writeJson('my_profile', next.toLocalJson());
+  }
+
+  void _openAuthorProfile(String authorId, String authorName) {
+    final member = widget.networkRepository.memberById(authorId);
+    if (member == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$authorName posted this opportunity.')),
+      );
+      return;
+    }
+    final profile = UserProfile(
+      id: member.id,
+      displayName: member.displayName,
+      headline: member.headline,
+      bio: member.bio,
+      handle: member.handle,
+      avatarUrl: member.avatarUrl,
+      skills: member.skills,
+      interests: member.interests,
+    );
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PublicProfileScreen(profile: profile),
+      ),
+    );
   }
 
   @override
@@ -164,11 +246,19 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         localStore: widget.localStore,
         currentProfile: _profile,
         networkRepository: widget.networkRepository,
+        exploreRepository: widget.exploreRepository,
+        onDiscoveryStateChanged: _handleDiscoveryStateChanged,
       ),
       ExploreScreen(
         currentUserId: widget.user.id,
         currentUserName: _profile.displayName,
         exploreRepository: widget.exploreRepository,
+        onAuthorTap: _openAuthorProfile,
+        onSkillsChanged: (teach, learn) {
+          _updateProfile(
+            _profile.copyWith(skills: teach, wantedSkills: learn),
+          );
+        },
       ),
       NetworkScreen(
         currentUserId: widget.user.id,
@@ -186,6 +276,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         profile: _profile,
         onProfileChanged: _updateProfile,
         mediaPickerService: _mediaPickerService,
+        networkRepository: widget.networkRepository,
       ),
     ];
 

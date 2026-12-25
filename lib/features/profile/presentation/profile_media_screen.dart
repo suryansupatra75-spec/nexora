@@ -30,6 +30,9 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
 
   late final MediaPickerService _picker;
   late UserProfile _profile;
+  final Set<String> _pendingDeletes = <String>{};
+  final Set<String> _addedPaths = <String>{};
+  bool _didSave = false;
   String? _error;
   bool _busy = false;
 
@@ -38,6 +41,18 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
     super.initState();
     _picker = widget.mediaPickerService ?? MethodChannelMediaPickerService();
     _profile = widget.profile;
+  }
+
+  @override
+  void dispose() {
+    if (!_didSave) {
+      for (final path in _addedPaths) {
+        if (!_isReferenced(path, widget.profile)) {
+          _deleteSafely(path);
+        }
+      }
+    }
+    super.dispose();
   }
 
   String _friendlyError(Object error) {
@@ -59,17 +74,25 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
     return trimmed.isNotEmpty && !trimmed.startsWith('https://');
   }
 
-  Future<void> _deleteIfUnused(String? path, UserProfile next) async {
+  bool _isReferenced(String path, UserProfile profile) {
+    return path == profile.avatarUrl ||
+        path == profile.coverUrl ||
+        profile.galleryPaths.contains(path);
+  }
+
+  Future<void> _deleteSafely(String path) async {
     if (!_isLocalPath(path)) return;
-    final stillUsed = path == next.avatarUrl ||
-        path == next.coverUrl ||
-        next.galleryPaths.contains(path);
-    if (stillUsed) return;
     try {
-      await _picker.deleteMedia(path!);
+      await _picker.deleteMedia(path);
     } catch (_) {
       // Keep UI responsive if a previously deleted file is already absent.
     }
+  }
+
+  void _queueDeleteIfUnused(String? path, UserProfile next) {
+    if (!_isLocalPath(path)) return;
+    if (_isReferenced(path!, next)) return;
+    _pendingDeletes.add(path);
   }
 
   Future<void> _pickCover() async {
@@ -82,10 +105,13 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
       final path = await _picker.pickImage();
       if (!mounted) return;
       if (path != null) {
+        if (!_isReferenced(path, widget.profile)) {
+          _addedPaths.add(path);
+        }
         final previous = _profile.coverUrl;
         final next = _profile.copyWith(coverUrl: path);
         setState(() => _profile = next);
-        await _deleteIfUnused(previous, next);
+        _queueDeleteIfUnused(previous, next);
       }
     } catch (err) {
       if (mounted) setState(() => _error = _friendlyError(err));
@@ -94,14 +120,14 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
     }
   }
 
-  Future<void> _removeCover() async {
+  void _removeCover() {
     final previous = _profile.coverUrl;
     final next = _profile.copyWith(clearCoverUrl: true);
     setState(() {
       _error = null;
       _profile = next;
     });
-    await _deleteIfUnused(previous, next);
+    _queueDeleteIfUnused(previous, next);
   }
 
   Future<void> _pickAvatar() async {
@@ -114,10 +140,13 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
       final path = await _picker.pickImage();
       if (!mounted) return;
       if (path != null) {
+        if (!_isReferenced(path, widget.profile)) {
+          _addedPaths.add(path);
+        }
         final previous = _profile.avatarUrl;
         final next = _profile.copyWith(avatarUrl: path);
         setState(() => _profile = next);
-        await _deleteIfUnused(previous, next);
+        _queueDeleteIfUnused(previous, next);
       }
     } catch (err) {
       if (mounted) setState(() => _error = _friendlyError(err));
@@ -126,14 +155,14 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
     }
   }
 
-  Future<void> _removeAvatar() async {
+  void _removeAvatar() {
     final previous = _profile.avatarUrl;
     final next = _profile.copyWith(clearAvatarUrl: true);
     setState(() {
       _error = null;
       _profile = next;
     });
-    await _deleteIfUnused(previous, next);
+    _queueDeleteIfUnused(previous, next);
   }
 
   Future<void> _addGalleryPhotos() async {
@@ -150,7 +179,12 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
         final merged = List<String>.from(_profile.galleryPaths);
         for (final path in picked) {
           if (merged.length >= _maxGalleryCount) break;
-          if (!merged.contains(path)) merged.add(path);
+          if (!merged.contains(path)) {
+            merged.add(path);
+            if (!_isReferenced(path, widget.profile)) {
+              _addedPaths.add(path);
+            }
+          }
         }
         setState(() => _profile = _profile.copyWith(galleryPaths: merged));
       }
@@ -161,7 +195,7 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
     }
   }
 
-  Future<void> _removeGalleryPhoto(String path) async {
+  void _removeGalleryPhoto(String path) {
     final updated = _profile.galleryPaths
         .where((item) => item != path)
         .toList(growable: false);
@@ -170,7 +204,7 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
       _error = null;
       _profile = next;
     });
-    await _deleteIfUnused(path, next);
+    _queueDeleteIfUnused(path, next);
   }
 
   void _openLightbox(int index) {
@@ -269,8 +303,16 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
     );
   }
 
-  void _save() {
-    Navigator.of(context).pop(_profile);
+  Future<void> _save() async {
+    _didSave = true;
+    for (final path in _pendingDeletes) {
+      if (!_isReferenced(path, _profile)) {
+        await _deleteSafely(path);
+      }
+    }
+    if (mounted) {
+      Navigator.of(context).pop(_profile);
+    }
   }
 
   @override

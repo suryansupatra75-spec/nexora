@@ -36,6 +36,9 @@ class _ControllableBleService implements BleService {
   @override
   Future<void> updateLocalAvatar(String? avatarPath) async {}
 
+  @override
+  Future<void> clearPeerAvatars() async {}
+
   final List<({String target, String type})> sentActions = [];
 
   @override
@@ -45,6 +48,7 @@ class _ControllableBleService implements BleService {
     required String displayName,
     String headline = '',
     String handle = '',
+    String body = '',
   }) async {
     sentActions.add((target: targetEphemeralId, type: type));
     return 'delivered';

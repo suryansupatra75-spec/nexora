@@ -60,12 +60,14 @@ class NotificationsScreen extends StatefulWidget {
     this.networkRepository,
     this.bleService,
     this.currentProfile,
+    this.onOpenMember,
   });
 
   final List<AppNotificationItem> initialNotifications;
   final NetworkRepository? networkRepository;
   final BleService? bleService;
   final UserProfile? currentProfile;
+  final void Function(ConnectionMember member)? onOpenMember;
 
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
@@ -235,7 +237,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         ListTile(
-                          onTap: () => _markRead(index, item),
+                          onTap: () {
+                            _markRead(index, item);
+                            final canOpen = item.category ==
+                                    NotificationCategory.connectionAccepted ||
+                                item.category ==
+                                    NotificationCategory.connectionDeclined ||
+                                item.category == NotificationCategory.message;
+                            if (canOpen &&
+                                member != null &&
+                                widget.onOpenMember != null) {
+                              widget.onOpenMember!(member);
+                            }
+                          },
                           leading: CircleAvatar(
                             backgroundColor: item.isRead
                                 ? NexoraColors.bgSurfaceElevated

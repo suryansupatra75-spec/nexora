@@ -3,13 +3,22 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/nexora_colors.dart';
 import '../domain/network_models.dart';
 
+const List<String> _reportReasons = [
+  'Spam',
+  'Harassment',
+  'Impersonation',
+  'Inappropriate behavior',
+  'Other',
+];
+
 /// Shared bottom sheet for blocking or reporting a member.
-Future<void> showSafetyActionSheet({
+/// Returns `true` if the user was blocked so callers can pop safely.
+Future<bool> showSafetyActionSheet({
   required BuildContext context,
   required ConnectionMember member,
   required NetworkRepository repository,
 }) async {
-  await showModalBottomSheet<void>(
+  final result = await showModalBottomSheet<String>(
     context: context,
     backgroundColor: NexoraColors.bgSurfaceElevated,
     shape: const RoundedRectangleBorder(
@@ -37,20 +46,7 @@ Future<void> showSafetyActionSheet({
                   color: NexoraColors.warning,
                 ),
                 title: const Text('Report User'),
-                onTap: () async {
-                  Navigator.of(sheetContext).pop();
-                  await repository.reportUser(
-                    memberId: member.id,
-                    reason: 'Inappropriate behavior',
-                  );
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Report submitted for review.'),
-                      ),
-                    );
-                  }
-                },
+                onTap: () => Navigator.of(sheetContext).pop('report'),
               ),
               ListTile(
                 leading: const Icon(
@@ -61,17 +57,7 @@ Future<void> showSafetyActionSheet({
                   'Block User',
                   style: TextStyle(color: NexoraColors.error),
                 ),
-                onTap: () async {
-                  Navigator.of(sheetContext).pop();
-                  await repository.blockUser(member.id);
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Blocked ${member.displayName}.'),
-                      ),
-                    );
-                  }
-                },
+                onTap: () => Navigator.of(sheetContext).pop('block'),
               ),
             ],
           ),
@@ -79,4 +65,103 @@ Future<void> showSafetyActionSheet({
       );
     },
   );
+
+  if (result == 'block') {
+    await repository.blockUser(member.id);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Blocked ${member.displayName}.')),
+      );
+    }
+    return true;
+  }
+
+  if (result == 'report' && context.mounted) {
+    final submitted = await _showReportDialog(
+      context: context,
+      member: member,
+      repository: repository,
+    );
+    if (submitted && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Report submitted for review.')),
+      );
+    }
+  }
+
+  return false;
+}
+
+Future<bool> _showReportDialog({
+  required BuildContext context,
+  required ConnectionMember member,
+  required NetworkRepository repository,
+}) async {
+  var selectedReason = _reportReasons.first;
+  final detailsController = TextEditingController();
+  try {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            return AlertDialog(
+              backgroundColor: NexoraColors.bgSurfaceElevated,
+              title: Text('Report ${member.displayName}'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: _reportReasons.map((reason) {
+                        final selected = selectedReason == reason;
+                        return ChoiceChip(
+                          label: Text(reason),
+                          selected: selected,
+                          onSelected: (_) {
+                            setDialogState(() => selectedReason = reason);
+                          },
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: detailsController,
+                      maxLines: 3,
+                      maxLength: 500,
+                      decoration: const InputDecoration(
+                        hintText: 'Additional details (optional)',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  child: const Text('Submit Report'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    if (confirmed != true) return false;
+    await repository.reportUser(
+      memberId: member.id,
+      reason: selectedReason,
+      details: detailsController.text.trim(),
+    );
+    return true;
+  } finally {
+    detailsController.dispose();
+  }
 }

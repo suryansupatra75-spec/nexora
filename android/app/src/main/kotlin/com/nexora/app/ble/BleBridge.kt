@@ -122,6 +122,9 @@ class BleBridge(
             "startDiscovery" -> handleStartDiscovery(call, result)
             "pauseDiscovery" -> {
                 stopBleOperations()
+                lastSuccessMs.clear()
+                lastAttemptMs.clear()
+                deviceByToken.clear()
                 if (state == STATE_ACTIVE) state = STATE_PAUSED
                 result.success(mapOf("state" to state))
             }
@@ -132,6 +135,12 @@ class BleBridge(
                 deviceByToken.clear()
                 state = STATE_IDLE
                 result.success(mapOf("state" to state))
+            }
+            "clearPeerAvatars" -> {
+                Thread {
+                    clearPeerAvatarsDir()
+                    mainHandler.post { result.success(true) }
+                }.start()
             }
             "updatePublicPreview" -> {
                 val previewMap = call.argument<Map<*, *>>("publicPreview")
@@ -276,6 +285,9 @@ class BleBridge(
             if (headline.isNotEmpty()) put("h", headline)
             val handle = call.argument<String>("handle")?.trim().orEmpty().take(32)
             if (handle.isNotEmpty()) put("u", handle)
+            val bodyArg = call.argument<String>("body")?.trim().orEmpty().take(220)
+            val msgBody = if (type == "msg" && bodyArg.isEmpty()) headline else bodyArg
+            if (msgBody.isNotEmpty()) put("b", msgBody)
         }
         val bytes = obj.toString().toByteArray(StandardCharsets.UTF_8)
         if (bytes.size > MAX_ACTION_BYTES) {
@@ -434,7 +446,17 @@ class BleBridge(
                             return
                         }
                     }
-                    val slice = if (offset >= data.size) {
+                    if (offset < 0 || offset > data.size) {
+                        gattServer?.sendResponse(
+                            device,
+                            requestId,
+                            BluetoothGatt.GATT_INVALID_OFFSET,
+                            offset,
+                            null,
+                        )
+                        return
+                    }
+                    val slice = if (offset == data.size) {
                         ByteArray(0)
                     } else {
                         data.copyOfRange(offset, data.size)
@@ -457,8 +479,13 @@ class BleBridge(
                     offset: Int,
                     value: ByteArray?,
                 ) {
-                    if (characteristic.uuid != ACTION_CHAR_UUID || value == null ||
-                        value.isEmpty() || value.size > MAX_ACTION_BYTES
+                    if (characteristic.uuid != ACTION_CHAR_UUID ||
+                        value == null ||
+                        value.isEmpty() ||
+                        value.size > MAX_ACTION_BYTES ||
+                        offset < 0 ||
+                        offset > MAX_ACTION_BYTES ||
+                        preparedWrite
                     ) {
                         if (responseNeeded) {
                             gattServer?.sendResponse(
@@ -527,9 +554,11 @@ class BleBridge(
             val name = obj.optString("n", "").trim().take(48)
             val headline = obj.optString("h", "").trim().take(80)
             val handle = obj.optString("u", "").trim().take(32)
+            val rawBody = obj.optString("b", "").trim().take(220)
+            val body = if (type == "msg" && rawBody.isEmpty()) headline else rawBody
             deviceByToken[senderId] = device
             val avatarPath = existingPeerAvatarPath(senderId).orEmpty()
-            val payload = mapOf(
+            val payload = mutableMapOf(
                 "eventType" to "action",
                 "type" to type,
                 "senderEphemeralId" to senderId,
@@ -538,7 +567,10 @@ class BleBridge(
                 "handle" to handle,
                 "avatarPath" to avatarPath,
             )
-            postSystemNotification(type, name, headline)
+            if (body.isNotEmpty()) {
+                payload["body"] = body
+            }
+            postSystemNotification(type, name, if (type == "msg") body else headline)
             mainHandler.post { eventSink?.success(payload) }
             true
         } catch (_: Exception) {
@@ -590,6 +622,10 @@ class BleBridge(
                 "dec" -> Pair(
                     "$safeName declined your request",
                     "Connection request was declined.",
+                )
+                "msg" -> Pair(
+                    "$safeName sent a message",
+                    headline.ifEmpty { "Open Network to read." },
                 )
                 else -> return
             }
@@ -1052,6 +1088,21 @@ class BleBridge(
         return dir
     }
 
+    private fun clearPeerAvatarsDir() {
+        try {
+            val dir = File(activity.filesDir, "peer_avatars")
+            if (dir.exists()) {
+                dir.listFiles()?.forEach { file ->
+                    try {
+                        file.delete()
+                    } catch (_: Exception) {
+                    }
+                }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
     private fun existingPeerAvatarPath(ephemeralId: String): String? {
         if (!HEX_TOKEN_REGEX.matches(ephemeralId)) return null
         val dir = peerAvatarDir()
@@ -1309,14 +1360,14 @@ class BleBridge(
         const val TOKEN_HEX_LENGTH = 16
         const val MAX_PREVIEW_BYTES = 480
         const val MAX_AVATAR_BYTES = 496
-        const val MAX_ACTION_BYTES = 256
+        const val MAX_ACTION_BYTES = 384
         const val FETCH_SUCCESS_COOLDOWN_MS = 60_000L
         const val FETCH_RETRY_COOLDOWN_MS = 6_000L
         const val MTU_FALLBACK_MS = 1_800L
         const val GATT_TIMEOUT_MS = 7_500L
         private const val TAG = "NexoraBleBridge"
         private val HEX_TOKEN_REGEX = Regex("^[0-9a-f]{16}$")
-        private val ALLOWED_ACTION_TYPES = setOf("req", "acc", "dec")
+        private val ALLOWED_ACTION_TYPES = setOf("req", "acc", "dec", "msg")
 
         private val SERVICE_UUID: UUID = UUID.fromString("7e3a0001-6e65-786f-7261-000000000001")
         private val PREVIEW_CHAR_UUID: UUID = UUID.fromString("7e3a0002-6e65-786f-7261-000000000001")

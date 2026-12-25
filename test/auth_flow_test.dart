@@ -36,12 +36,16 @@ class _IdleBleService implements BleService {
   Future<void> updateLocalAvatar(String? avatarPath) async {}
 
   @override
+  Future<void> clearPeerAvatars() async {}
+
+  @override
   Future<String> sendPeerAction({
     required String targetEphemeralId,
     required String type,
     required String displayName,
     String headline = '',
     String handle = '',
+    String body = '',
   }) async =>
       'delivered';
 

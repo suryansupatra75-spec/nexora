@@ -2,10 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/ble/ble_service.dart';
 import '../../core/theme/nexora_colors.dart';
 import '../../core/widgets/state_cards.dart';
 import '../network/domain/network_models.dart';
 import '../network/presentation/safety_sheet.dart';
+import '../profile/domain/user_profile.dart';
+import '../profile/presentation/profile_photo_view.dart';
 
 /// 1:1 private chat thread matching Stitch (`NEXORA - Chat Thread`).
 /// Intentionally renders without the bottom navigation bar.
@@ -15,11 +18,15 @@ class ChatScreen extends StatefulWidget {
     required this.member,
     required this.currentUserId,
     required this.networkRepository,
+    this.bleService,
+    this.currentProfile,
   });
 
   final ConnectionMember member;
   final String currentUserId;
   final NetworkRepository networkRepository;
+  final BleService? bleService;
+  final UserProfile? currentProfile;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -64,6 +71,26 @@ class _ChatScreenState extends State<ChatScreen> {
         body: text,
       );
       _composerController.clear();
+      final ble = widget.bleService;
+      final me = widget.currentProfile;
+      final token = widget.member.ephemeralId;
+      if (ble != null && me != null && token.isNotEmpty) {
+        final clip = text.length > 220 ? text.substring(0, 220) : text;
+        final outcome = await ble.sendPeerAction(
+          targetEphemeralId: token,
+          type: 'msg',
+          displayName: me.displayName,
+          handle: me.effectiveHandle,
+          body: clip,
+        );
+        if (outcome != 'delivered' && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Saved locally. Peer is offline.'),
+            ),
+          );
+        }
+      }
     } on NetworkFailure catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
@@ -77,25 +104,17 @@ class _ChatScreenState extends State<ChatScreen> {
       widget.member.id,
     );
     final messages = widget.networkRepository.messagesWith(widget.member.id);
-    final initial = widget.member.displayName.isNotEmpty
-        ? widget.member.displayName[0].toUpperCase()
-        : 'N';
 
     return Scaffold(
       appBar: AppBar(
         backgroundColor: NexoraColors.bgSurface,
         title: Row(
           children: [
-            CircleAvatar(
-              radius: 18,
-              backgroundColor: NexoraColors.primary.withOpacity(0.2),
-              child: Text(
-                initial,
-                style: const TextStyle(
-                  color: NexoraColors.textPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+            ProfileAvatar(
+              name: widget.member.displayName,
+              source: widget.member.avatarUrl,
+              size: 36,
+              fontSize: 14,
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -126,12 +145,15 @@ class _ChatScreenState extends State<ChatScreen> {
         actions: [
           IconButton(
             tooltip: 'Safety options',
-            onPressed: () {
-              showSafetyActionSheet(
+            onPressed: () async {
+              final blocked = await showSafetyActionSheet(
                 context: context,
                 member: widget.member,
                 repository: widget.networkRepository,
               );
+              if (blocked && context.mounted) {
+                Navigator.of(context).pop();
+              }
             },
             icon: const Icon(Icons.more_vert_rounded),
           ),

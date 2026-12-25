@@ -8,9 +8,15 @@ import '../domain/explore_models.dart';
 
 /// Skill Exchange dashboard matching Stitch (`NEXORA - Skill Exchange`).
 class SkillExchangeScreen extends StatefulWidget {
-  const SkillExchangeScreen({super.key, required this.repository});
+  const SkillExchangeScreen({
+    super.key,
+    required this.repository,
+    this.onSkillsChanged,
+  });
 
   final ExploreRepository repository;
+  final void Function(List<String> canTeach, List<String> wantToLearn)?
+      onSkillsChanged;
 
   @override
   State<SkillExchangeScreen> createState() => _SkillExchangeScreenState();
@@ -33,6 +39,13 @@ class _SkillExchangeScreenState extends State<SkillExchangeScreen> {
     super.dispose();
   }
 
+  void _showSnack(String message) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<void> _editSkillsDialog() async {
     final teachCtrl = TextEditingController(
       text: widget.repository.myTeachingSkills.join(', '),
@@ -41,54 +54,87 @@ class _SkillExchangeScreenState extends State<SkillExchangeScreen> {
       text: widget.repository.myLearningSkills.join(', '),
     );
 
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: NexoraColors.bgSurfaceElevated,
-          title: const Text('Edit My Skills'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: teachCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Can Teach (comma-separated)',
-                  hintText: 'Flutter, Design Systems',
+    try {
+      final saved = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) {
+          return AlertDialog(
+            backgroundColor: NexoraColors.bgSurfaceElevated,
+            title: const Text('Edit My Skills'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: teachCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Can Teach (comma-separated)',
+                    hintText: 'Flutter, Design Systems',
+                  ),
                 ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: learnCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Want to Learn (comma-separated)',
+                    hintText: 'Rust, WebGPU',
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Cancel'),
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: learnCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Want to Learn (comma-separated)',
-                  hintText: 'Rust, WebGPU',
-                ),
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('Save'),
               ),
             ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Save'),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (saved == true) {
-      await widget.repository.updateMySkills(
-        canTeach: teachCtrl.text.split(','),
-        wantToLearn: learnCtrl.text.split(','),
+          );
+        },
       );
+
+      if (saved == true) {
+        await widget.repository.updateMySkills(
+          canTeach: teachCtrl.text.split(','),
+          wantToLearn: learnCtrl.text.split(','),
+        );
+        widget.onSkillsChanged?.call(
+          widget.repository.myTeachingSkills,
+          widget.repository.myLearningSkills,
+        );
+      }
+    } on ExploreFailure catch (e) {
+      _showSnack(e.message);
+    } catch (_) {
+      _showSnack('Could not update skills.');
+    } finally {
+      teachCtrl.dispose();
+      learnCtrl.dispose();
     }
-    teachCtrl.dispose();
-    learnCtrl.dispose();
+  }
+
+  Future<void> _requestSwap(SkillMatch match) async {
+    try {
+      await widget.repository.requestSkillSwap(match.peer.userId);
+      _showSnack('Swap request sent to ${match.peer.displayName}');
+    } on ExploreFailure catch (e) {
+      _showSnack(e.message);
+    } catch (_) {
+      _showSnack('Could not send swap request.');
+    }
+  }
+
+  Future<void> _withdrawSwap(SkillMatch match) async {
+    try {
+      await widget.repository.withdrawSkillSwap(match.peer.userId);
+      _showSnack('Swap request cancelled');
+    } on ExploreFailure catch (e) {
+      _showSnack(e.message);
+    } catch (_) {
+      _showSnack('Could not cancel swap request.');
+    }
   }
 
   @override
@@ -196,8 +242,8 @@ class _SkillExchangeScreenState extends State<SkillExchangeScreen> {
             NexoraStateCard(
               icon: Icons.swap_horiz_rounded,
               title: 'No skill matches yet',
-              message:
-                  'Add skills you can teach and want to learn to find complementary peers.',
+              message: 'Add skills you can teach and want to learn to find '
+                  'complementary peers.',
               accentColor: NexoraColors.secondary,
               actionLabel: 'Edit Skills',
               onAction: _editSkillsDialog,
@@ -249,16 +295,12 @@ class _SkillExchangeScreenState extends State<SkillExchangeScreen> {
                         SizedBox(
                           width: double.infinity,
                           child: isRequested
-                              ? const OutlinedButton(
-                                  onPressed: null,
-                                  child: Text('Swap Requested'),
+                              ? OutlinedButton(
+                                  onPressed: () => _withdrawSwap(match),
+                                  child: const Text('Swap Requested · Cancel'),
                                 )
                               : ElevatedButton(
-                                  onPressed: () {
-                                    widget.repository.requestSkillSwap(
-                                      match.peer.userId,
-                                    );
-                                  },
+                                  onPressed: () => _requestSwap(match),
                                   child: const Text('Request Swap'),
                                 ),
                         ),

@@ -56,6 +56,10 @@ class InMemoryNetworkRepository implements NetworkRepository {
             ephemeralId: (item['ephemeralId'] as String?) ?? '',
             status: status,
             isIncoming: (item['isIncoming'] as bool?) ?? true,
+            bio: (item['bio'] as String?) ?? '',
+            handle: (item['handle'] as String?) ?? '',
+            skills: _stringList(item['skills']),
+            interests: _stringList(item['interests']),
           ),
         );
       }
@@ -82,7 +86,10 @@ class InMemoryNetworkRepository implements NetworkRepository {
           ),
         );
       }
-      _nextMessageId = _messages.length + 1;
+      _nextMessageId = _nextNumericId(
+        _messages.map((m) => m.id),
+        'msg-',
+      );
     }
     final rawBlocked = json['blockedIds'];
     if (rawBlocked is List) {
@@ -137,7 +144,10 @@ class InMemoryNetworkRepository implements NetworkRepository {
           ),
         );
       }
-      _nextNotificationId = _notifications.length + 1;
+      _nextNotificationId = _nextNumericId(
+        _notifications.map((n) => n.id),
+        'notif-',
+      );
     }
     if (!_changesController.isClosed) _changesController.add(null);
   }
@@ -157,6 +167,10 @@ class InMemoryNetworkRepository implements NetworkRepository {
               'ephemeralId': m.ephemeralId,
               'status': m.status.name,
               'isIncoming': m.isIncoming,
+              'bio': m.bio,
+              'handle': m.handle,
+              'skills': m.skills,
+              'interests': m.interests,
             },
           )
           .toList(),
@@ -202,6 +216,26 @@ class InMemoryNetworkRepository implements NetworkRepository {
 
   static String _pick(String primary, String fallback) =>
       primary.isNotEmpty ? primary : fallback;
+
+  static List<String> _stringList(Object? raw) {
+    if (raw is! List) return const [];
+    return raw
+        .map((e) => e.toString().trim())
+        .where((e) => e.isNotEmpty)
+        .toList(growable: false);
+  }
+
+  static int _nextNumericId(Iterable<String> ids, String prefix) {
+    var maxId = 0;
+    for (final id in ids) {
+      if (!id.startsWith(prefix)) continue;
+      final parsed = int.tryParse(id.substring(prefix.length));
+      if (parsed != null && parsed > maxId) {
+        maxId = parsed;
+      }
+    }
+    return maxId + 1;
+  }
 
   void _addNotification(
     NetworkNotificationKind kind,
@@ -297,6 +331,10 @@ class InMemoryNetworkRepository implements NetworkRepository {
         ephemeralId: member.ephemeralId,
         status: ConnectionStatus.pending,
         isIncoming: false,
+        bio: member.bio,
+        handle: member.handle,
+        skills: member.skills,
+        interests: member.interests,
       ),
     );
     _notify();
@@ -346,6 +384,10 @@ class InMemoryNetworkRepository implements NetworkRepository {
         ephemeralId: member.ephemeralId,
         status: ConnectionStatus.pending,
         isIncoming: true,
+        bio: member.bio,
+        handle: member.handle,
+        skills: member.skills,
+        interests: member.interests,
       ),
     );
     _addNotification(
@@ -395,6 +437,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
       NetworkNotificationKind.connectionAccepted,
       '$label accepted your request',
       'You can now connect in Network.',
+      memberId: memberId,
     );
     _notify();
   }
@@ -472,6 +515,86 @@ class InMemoryNetworkRepository implements NetworkRepository {
   Future<void> blockUser(String memberId) async {
     _blockedIds.add(memberId);
     _members.removeWhere((m) => m.id == memberId);
+    _notifications.removeWhere((n) => n.memberId == memberId && !n.isRead);
+    _notify();
+  }
+
+  @override
+  Future<void> unblockUser(String memberId) async {
+    if (_blockedIds.remove(memberId)) {
+      _notify();
+    }
+  }
+
+  @override
+  Future<void> reset() async {
+    _members.clear();
+    _messages.clear();
+    _blockedIds.clear();
+    _reports.clear();
+    _notifications.clear();
+    _nextMessageId = 1;
+    _nextNotificationId = 1;
+    final store = _localStore;
+    if (store != null) {
+      await store.delete(storageKey);
+    }
+    if (!_changesController.isClosed) {
+      _changesController.add(null);
+    }
+  }
+
+  @override
+  Future<void> updateMemberEphemeralId(
+    String displayName,
+    String ephemeralId,
+  ) async {
+    final targetName = displayName.trim().toLowerCase();
+    final token = ephemeralId.trim().toLowerCase();
+    if (targetName.isEmpty || token.isEmpty) return;
+    var changed = false;
+    for (var i = 0; i < _members.length; i++) {
+      final m = _members[i];
+      if (m.displayName.trim().toLowerCase() == targetName &&
+          m.ephemeralId != token) {
+        _members[i] = m.copyWith(ephemeralId: token);
+        changed = true;
+      }
+    }
+    if (changed) _notify();
+  }
+
+  @override
+  Future<void> receiveIncomingMessage({
+    required String memberId,
+    required String displayName,
+    required String body,
+  }) async {
+    if (_blockedIds.contains(memberId)) return;
+    final trimmed = body.trim();
+    if (trimmed.isEmpty || trimmed.length > 2000) return;
+    final isConnected = _members.any(
+      (m) => m.id == memberId && m.status == ConnectionStatus.accepted,
+    );
+    if (!isConnected) return;
+    final safeName =
+        displayName.trim().isNotEmpty ? displayName.trim() : 'Member';
+    _messages.add(
+      DirectMessage(
+        id: 'msg-${_nextMessageId++}',
+        senderId: memberId,
+        recipientId: 'me',
+        body: trimmed,
+        createdAt: DateTime.now().toUtc(),
+        isRead: false,
+      ),
+    );
+    _addNotification(
+      NetworkNotificationKind.message,
+      safeName,
+      trimmed,
+      memberId: memberId,
+    );
     _notify();
   }
 

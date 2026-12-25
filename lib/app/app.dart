@@ -46,7 +46,7 @@ class _NexoraAppState extends State<NexoraApp> {
   late final bool _ownsAuthRepository;
   late final bool _ownsNetworkRepository;
   late final bool _ownsExploreRepository;
-  bool _restoringAuth = false;
+  bool _restoring = false;
 
   @override
   void initState() {
@@ -59,21 +59,12 @@ class _NexoraAppState extends State<NexoraApp> {
     _ownsNetworkRepository = widget.networkRepository == null;
     _ownsExploreRepository = widget.exploreRepository == null;
 
-    if (_ownsAuthRepository) {
-      final localAuth = InMemoryAuthRepository(localStore: _localStore);
-      _authRepository = localAuth;
-      _restoringAuth = true;
-      localAuth.restoreSession().whenComplete(() {
-        if (mounted) setState(() => _restoringAuth = false);
-      });
-    } else {
-      _authRepository = widget.authRepository!;
-    }
+    final pendingRestores = <Future<void>>[];
 
     if (_ownsNetworkRepository) {
       final localNetwork = InMemoryNetworkRepository(localStore: _localStore);
       _networkRepository = localNetwork;
-      localNetwork.restore();
+      pendingRestores.add(localNetwork.restore());
     } else {
       _networkRepository = widget.networkRepository!;
     }
@@ -81,10 +72,43 @@ class _NexoraAppState extends State<NexoraApp> {
     if (_ownsExploreRepository) {
       final localExplore = InMemoryExploreRepository(localStore: _localStore);
       _exploreRepository = localExplore;
-      localExplore.restore();
+      pendingRestores.add(localExplore.restore());
     } else {
       _exploreRepository = widget.exploreRepository!;
     }
+
+    if (_ownsAuthRepository) {
+      final localAuth = InMemoryAuthRepository(
+        localStore: _localStore,
+        onSignOut: _handleSignOutCleanup,
+        onDeleteAccount: _handleDeleteAccountCleanup,
+      );
+      _authRepository = localAuth;
+      pendingRestores.add(localAuth.restoreSession());
+    } else {
+      _authRepository = widget.authRepository!;
+    }
+
+    if (pendingRestores.isNotEmpty) {
+      _restoring = true;
+      Future.wait(pendingRestores).whenComplete(() {
+        if (mounted) setState(() => _restoring = false);
+      });
+    }
+  }
+
+  Future<void> _handleSignOutCleanup() async {
+    await _bleService.stopDiscovery();
+    await _bleService.clearPeerAvatars();
+    await _networkRepository.reset();
+    await _exploreRepository.reset(clearStorage: false);
+  }
+
+  Future<void> _handleDeleteAccountCleanup() async {
+    await _bleService.stopDiscovery();
+    await _bleService.clearPeerAvatars();
+    await _networkRepository.reset();
+    await _exploreRepository.reset(clearStorage: true);
   }
 
   @override
@@ -101,7 +125,7 @@ class _NexoraAppState extends State<NexoraApp> {
       title: 'NEXORA',
       debugShowCheckedModeBanner: false,
       theme: NexoraTheme.dark(),
-      home: _restoringAuth
+      home: _restoring
           ? const Scaffold(
               backgroundColor: NexoraColors.bgCanvas,
               body: Center(child: CircularProgressIndicator()),

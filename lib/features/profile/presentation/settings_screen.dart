@@ -2,37 +2,102 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/nexora_colors.dart';
 import '../../auth/domain/auth_models.dart';
+import '../../network/domain/network_models.dart';
 import '../domain/user_profile.dart';
 import 'privacy_settings_screen.dart';
 
 /// Screen 18 — Settings & Account Management.
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
     required this.user,
     required this.profile,
     required this.onProfileChanged,
     required this.authRepository,
+    this.networkRepository,
+    this.latestProfile,
   });
 
   final AuthUser user;
   final UserProfile profile;
   final ValueChanged<UserProfile> onProfileChanged;
   final AuthRepository authRepository;
+  final NetworkRepository? networkRepository;
+  final UserProfile Function()? latestProfile;
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  late UserProfile _currentProfile;
+  bool _deleting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentProfile = widget.latestProfile?.call() ?? widget.profile;
+  }
+
+  @override
+  void didUpdateWidget(covariant SettingsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.profile != widget.profile) {
+      _currentProfile = widget.latestProfile?.call() ?? widget.profile;
+    }
+  }
+
+  void _handleProfileChanged(UserProfile next) {
+    if (mounted) {
+      setState(() => _currentProfile = next);
+    } else {
+      _currentProfile = next;
+    }
+    widget.onProfileChanged(next);
+  }
 
   void _openPrivacy(BuildContext context) {
+    final fresh = widget.latestProfile?.call() ?? _currentProfile;
+    _currentProfile = fresh;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => PrivacySettingsScreen(
-          profile: profile,
-          onProfileChanged: onProfileChanged,
-          onDeleteAccount: authRepository.deleteAccount,
+          profile: fresh,
+          onProfileChanged: _handleProfileChanged,
+          onDeleteAccount: widget.authRepository.deleteAccount,
+          networkRepository: widget.networkRepository,
         ),
       ),
     );
   }
 
+  Future<void> _showLegalInfo(BuildContext context) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: NexoraColors.bgSurfaceElevated,
+          title: const Text('Privacy Policy & Terms'),
+          content: const Text(
+            'NEXORA uses privacy-first local storage and rotating temporary '
+            'Bluetooth IDs while discovery is switched on.\n\n'
+            'Discovery is off by default, your email and phone number are '
+            'never broadcast over Bluetooth, and deleting your account '
+            'clears local data stored on this device.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Close'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   Future<void> _confirmDelete(BuildContext context) async {
+    if (_deleting) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
@@ -40,7 +105,8 @@ class SettingsScreen extends StatelessWidget {
           backgroundColor: NexoraColors.bgSurfaceElevated,
           title: const Text('Delete account?'),
           content: const Text(
-            'This permanently deletes your profile, connections, messages, and opportunities via secure backend deletion.',
+            'This removes your local profile, connections, messages, and '
+            'opportunities stored on this device. This cannot be undone.',
           ),
           actions: [
             TextButton(
@@ -57,11 +123,15 @@ class SettingsScreen extends StatelessWidget {
       },
     );
 
-    if (confirmed == true) {
-      await authRepository.deleteAccount();
+    if (confirmed != true || !mounted) return;
+    setState(() => _deleting = true);
+    try {
+      await widget.authRepository.deleteAccount();
       if (context.mounted) {
         Navigator.of(context).popUntil((route) => route.isFirst);
       }
+    } finally {
+      if (mounted) setState(() => _deleting = false);
     }
   }
 
@@ -78,15 +148,15 @@ class SettingsScreen extends StatelessWidget {
               children: [
                 ListTile(
                   leading: const Icon(Icons.person_outline_rounded),
-                  title: Text(user.displayName),
-                  subtitle: Text(user.email),
+                  title: Text(widget.user.displayName),
+                  subtitle: Text(widget.user.email),
                 ),
                 const Divider(),
                 ListTile(
                   leading: const Icon(Icons.logout_rounded),
                   title: const Text('Sign Out'),
                   onTap: () async {
-                    await authRepository.signOut();
+                    await widget.authRepository.signOut();
                     if (context.mounted) {
                       Navigator.of(context).popUntil((route) => route.isFirst);
                     }
@@ -94,6 +164,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 const Divider(),
                 ListTile(
+                  enabled: !_deleting,
                   leading: const Icon(
                     Icons.delete_outline_rounded,
                     color: NexoraColors.error,
@@ -122,19 +193,21 @@ class SettingsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           const _GroupTitle('Support & Legal'),
-          const Card(
+          Card(
             child: Column(
               children: [
-                ListTile(
+                const ListTile(
                   leading: Icon(Icons.info_outline_rounded),
                   title: Text('About NEXORA'),
                   subtitle: Text('Version 0.1.0 · Privacy-first networking'),
                 ),
-                Divider(),
+                const Divider(),
                 ListTile(
-                  leading: Icon(Icons.policy_outlined),
-                  title: Text('Privacy Policy & Terms'),
-                  subtitle: Text('HTTPS legal links configured before launch'),
+                  leading: const Icon(Icons.policy_outlined),
+                  title: const Text('Privacy Policy & Terms'),
+                  subtitle: const Text('Tap to view local privacy summary'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => _showLegalInfo(context),
                 ),
               ],
             ),

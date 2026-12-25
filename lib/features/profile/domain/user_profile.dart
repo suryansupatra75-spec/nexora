@@ -1,3 +1,5 @@
+import 'profile_sections.dart';
+
 /// Supported social platforms matching `public.social_links.platform`.
 enum SocialPlatform {
   youtube('YouTube'),
@@ -63,9 +65,13 @@ class UserProfile {
     this.roleLabel = '',
     this.statusLabel = '',
     this.experienceSummary = '',
+    this.experiences = const [],
+    this.education = const [],
+    this.projects = const [],
     this.interests = const [],
     this.networkingGoals = const [],
     this.skills = const [],
+    this.wantedSkills = const [],
     this.socialLinks = const [],
     this.discoveryEnabled = false,
     this.showApproxPresence = true,
@@ -89,9 +95,13 @@ class UserProfile {
   final String roleLabel;
   final String statusLabel;
   final String experienceSummary;
+  final List<ExperienceEntry> experiences;
+  final List<EducationEntry> education;
+  final List<ProjectEntry> projects;
   final List<String> interests;
   final List<String> networkingGoals;
   final List<String> skills;
+  final List<String> wantedSkills;
   final List<SocialLink> socialLinks;
 
   /// Always OFF by default per Rule 8.
@@ -109,6 +119,11 @@ class UserProfile {
   /// Returns only links marked visible by the owner.
   List<SocialLink> get publicSocialLinks => showSocialLinks
       ? socialLinks.where((l) => l.isVisible).toList(growable: false)
+      : const [];
+
+  /// Returns only projects marked public when `showProjects` is enabled.
+  List<ProjectEntry> get publicProjects => showProjects
+      ? projects.where((p) => p.isPublic).toList(growable: false)
       : const [];
 
   bool get _hasAvatar => (avatarUrl ?? '').trim().isNotEmpty;
@@ -165,10 +180,11 @@ class UserProfile {
   /// Opted-in public profile card served over read-only BLE GATT while
   /// discovery is active. Never includes email, phone, or permanent IDs.
   Map<String, Object?> toBlePreview() {
+    if (!isPublic) return const <String, Object?>{};
     return {
       'displayName': displayName.trim(),
       'headline': headline.trim(),
-      'bio': bio.trim(),
+      if (showBio) 'bio': bio.trim(),
       'roleLabel': roleLabel.trim(),
       'statusLabel': statusLabel.trim(),
       'availabilityTag': availabilityTag.trim(),
@@ -192,9 +208,13 @@ class UserProfile {
       'roleLabel': roleLabel,
       'statusLabel': statusLabel,
       'experienceSummary': experienceSummary,
+      'experiences': experiences.map((e) => e.toJson()).toList(),
+      'education': education.map((e) => e.toJson()).toList(),
+      'projects': projects.map((p) => p.toJson()).toList(),
       'interests': interests,
       'networkingGoals': networkingGoals,
       'skills': skills,
+      'wantedSkills': wantedSkills,
       'socialLinks': socialLinks
           .map(
             (l) => {
@@ -252,6 +272,20 @@ class UserProfile {
       return out;
     }
 
+    List<T> parseEntries<T>(
+      Object? raw,
+      T Function(Map<String, dynamic>) fromJson,
+    ) {
+      if (raw is! List) return const [];
+      final out = <T>[];
+      for (final item in raw) {
+        if (item is Map) {
+          out.add(fromJson(Map<String, dynamic>.from(item)));
+        }
+      }
+      return out;
+    }
+
     return UserProfile(
       id: (json['id'] as String?) ?? '',
       displayName: (json['displayName'] as String?) ?? '',
@@ -265,9 +299,13 @@ class UserProfile {
       roleLabel: (json['roleLabel'] as String?) ?? '',
       statusLabel: (json['statusLabel'] as String?) ?? '',
       experienceSummary: (json['experienceSummary'] as String?) ?? '',
+      experiences: parseEntries(json['experiences'], ExperienceEntry.fromJson),
+      education: parseEntries(json['education'], EducationEntry.fromJson),
+      projects: parseEntries(json['projects'], ProjectEntry.fromJson),
       interests: strList(json['interests']),
       networkingGoals: strList(json['networkingGoals']),
       skills: strList(json['skills']),
+      wantedSkills: strList(json['wantedSkills']),
       socialLinks: parseLinks(json['socialLinks']),
       discoveryEnabled: (json['discoveryEnabled'] as bool?) ?? false,
       showApproxPresence: (json['showApproxPresence'] as bool?) ?? true,
@@ -294,9 +332,13 @@ class UserProfile {
     String? roleLabel,
     String? statusLabel,
     String? experienceSummary,
+    List<ExperienceEntry>? experiences,
+    List<EducationEntry>? education,
+    List<ProjectEntry>? projects,
     List<String>? interests,
     List<String>? networkingGoals,
     List<String>? skills,
+    List<String>? wantedSkills,
     List<SocialLink>? socialLinks,
     bool? discoveryEnabled,
     bool? showApproxPresence,
@@ -320,9 +362,13 @@ class UserProfile {
       roleLabel: roleLabel ?? this.roleLabel,
       statusLabel: statusLabel ?? this.statusLabel,
       experienceSummary: experienceSummary ?? this.experienceSummary,
+      experiences: experiences ?? this.experiences,
+      education: education ?? this.education,
+      projects: projects ?? this.projects,
       interests: interests ?? this.interests,
       networkingGoals: networkingGoals ?? this.networkingGoals,
       skills: skills ?? this.skills,
+      wantedSkills: wantedSkills ?? this.wantedSkills,
       socialLinks: socialLinks ?? this.socialLinks,
       discoveryEnabled: discoveryEnabled ?? this.discoveryEnabled,
       showApproxPresence: showApproxPresence ?? this.showApproxPresence,

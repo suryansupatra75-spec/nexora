@@ -157,10 +157,19 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
     }
   }
 
+  void _save() {
+    Navigator.of(context).pop(List<ProjectEntry>.from(_projects));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Project Showcase')),
+      appBar: AppBar(
+        title: const Text('Project Showcase'),
+        actions: [
+          TextButton(onPressed: _save, child: const Text('Done')),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _addProject,
         icon: const Icon(Icons.add_rounded),

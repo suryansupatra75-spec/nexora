@@ -3,18 +3,20 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/nexora_colors.dart';
 import '../domain/explore_models.dart';
 
-/// Create Opportunity modal screen matching Stitch (`NEXORA - Create Opportunity`).
+/// Create or edit an opportunity post with client-side validation.
 class CreateOpportunityScreen extends StatefulWidget {
   const CreateOpportunityScreen({
     super.key,
     required this.authorId,
     required this.authorName,
     required this.repository,
+    this.existingOpportunity,
   });
 
   final String authorId;
   final String authorName;
   final ExploreRepository repository;
+  final Opportunity? existingOpportunity;
 
   @override
   State<CreateOpportunityScreen> createState() =>
@@ -29,18 +31,38 @@ class _CreateOpportunityScreenState extends State<CreateOpportunityScreen> {
     'AI',
     'Study',
     'Freelance',
+    'Collaboration',
   ];
 
   final _formKey = GlobalKey<FormState>();
-  final _titleController = TextEditingController();
-  final _descriptionController = TextEditingController();
-  final _tagsController = TextEditingController();
+  late final TextEditingController _titleController;
+  late final TextEditingController _descriptionController;
+  late final TextEditingController _tagsController;
 
-  OpportunityKind _kind = OpportunityKind.need;
-  String _category = _categories.first;
-  bool _visibleNearby = true;
+  late OpportunityKind _kind;
+  late String _category;
+  late bool _visibleNearby;
   bool _submitting = false;
   String? _error;
+
+  bool get _isEditing => widget.existingOpportunity != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existingOpportunity;
+    _titleController = TextEditingController(text: existing?.title ?? '');
+    _descriptionController = TextEditingController(
+      text: existing?.description ?? '',
+    );
+    _tagsController = TextEditingController(
+      text: existing?.tags.join(', ') ?? '',
+    );
+    _kind = existing?.kind ?? OpportunityKind.need;
+    final rawCat = existing?.category ?? '';
+    _category = _categories.contains(rawCat) ? rawCat : _categories.first;
+    _visibleNearby = existing?.visibleNearby ?? true;
+  }
 
   @override
   void dispose() {
@@ -50,6 +72,17 @@ class _CreateOpportunityScreenState extends State<CreateOpportunityScreen> {
     super.dispose();
   }
 
+  List<String> _parsedTags(String raw) {
+    final seen = <String>{};
+    final result = <String>[];
+    for (final part in raw.split(',')) {
+      final trimmed = part.trim();
+      if (trimmed.isEmpty) continue;
+      if (seen.add(trimmed.toLowerCase())) result.add(trimmed);
+    }
+    return result;
+  }
+
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false) || _submitting) return;
     setState(() {
@@ -57,25 +90,38 @@ class _CreateOpportunityScreenState extends State<CreateOpportunityScreen> {
       _error = null;
     });
     try {
-      final tags = _tagsController.text
-          .split(',')
-          .map((t) => t.trim())
-          .where((t) => t.isNotEmpty)
-          .toList();
-
-      await widget.repository.createOpportunity(
-        authorId: widget.authorId,
-        authorName: widget.authorName,
-        kind: _kind,
-        category: _category,
-        title: _titleController.text,
-        description: _descriptionController.text,
-        tags: tags,
-        visibleNearby: _visibleNearby,
-      );
+      final tags = _parsedTags(_tagsController.text);
+      final existing = widget.existingOpportunity;
+      if (existing != null) {
+        await widget.repository.updateOpportunity(
+          opportunityId: existing.id,
+          currentUserId: widget.authorId,
+          kind: _kind,
+          category: _category,
+          title: _titleController.text,
+          description: _descriptionController.text,
+          tags: tags,
+          visibleNearby: _visibleNearby,
+        );
+      } else {
+        await widget.repository.createOpportunity(
+          authorId: widget.authorId,
+          authorName: widget.authorName,
+          kind: _kind,
+          category: _category,
+          title: _titleController.text,
+          description: _descriptionController.text,
+          tags: tags,
+          visibleNearby: _visibleNearby,
+        );
+      }
       if (mounted) Navigator.of(context).pop(true);
     } on ExploreFailure catch (e) {
       if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'Unable to save opportunity. Try again.');
+      }
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -85,11 +131,11 @@ class _CreateOpportunityScreenState extends State<CreateOpportunityScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Create Opportunity'),
+        title: Text(_isEditing ? 'Edit Opportunity' : 'Create Opportunity'),
         actions: [
           TextButton(
             onPressed: _submitting ? null : _submit,
-            child: const Text('Post'),
+            child: Text(_isEditing ? 'Save' : 'Post'),
           ),
         ],
       ),
@@ -174,7 +220,18 @@ class _CreateOpportunityScreenState extends State<CreateOpportunityScreen> {
                   decoration: const InputDecoration(
                     labelText: 'Skill Tags (comma-separated)',
                     hintText: 'Flutter, Supabase, UI/UX',
+                    helperText: 'Up to 8 tags, max 24 characters each',
                   ),
+                  validator: (value) {
+                    final tags = _parsedTags(value ?? '');
+                    if (tags.length > 8) return 'Add at most 8 tags.';
+                    for (final tag in tags) {
+                      if (tag.length > 24) {
+                        return 'Keep each tag under 24 characters.';
+                      }
+                    }
+                    return null;
+                  },
                 ),
                 const SizedBox(height: 12),
                 SwitchListTile(
@@ -192,8 +249,22 @@ class _CreateOpportunityScreenState extends State<CreateOpportunityScreen> {
                 ],
                 const SizedBox(height: 20),
                 ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                  ),
                   onPressed: _submitting ? null : _submit,
-                  child: const Text('Publish Opportunity'),
+                  child: _submitting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(
+                          _isEditing ? 'Save Changes' : 'Publish Opportunity',
+                        ),
                 ),
               ],
             ),

@@ -216,10 +216,24 @@ class _ExperienceEducationScreenState extends State<ExperienceEducationScreen> {
     }
   }
 
+  void _save() {
+    Navigator.of(context).pop(
+      ExperienceEducationResult(
+        experiences: List<ExperienceEntry>.from(_experiences),
+        education: List<EducationEntry>.from(_education),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Experience & Education')),
+      appBar: AppBar(
+        title: const Text('Experience & Education'),
+        actions: [
+          TextButton(onPressed: _save, child: const Text('Done')),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

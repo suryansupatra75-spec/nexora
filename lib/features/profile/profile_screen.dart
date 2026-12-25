@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../core/media/media_picker_service.dart';
 import '../../core/theme/nexora_colors.dart';
 import '../auth/domain/auth_models.dart';
+import '../network/domain/network_models.dart';
 import 'domain/user_profile.dart';
 import 'presentation/edit_profile_screen.dart';
 import 'presentation/photo_gallery_lightbox.dart';
@@ -22,6 +23,7 @@ class ProfileScreen extends StatelessWidget {
     required this.profile,
     required this.onProfileChanged,
     this.mediaPickerService,
+    this.networkRepository,
   });
 
   final AuthRepository authRepository;
@@ -29,6 +31,7 @@ class ProfileScreen extends StatelessWidget {
   final UserProfile profile;
   final ValueChanged<UserProfile> onProfileChanged;
   final MediaPickerService? mediaPickerService;
+  final NetworkRepository? networkRepository;
 
   Future<void> _openEditProfile(BuildContext context) async {
     final updated = await Navigator.of(context).push<UserProfile>(
@@ -74,6 +77,8 @@ class ProfileScreen extends StatelessWidget {
           profile: profile,
           onProfileChanged: onProfileChanged,
           authRepository: authRepository,
+          networkRepository: networkRepository,
+          latestProfile: () => profile,
         ),
       ),
     );
@@ -86,9 +91,39 @@ class ProfileScreen extends StatelessWidget {
           profile: profile,
           onProfileChanged: onProfileChanged,
           onDeleteAccount: authRepository.deleteAccount,
+          networkRepository: networkRepository,
         ),
       ),
     );
+  }
+
+  Future<void> _confirmSignOut(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: NexoraColors.bgSurfaceElevated,
+          title: const Text('Sign out?'),
+          content: const Text(
+            'You can sign back in at any time. '
+            'Discovery will stop while signed out.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Sign Out'),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed == true) {
+      await authRepository.signOut();
+    }
   }
 
   void _copyHandle(BuildContext context) {
@@ -563,7 +598,7 @@ class ProfileScreen extends StatelessWidget {
               'Sign Out',
               style: TextStyle(color: NexoraColors.textSecondary),
             ),
-            onTap: authRepository.signOut,
+            onTap: () => _confirmSignOut(context),
           ),
           const Divider(height: 1),
         ],

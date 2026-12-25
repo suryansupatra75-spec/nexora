@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/nexora_colors.dart';
+import '../../network/domain/network_models.dart';
 import '../domain/user_profile.dart';
 import 'blocked_users_screen.dart';
 
@@ -11,17 +12,21 @@ class PrivacySettingsScreen extends StatefulWidget {
     required this.profile,
     required this.onProfileChanged,
     required this.onDeleteAccount,
+    this.networkRepository,
   });
 
   final UserProfile profile;
   final ValueChanged<UserProfile> onProfileChanged;
   final Future<void> Function() onDeleteAccount;
+  final NetworkRepository? networkRepository;
 
   @override
   State<PrivacySettingsScreen> createState() => _PrivacySettingsScreenState();
 }
 
 class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
+  static const List<int> _autoPauseOptions = [1, 2, 4, 8];
+
   late UserProfile _profile;
   bool _deleting = false;
 
@@ -29,6 +34,14 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
   void initState() {
     super.initState();
     _profile = widget.profile;
+  }
+
+  @override
+  void didUpdateWidget(covariant PrivacySettingsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.profile != widget.profile) {
+      _profile = widget.profile;
+    }
   }
 
   void _update(UserProfile next) {
@@ -44,7 +57,8 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
           backgroundColor: NexoraColors.bgSurfaceElevated,
           title: const Text('Delete account?'),
           content: const Text(
-            'This permanently deletes your profile, connections, messages, and opportunities. This action cannot be undone.',
+            'This removes your local profile, connections, messages, and '
+            'opportunities on this device. This action cannot be undone.',
           ),
           actions: [
             TextButton(
@@ -73,6 +87,11 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final selectedPause = _autoPauseOptions.contains(_profile.autoPauseHours)
+        ? _profile.autoPauseHours
+        : 1;
+    final blockedIds = widget.networkRepository?.blockedUserIds ?? const {};
+
     return Scaffold(
       appBar: AppBar(title: const Text('Privacy Settings')),
       body: ListView(
@@ -88,7 +107,8 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                   },
                   title: const Text('Living Network Discovery'),
                   subtitle: const Text(
-                    'Off by default. Allow nearby NEXORA members to detect your temporary ID over BLE.',
+                    'Off by default. Allow nearby NEXORA members to detect '
+                    'your temporary ID over BLE.',
                   ),
                 ),
                 const Divider(),
@@ -99,7 +119,34 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                   },
                   title: const Text('Show approximate presence'),
                   subtitle: const Text(
-                    'Never shows exact meter distance or personal contact details.',
+                    'Never shows exact meter distance or personal contact '
+                    'details.',
+                  ),
+                ),
+                const Divider(),
+                ListTile(
+                  title: const Text('Auto-pause discovery'),
+                  subtitle: const Text(
+                    'Automatically pause Bluetooth discovery after timer.',
+                  ),
+                  trailing: DropdownButtonHideUnderline(
+                    child: DropdownButton<int>(
+                      value: selectedPause,
+                      dropdownColor: NexoraColors.bgSurfaceElevated,
+                      items: _autoPauseOptions
+                          .map(
+                            (hours) => DropdownMenuItem<int>(
+                              value: hours,
+                              child: Text('${hours}h'),
+                            ),
+                          )
+                          .toList(growable: false),
+                      onChanged: (hours) {
+                        if (hours != null) {
+                          _update(_profile.copyWith(autoPauseHours: hours));
+                        }
+                      },
+                    ),
                   ),
                 ),
                 const Divider(),
@@ -185,12 +232,20 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                 color: NexoraColors.textSecondary,
               ),
               title: const Text('Blocked Users'),
-              subtitle: const Text('Manage blocked accounts'),
+              subtitle: Text(
+                blockedIds.isEmpty
+                    ? 'Manage blocked accounts'
+                    : '${blockedIds.length} account(s) blocked',
+              ),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => const BlockedUsersScreen(),
+                    builder: (_) => BlockedUsersScreen(
+                      initialBlockedIds:
+                          widget.networkRepository?.blockedUserIds ?? const {},
+                      onUnblock: widget.networkRepository?.unblockUser,
+                    ),
                   ),
                 );
               },

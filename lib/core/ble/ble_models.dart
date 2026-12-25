@@ -155,6 +155,7 @@ class PeerConnectionAction {
     this.headline = '',
     this.handle = '',
     this.avatarPath = '',
+    this.body = '',
   });
 
   final String type;
@@ -163,6 +164,7 @@ class PeerConnectionAction {
   final String headline;
   final String handle;
   final String avatarPath;
+  final String body;
 
   factory PeerConnectionAction.fromMap(Map<dynamic, dynamic> map) {
     return PeerConnectionAction(
@@ -172,6 +174,7 @@ class PeerConnectionAction {
       headline: (map['headline'] as String?)?.trim() ?? '',
       handle: (map['handle'] as String?)?.trim() ?? '',
       avatarPath: (map['avatarPath'] as String?)?.trim() ?? '',
+      body: (map['body'] as String?)?.trim() ?? '',
     );
   }
 }

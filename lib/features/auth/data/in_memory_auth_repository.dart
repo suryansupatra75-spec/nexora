@@ -8,13 +8,21 @@ import '../domain/auth_models.dart';
 /// [LocalStore] so app restarts stay signed in without storing plaintext
 /// passwords on disk. Replace with SupabaseAuthRepository once configured.
 class InMemoryAuthRepository implements AuthRepository {
-  InMemoryAuthRepository({AuthUser? initialUser, LocalStore? localStore})
-      : _currentUser = initialUser,
+  InMemoryAuthRepository({
+    AuthUser? initialUser,
+    LocalStore? localStore,
+    this.onBeforeClearSession,
+    this.onSignOut,
+    this.onDeleteAccount,
+  })  : _currentUser = initialUser,
         _localStore = localStore;
 
   static const String sessionStorageKey = 'auth_session';
 
   final LocalStore? _localStore;
+  final Future<void> Function()? onBeforeClearSession;
+  final Future<void> Function()? onSignOut;
+  final Future<void> Function()? onDeleteAccount;
   final Map<String, ({AuthUser user, String password})> _accounts = {};
   final _controller = StreamController<AuthUser?>.broadcast();
   AuthUser? _currentUser;
@@ -100,6 +108,12 @@ class InMemoryAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() async {
+    try {
+      await onBeforeClearSession?.call();
+      await onSignOut?.call();
+    } catch (_) {
+      // Ensure local session clears even if cleanup hook fails.
+    }
     _currentUser = null;
     await _localStore?.delete(sessionStorageKey);
     _controller.add(null);
@@ -107,6 +121,12 @@ class InMemoryAuthRepository implements AuthRepository {
 
   @override
   Future<void> deleteAccount() async {
+    try {
+      await onBeforeClearSession?.call();
+      await onDeleteAccount?.call();
+    } catch (_) {
+      // Ensure account deletion completes even if cleanup hook fails.
+    }
     final active = _currentUser;
     if (active != null) {
       _accounts.remove(active.email);

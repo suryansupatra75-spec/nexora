@@ -118,6 +118,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       MaterialPageRoute<SkillsInterestsResult>(
         builder: (_) => SkillsInterestsScreen(
           initialOffered: _draft.skills,
+          initialWanted: _draft.wantedSkills,
           initialInterests: _draft.interests,
         ),
       ),
@@ -127,26 +128,43 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       setState(
         () => _draft = _draft.copyWith(
           skills: result.offeredSkills,
+          wantedSkills: result.wantedSkills,
           interests: result.interests,
         ),
       );
     }
   }
 
-  void _openExperience() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const ExperienceEducationScreen(),
+  Future<void> _openExperience() async {
+    final result = await Navigator.of(context).push<ExperienceEducationResult>(
+      MaterialPageRoute<ExperienceEducationResult>(
+        builder: (_) => ExperienceEducationScreen(
+          initialExperiences: _draft.experiences,
+          initialEducation: _draft.education,
+        ),
       ),
     );
+    if (result != null && mounted) {
+      setState(
+        () => _draft = _draft.copyWith(
+          experiences: result.experiences,
+          education: result.education,
+        ),
+      );
+    }
   }
 
-  void _openProjects() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const ProjectShowcaseScreen(),
+  Future<void> _openProjects() async {
+    final result = await Navigator.of(context).push<List<ProjectEntry>>(
+      MaterialPageRoute<List<ProjectEntry>>(
+        builder: (_) => ProjectShowcaseScreen(
+          initialProjects: _draft.projects,
+        ),
       ),
     );
+    if (result != null && mounted) {
+      setState(() => _draft = _draft.copyWith(projects: result));
+    }
   }
 
   void _save() {
@@ -237,6 +255,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           color: NexoraColors.textSecondary,
                         ),
                         title: const Text('Experience & Education'),
+                        subtitle: Text(
+                          '${_draft.experiences.length} role(s)'
+                          ' · ${_draft.education.length} school(s)',
+                        ),
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: _openExperience,
                       ),
@@ -247,6 +269,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           color: NexoraColors.textSecondary,
                         ),
                         title: const Text('Project Showcase'),
+                        subtitle: Text(
+                          '${_draft.projects.length} project(s)',
+                        ),
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: _openProjects,
                       ),
@@ -264,6 +289,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 TextFormField(
                   controller: _handleController,
                   maxLength: 32,
+                  validator: (value) {
+                    final raw = (value ?? '').trim();
+                    if (raw.isEmpty) return null;
+                    if (!RegExp(r'^[a-zA-Z0-9_]{2,32}$').hasMatch(raw)) {
+                      return 'Use 2-32 letters, numbers, or underscores.';
+                    }
+                    return null;
+                  },
                   decoration: InputDecoration(
                     labelText: 'Handle',
                     prefixText: '@',

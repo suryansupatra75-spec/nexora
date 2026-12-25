@@ -24,6 +24,29 @@ class Opportunity {
   final List<String> tags;
   final bool visibleNearby;
   final DateTime createdAt;
+
+  Opportunity copyWith({
+    String? authorName,
+    OpportunityKind? kind,
+    String? category,
+    String? title,
+    String? description,
+    List<String>? tags,
+    bool? visibleNearby,
+  }) {
+    return Opportunity(
+      id: id,
+      authorId: authorId,
+      authorName: authorName ?? this.authorName,
+      kind: kind ?? this.kind,
+      category: category ?? this.category,
+      title: title ?? this.title,
+      description: description ?? this.description,
+      tags: tags ?? this.tags,
+      visibleNearby: visibleNearby ?? this.visibleNearby,
+      createdAt: createdAt,
+    );
+  }
 }
 
 class SkillExchangeProfile {
@@ -84,6 +107,22 @@ abstract class ExploreRepository {
     required bool visibleNearby,
   });
 
+  Future<Opportunity> updateOpportunity({
+    required String opportunityId,
+    required OpportunityKind kind,
+    required String category,
+    required String title,
+    required String description,
+    required List<String> tags,
+    required bool visibleNearby,
+    String? currentUserId,
+  });
+
+  Future<void> deleteOpportunity(
+    String opportunityId, {
+    String? currentUserId,
+  });
+
   Future<void> toggleInterest({
     required String currentUserId,
     required String opportunityId,
@@ -96,8 +135,12 @@ abstract class ExploreRepository {
     required List<String> wantToLearn,
   });
 
+  void syncPeerProfiles(List<SkillExchangeProfile> peers);
+
   List<SkillMatch> findComplementaryMatches();
 
   Future<void> requestSkillSwap(String peerUserId);
+  Future<void> withdrawSkillSwap(String peerUserId);
+  Future<void> reset({bool clearStorage = true});
   void dispose();
 }

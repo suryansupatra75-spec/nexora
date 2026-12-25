@@ -10,6 +10,10 @@ class ConnectionMember {
     this.ephemeralId = '',
     this.status = ConnectionStatus.pending,
     this.isIncoming = true,
+    this.bio = '',
+    this.handle = '',
+    this.skills = const [],
+    this.interests = const [],
   });
 
   final String id;
@@ -20,6 +24,10 @@ class ConnectionMember {
   final String ephemeralId;
   final ConnectionStatus status;
   final bool isIncoming;
+  final String bio;
+  final String handle;
+  final List<String> skills;
+  final List<String> interests;
 
   ConnectionMember copyWith({
     ConnectionStatus? status,
@@ -28,6 +36,10 @@ class ConnectionMember {
     String? avatarUrl,
     String? ephemeralId,
     bool? isIncoming,
+    String? bio,
+    String? handle,
+    List<String>? skills,
+    List<String>? interests,
   }) {
     return ConnectionMember(
       id: id,
@@ -38,6 +50,10 @@ class ConnectionMember {
       ephemeralId: ephemeralId ?? this.ephemeralId,
       status: status ?? this.status,
       isIncoming: isIncoming ?? this.isIncoming,
+      bio: bio ?? this.bio,
+      handle: handle ?? this.handle,
+      skills: skills ?? this.skills,
+      interests: interests ?? this.interests,
     );
   }
 }
@@ -159,6 +175,17 @@ abstract class NetworkRepository {
   Future<void> acceptRequest(String memberId);
   Future<void> declineRequest(String memberId);
   Future<void> blockUser(String memberId);
+  Future<void> unblockUser(String memberId);
+  Future<void> reset();
+  Future<void> updateMemberEphemeralId(
+    String displayName,
+    String ephemeralId,
+  );
+  Future<void> receiveIncomingMessage({
+    required String memberId,
+    required String displayName,
+    required String body,
+  });
   Future<void> reportUser({
     required String memberId,
     required String reason,
