@@ -76,8 +76,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                 icon: Icons.shield_outlined,
                 title: 'No blocked accounts',
                 message:
-                    'Anyone you block cannot send connection requests, '
-                    'message you, or see your profile.',
+                    'Anyone you block cannot send connection requests, message you, or see your profile.',
               ),
             )
           : ListView.separated(
