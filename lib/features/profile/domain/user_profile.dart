@@ -162,13 +162,19 @@ class UserProfile {
     return cleaned;
   }
 
-  /// Minimal opted-in public preview served over read-only BLE GATT while
+  /// Opted-in public profile card served over read-only BLE GATT while
   /// discovery is active. Never includes email, phone, or permanent IDs.
   Map<String, Object?> toBlePreview() {
     return {
       'displayName': displayName.trim(),
       'headline': headline.trim(),
-      'skills': skills.take(3).toList(),
+      'bio': bio.trim(),
+      'roleLabel': roleLabel.trim(),
+      'statusLabel': statusLabel.trim(),
+      'availabilityTag': availabilityTag.trim(),
+      'handle': effectiveHandle,
+      'skills': skills.take(4).toList(),
+      'interests': interests.take(4).toList(),
     };
   }
 

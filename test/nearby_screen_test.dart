@@ -1,0 +1,150 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nexora/core/ble/ble_models.dart';
+import 'package:nexora/core/ble/ble_service.dart';
+import 'package:nexora/features/nearby/nearby_screen.dart';
+import 'package:nexora/features/network/data/in_memory_network_repository.dart';
+import 'package:nexora/features/profile/domain/user_profile.dart';
+
+class _ControllableBleService implements BleService {
+  final controller = StreamController<NearbySignal>.broadcast();
+
+  @override
+  Future<DiscoveryState> getStatus() async => DiscoveryState.active;
+
+  @override
+  Future<DiscoveryState> startDiscovery({
+    required String ephemeralId,
+    Map<String, Object?>? publicPreview,
+  }) async =>
+      DiscoveryState.active;
+
+  @override
+  Future<DiscoveryState> pauseDiscovery() async => DiscoveryState.paused;
+
+  @override
+  Future<DiscoveryState> stopDiscovery() async => DiscoveryState.idle;
+
+  @override
+  Future<void> openAppSettings() async {}
+
+  @override
+  Future<void> updatePublicPreview(Map<String, Object?> publicPreview) async {}
+
+  @override
+  Stream<NearbySignal> get nearbySignals => controller.stream;
+
+  Future<void> dispose() => controller.close();
+}
+
+void main() {
+  testWidgets(
+    'deduplicates nearby peer, filters chips, connects, and shows profile',
+    (tester) async {
+      final ble = _ControllableBleService();
+      final network = InMemoryNetworkRepository();
+      addTearDown(ble.dispose);
+      addTearDown(network.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: NearbyScreen(
+            bleService: ble,
+            networkRepository: network,
+            currentProfile: const UserProfile(
+              id: 'me',
+              displayName: 'Alex',
+              interests: ['AI'],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Emit two rotating tokens for the same person ("sonam")
+      ble.controller.add(
+        NearbySignal(
+          ephemeralId: '1111111111111111',
+          seenAt: DateTime.utc(2026, 12, 25, 8, 38),
+          displayName: 'sonam',
+          headline: 'Old headline',
+        ),
+      );
+      ble.controller.add(
+        NearbySignal(
+          ephemeralId: '2222222222222222',
+          seenAt: DateTime.utc(2026, 12, 25, 8, 40),
+          displayName: 'sonam',
+          headline: 'Flutter Developer',
+          bio: 'Shipping Android BLE apps.',
+          roleLabel: 'Engineer',
+          statusLabel: 'Online',
+          availabilityTag: 'Open to collab',
+          handle: 'sonam_dev',
+          skills: const ['Flutter', 'Kotlin'],
+          interests: const ['AI', 'Mobile'],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Deduplicated to a single card showing the newest headline
+      expect(find.text('sonam'), findsOneWidget);
+      expect(find.text('Flutter Developer'), findsOneWidget);
+      expect(find.text('Old headline'), findsNothing);
+
+      // Filter to Founders -> shows empty filter state with Show All
+      await tester.scrollUntilVisible(
+        find.text('Founders'),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Founders'));
+      await tester.pumpAndSettle();
+      expect(find.text('No matches for Founders'), findsOneWidget);
+      await tester.tap(find.text('Show All'));
+      await tester.pumpAndSettle();
+
+      // Filter to Developers -> matches Flutter Developer
+      await tester.tap(find.text('Developers'));
+      await tester.pumpAndSettle();
+      expect(find.text('sonam'), findsOneWidget);
+
+      // Scroll to card buttons, open PublicProfileScreen, and verify details
+      await tester.scrollUntilVisible(
+        find.text('View Profile'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('View Profile'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Flutter Developer'), findsOneWidget);
+      expect(find.text('@sonam_dev'), findsOneWidget);
+      expect(find.text('Open to collab'), findsOneWidget);
+      expect(find.text('Engineer'), findsOneWidget);
+      expect(find.text('Shipping Android BLE apps.'), findsOneWidget);
+
+      // Tapping Connect inside PublicProfileScreen flips button to Pending
+      await tester.tap(find.text('Connect'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pending'), findsOneWidget);
+      expect(network.pendingRequests.length, 1);
+
+      // Scroll down to verify Skills and Interests render inside the ListView
+      await tester.scrollUntilVisible(
+        find.text('AI'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Flutter'), findsOneWidget);
+      expect(find.text('AI'), findsOneWidget);
+
+      // Back on NearbyScreen, card button is also Pending
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Pending'), findsOneWidget);
+    },
+  );
+}

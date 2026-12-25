@@ -9,6 +9,8 @@ import '../../core/storage/local_store.dart';
 import '../../core/theme/nexora_colors.dart';
 import '../../core/widgets/nexora_logo.dart';
 import '../../core/widgets/state_cards.dart';
+import '../network/domain/network_models.dart';
+import '../network/presentation/safety_sheet.dart';
 import '../notifications/notifications_screen.dart';
 import '../profile/domain/user_profile.dart';
 import '../profile/presentation/public_profile_screen.dart';
@@ -29,12 +31,14 @@ class NearbyScreen extends StatefulWidget {
     required this.bleService,
     this.localStore,
     this.currentProfile,
+    this.networkRepository,
     this.profileResolver,
   });
 
   final BleService bleService;
   final LocalStore? localStore;
   final UserProfile? currentProfile;
+  final NetworkRepository? networkRepository;
   final NearbyProfileResolver? profileResolver;
 
   @override
@@ -60,12 +64,16 @@ class _NearbyScreenState extends State<NearbyScreen> {
   bool _resolving = false;
   String? _resolveMessage;
   StreamSubscription<NearbySignal>? _signalSubscription;
+  StreamSubscription<void>? _networkSub;
 
   @override
   void initState() {
     super.initState();
     _loadStatus();
     _loadCachedSignals();
+    _networkSub = widget.networkRepository?.changes.listen((_) {
+      if (mounted) setState(() {});
+    });
     _signalSubscription = widget.bleService.nearbySignals.listen(
       (signal) {
         if (!mounted || signal.ephemeralId.isEmpty) return;
@@ -167,7 +175,202 @@ class _NearbyScreenState extends State<NearbyScreen> {
   @override
   void dispose() {
     _signalSubscription?.cancel();
+    _networkSub?.cancel();
     super.dispose();
+  }
+
+  NearbyConnectionState _connectionStateFor(String memberId) {
+    final repo = widget.networkRepository;
+    if (repo == null) return NearbyConnectionState.none;
+    return switch (repo.statusForMember(memberId)) {
+      ConnectionStatus.accepted => NearbyConnectionState.connected,
+      ConnectionStatus.pending => NearbyConnectionState.pending,
+      _ => NearbyConnectionState.none,
+    };
+  }
+
+  Future<void> _sendConnect(UserProfile profile, List<String> shared) async {
+    final repo = widget.networkRepository;
+    if (repo == null) return;
+    try {
+      await repo.sendConnectionRequest(
+        ConnectionMember(
+          id: profile.id,
+          displayName: profile.displayName,
+          headline: profile.headline,
+          sharedInterest: shared.isNotEmpty ? shared.first : '',
+          status: ConnectionStatus.pending,
+          isIncoming: false,
+        ),
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Request sent to ${profile.displayName}')),
+        );
+      }
+    } on NetworkFailure catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message)),
+        );
+      }
+    }
+  }
+
+  List<String> _sharedInterestsFor(UserProfile peer) {
+    final mine = widget.currentProfile?.interests ?? const [];
+    if (mine.isEmpty || peer.interests.isEmpty) return const [];
+    final mineLower = mine.map((e) => e.trim().toLowerCase()).toSet();
+    return peer.interests
+        .where((i) => mineLower.contains(i.trim().toLowerCase()))
+        .toList();
+  }
+
+  List<NearbySignal> _dedupeByPerson(List<NearbySignal> raw) {
+    final byPerson = <String, NearbySignal>{};
+    for (final sig in raw) {
+      if (!sig.hasPreview) continue;
+      final key = sig.displayName.trim().toLowerCase();
+      final existing = byPerson[key];
+      if (existing == null || sig.seenAt.isAfter(existing.seenAt)) {
+        byPerson[key] = sig;
+      }
+    }
+    return byPerson.values.toList()
+      ..sort((a, b) => b.seenAt.compareTo(a.seenAt));
+  }
+
+  bool _matchesFilter(UserProfile profile) {
+    if (_selectedFilter == 'All') return true;
+    final haystack = [
+      profile.headline,
+      profile.roleLabel,
+      profile.statusLabel,
+      profile.bio,
+      ...profile.skills,
+      ...profile.interests,
+    ].join(' ').toLowerCase();
+    return switch (_selectedFilter) {
+      'Developers' => haystack.contains('dev') ||
+          haystack.contains('eng') ||
+          haystack.contains('flutter') ||
+          haystack.contains('python') ||
+          haystack.contains('code'),
+      'Founders' => haystack.contains('founder') ||
+          haystack.contains('startup') ||
+          haystack.contains('ceo') ||
+          haystack.contains('build'),
+      'Designers' => haystack.contains('design') ||
+          haystack.contains('ui') ||
+          haystack.contains('ux') ||
+          haystack.contains('figma'),
+      'Mentors' => haystack.contains('mentor') ||
+          haystack.contains('coach') ||
+          haystack.contains('lead') ||
+          haystack.contains('teach'),
+      _ => true,
+    };
+  }
+
+  UserProfile _profileFromSignal(NearbySignal sig) {
+    final stableId =
+        'peer_${sig.displayName.trim().toLowerCase().replaceAll(' ', '_')}';
+    return UserProfile(
+      id: stableId,
+      displayName: sig.displayName,
+      headline: sig.headline,
+      bio: sig.bio,
+      roleLabel: sig.roleLabel,
+      statusLabel: sig.statusLabel,
+      availabilityTag: sig.availabilityTag,
+      handle: sig.handle,
+      skills: sig.skills,
+      interests: sig.interests,
+    );
+  }
+
+  void _openPublicProfile(UserProfile profile, List<String> shared) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => StreamBuilder<void>(
+          stream: widget.networkRepository?.changes,
+          builder: (_, __) {
+            final connState = _connectionStateFor(profile.id);
+            return PublicProfileScreen(
+              profile: profile,
+              connectionState: connState,
+              onConnect: connState == NearbyConnectionState.none &&
+                      widget.networkRepository != null
+                  ? () => _sendConnect(profile, shared)
+                  : null,
+              onSafetyMenu: widget.networkRepository == null
+                  ? null
+                  : () => showSafetyActionSheet(
+                        context: context,
+                        member: ConnectionMember(
+                          id: profile.id,
+                          displayName: profile.displayName,
+                          headline: profile.headline,
+                        ),
+                        repository: widget.networkRepository!,
+                      ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPreviewList(List<NearbySignal> signals) {
+    final deduped = _dedupeByPerson(signals)
+        .map((s) => (sig: s, profile: _profileFromSignal(s)))
+        .where((entry) => _matchesFilter(entry.profile))
+        .toList();
+    if (deduped.isEmpty) {
+      return NexoraStateCard(
+        icon: Icons.filter_list_rounded,
+        title: 'No matches for $_selectedFilter',
+        message: 'Try switching to All to see everyone detected nearby.',
+        actionLabel: 'Show All',
+        onAction: () => setState(() => _selectedFilter = 'All'),
+      );
+    }
+    return Column(
+      children: deduped.map((entry) {
+        final sig = entry.sig;
+        final profile = entry.profile;
+        final shared = _sharedInterestsFor(profile);
+        final connState = _connectionStateFor(profile.id);
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              NearbyUserCard(
+                profile: profile,
+                sharedInterests: shared,
+                connectionState: connState,
+                onViewProfile: () => _openPublicProfile(profile, shared),
+                onConnect: connState == NearbyConnectionState.none &&
+                        widget.networkRepository != null
+                    ? () => _sendConnect(profile, shared)
+                    : null,
+              ),
+              Padding(
+                padding: const EdgeInsets.only(left: 8, top: 4),
+                child: Text(
+                  _formatSeenDate(sig.seenAt),
+                  style: const TextStyle(
+                    color: NexoraColors.textMuted,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+    );
   }
 
   Future<void> _loadStatus() async {
@@ -482,59 +685,25 @@ class _NearbyScreenState extends State<NearbyScreen> {
                   'Nearby signals appear here once participating devices opt in. Profiles are verified via rotating temporary IDs.',
             )
           else if (_resolvedById.isNotEmpty)
-            ..._resolvedById.values.map(
-              (profile) => Padding(
+            ..._resolvedById.values.map((profile) {
+              final shared = _sharedInterestsFor(profile);
+              final connState = _connectionStateFor(profile.id);
+              return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: NearbyUserCard(
                   profile: profile,
-                  onViewProfile: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => PublicProfileScreen(profile: profile),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            )
-          else if (_signalsByToken.values.any((s) => s.hasPreview))
-            ...signals.where((s) => s.hasPreview).map((sig) {
-              final profile = UserProfile(
-                id: sig.ephemeralId,
-                displayName: sig.displayName,
-                headline: sig.headline,
-                skills: sig.skills,
-              );
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    NearbyUserCard(
-                      profile: profile,
-                      onViewProfile: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) =>
-                                PublicProfileScreen(profile: profile),
-                          ),
-                        );
-                      },
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(left: 8, top: 4),
-                      child: Text(
-                        _formatSeenDate(sig.seenAt),
-                        style: const TextStyle(
-                          color: NexoraColors.textMuted,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ),
-                  ],
+                  sharedInterests: shared,
+                  connectionState: connState,
+                  onViewProfile: () => _openPublicProfile(profile, shared),
+                  onConnect: connState == NearbyConnectionState.none &&
+                          widget.networkRepository != null
+                      ? () => _sendConnect(profile, shared)
+                      : null,
                 ),
               );
             })
+          else if (_signalsByToken.values.any((s) => s.hasPreview))
+            _buildPreviewList(signals)
           else if (_resolving)
             const Card(
               child: ListTile(

@@ -26,6 +26,7 @@ abstract class BleService {
   Future<DiscoveryState> pauseDiscovery();
   Future<DiscoveryState> stopDiscovery();
   Future<void> openAppSettings();
+  Future<void> updatePublicPreview(Map<String, Object?> publicPreview);
   Stream<NearbySignal> get nearbySignals;
 }
 
@@ -94,6 +95,14 @@ class MethodChannelBleService implements BleService {
   @override
   Future<void> openAppSettings() async {
     await _methodChannel.invokeMethod<bool>('openAppSettings');
+  }
+
+  @override
+  Future<void> updatePublicPreview(Map<String, Object?> publicPreview) async {
+    await _methodChannel.invokeMethod<bool>(
+      'updatePublicPreview',
+      {'publicPreview': publicPreview},
+    );
   }
 
   @override

@@ -67,6 +67,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
   void _updateProfile(UserProfile next) {
     setState(() => _profile = next);
     widget.localStore.writeJson('my_profile', next.toLocalJson());
+    widget.bleService.updatePublicPreview(next.toBlePreview());
   }
 
   @override
@@ -76,6 +77,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         bleService: widget.bleService,
         localStore: widget.localStore,
         currentProfile: _profile,
+        networkRepository: widget.networkRepository,
       ),
       ExploreScreen(
         currentUserId: widget.user.id,

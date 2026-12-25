@@ -51,6 +51,35 @@ class InMemoryNetworkRepository implements NetworkRepository {
   }
 
   @override
+  Future<void> sendConnectionRequest(ConnectionMember member) async {
+    if (_blockedIds.contains(member.id)) {
+      throw const NetworkFailure('Cannot connect with a blocked user.');
+    }
+    final existingIdx = _members.indexWhere((m) => m.id == member.id);
+    if (existingIdx != -1) return;
+    _members.add(
+      ConnectionMember(
+        id: member.id,
+        displayName: member.displayName,
+        headline: member.headline,
+        sharedInterest: member.sharedInterest,
+        status: ConnectionStatus.pending,
+        isIncoming: false,
+      ),
+    );
+    _notify();
+  }
+
+  @override
+  ConnectionStatus? statusForMember(String memberId) {
+    final match = _members.cast<ConnectionMember?>().firstWhere(
+          (m) => m?.id == memberId,
+          orElse: () => null,
+        );
+    return match?.status;
+  }
+
+  @override
   Future<void> acceptRequest(String memberId) async {
     if (_blockedIds.contains(memberId)) {
       throw const NetworkFailure(

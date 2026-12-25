@@ -60,13 +60,28 @@ void main() {
           'ephemeralId': 'aabbccdd11223344',
           'displayName': 'Elena Vance',
           'headline': 'UI Designer',
+          'bio': 'Building humane spatial software.',
+          'roleLabel': 'Designer',
+          'statusLabel': 'Active',
+          'availabilityTag': 'Open to collab',
+          'handle': 'elena_vance',
           'skills': ['Figma', 'Flutter'],
+          'interests': ['Design', 'AI'],
         }),
       );
       expect(enriched.hasPreview, isTrue);
       expect(enriched.displayName, 'Elena Vance');
+      expect(enriched.headline, 'UI Designer');
+      expect(enriched.bio, 'Building humane spatial software.');
+      expect(enriched.roleLabel, 'Designer');
+      expect(enriched.statusLabel, 'Active');
+      expect(enriched.availabilityTag, 'Open to collab');
+      expect(enriched.handle, 'elena_vance');
       expect(enriched.skills, ['Figma', 'Flutter']);
+      expect(enriched.interests, ['Design', 'AI']);
       expect(enriched.toJson()['displayName'], 'Elena Vance');
+      expect(enriched.toJson()['bio'], 'Building humane spatial software.');
+      expect(enriched.toJson()['interests'], ['Design', 'AI']);
     });
   });
 }

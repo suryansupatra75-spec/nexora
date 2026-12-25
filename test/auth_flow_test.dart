@@ -30,6 +30,9 @@ class _IdleBleService implements BleService {
   Future<void> openAppSettings() async {}
 
   @override
+  Future<void> updatePublicPreview(Map<String, Object?> publicPreview) async {}
+
+  @override
   Stream<NearbySignal> get nearbySignals => _controller.stream;
 }
 

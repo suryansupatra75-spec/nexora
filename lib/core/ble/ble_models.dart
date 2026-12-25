@@ -29,7 +29,13 @@ class NearbySignal {
     this.approxBand = 'nearby',
     this.displayName = '',
     this.headline = '',
+    this.bio = '',
+    this.roleLabel = '',
+    this.statusLabel = '',
+    this.availabilityTag = '',
+    this.handle = '',
     this.skills = const [],
+    this.interests = const [],
   });
 
   final String ephemeralId;
@@ -37,19 +43,31 @@ class NearbySignal {
   final String approxBand;
   final String displayName;
   final String headline;
+  final String bio;
+  final String roleLabel;
+  final String statusLabel;
+  final String availabilityTag;
+  final String handle;
   final List<String> skills;
+  final List<String> interests;
 
   bool get hasPreview => displayName.trim().isNotEmpty;
 
   NearbySignal mergeWith(NearbySignal incoming) {
+    String pick(String next, String prev) => next.isNotEmpty ? next : prev;
     return NearbySignal(
       ephemeralId: ephemeralId,
       seenAt: incoming.seenAt,
       approxBand: incoming.approxBand,
-      displayName:
-          incoming.displayName.isNotEmpty ? incoming.displayName : displayName,
-      headline: incoming.headline.isNotEmpty ? incoming.headline : headline,
+      displayName: pick(incoming.displayName, displayName),
+      headline: pick(incoming.headline, headline),
+      bio: pick(incoming.bio, bio),
+      roleLabel: pick(incoming.roleLabel, roleLabel),
+      statusLabel: pick(incoming.statusLabel, statusLabel),
+      availabilityTag: pick(incoming.availabilityTag, availabilityTag),
+      handle: pick(incoming.handle, handle),
       skills: incoming.skills.isNotEmpty ? incoming.skills : skills,
+      interests: incoming.interests.isNotEmpty ? incoming.interests : interests,
     );
   }
 
@@ -60,33 +78,45 @@ class NearbySignal {
       'approxBand': approxBand,
       'displayName': displayName,
       'headline': headline,
+      'bio': bio,
+      'roleLabel': roleLabel,
+      'statusLabel': statusLabel,
+      'availabilityTag': availabilityTag,
+      'handle': handle,
       'skills': skills,
+      'interests': interests,
     };
+  }
+
+  static List<String> _parseList(Object? raw) {
+    if (raw is! List) return const [];
+    final out = <String>[];
+    for (final item in raw) {
+      final s = item?.toString().trim() ?? '';
+      if (s.isNotEmpty) out.add(s);
+    }
+    return out;
   }
 
   factory NearbySignal.fromMap(Map<Object?, Object?> map) {
     final id = (map['ephemeralId'] as String?)?.trim() ?? '';
     final iso = map['seenAtIso'] as String?;
     final band = (map['approxBand'] as String?)?.trim();
-    final name = (map['displayName'] as String?)?.trim() ?? '';
-    final headline = (map['headline'] as String?)?.trim() ?? '';
-    final rawSkills = map['skills'];
-    final skills = <String>[];
-    if (rawSkills is List) {
-      for (final item in rawSkills) {
-        final s = item?.toString().trim() ?? '';
-        if (s.isNotEmpty) skills.add(s);
-      }
-    }
     return NearbySignal(
       ephemeralId: id,
       seenAt: iso != null
           ? DateTime.tryParse(iso) ?? DateTime.now()
           : DateTime.now(),
       approxBand: (band == null || band.isEmpty) ? 'nearby' : band,
-      displayName: name,
-      headline: headline,
-      skills: skills,
+      displayName: (map['displayName'] as String?)?.trim() ?? '',
+      headline: (map['headline'] as String?)?.trim() ?? '',
+      bio: (map['bio'] as String?)?.trim() ?? '',
+      roleLabel: (map['roleLabel'] as String?)?.trim() ?? '',
+      statusLabel: (map['statusLabel'] as String?)?.trim() ?? '',
+      availabilityTag: (map['availabilityTag'] as String?)?.trim() ?? '',
+      handle: (map['handle'] as String?)?.trim() ?? '',
+      skills: _parseList(map['skills']),
+      interests: _parseList(map['interests']),
     );
   }
 }

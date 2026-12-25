@@ -107,6 +107,11 @@ class BleBridge(
                 state = STATE_IDLE
                 result.success(mapOf("state" to state))
             }
+            "updatePublicPreview" -> {
+                val previewMap = call.argument<Map<*, *>>("publicPreview")
+                localPreviewBytes = encodePublicPreview(previewMap)
+                result.success(true)
+            }
             "openAppSettings" -> {
                 val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                     data = Uri.fromParts("package", activity.packageName, null)
@@ -414,12 +419,22 @@ class BleBridge(
                     if (newState == BluetoothProfile.STATE_CONNECTED &&
                         status == BluetoothGatt.GATT_SUCCESS
                     ) {
-                        gatt.discoverServices()
+                        if (!gatt.requestMtu(512)) {
+                            gatt.discoverServices()
+                        }
                     } else if (newState == BluetoothProfile.STATE_DISCONNECTED ||
                         status != BluetoothGatt.GATT_SUCCESS
                     ) {
                         finishGattFetch(gatt)
                     }
+                }
+
+                override fun onMtuChanged(
+                    gatt: BluetoothGatt,
+                    mtu: Int,
+                    status: Int,
+                ) {
+                    gatt.discoverServices()
                 }
 
                 override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
@@ -507,14 +522,13 @@ class BleBridge(
             val name = obj.optString("n", "").trim().take(48)
             if (name.isEmpty()) return
             val headline = obj.optString("h", "").trim().take(80)
-            val skillsArray = obj.optJSONArray("s")
-            val skills = mutableListOf<String>()
-            if (skillsArray != null) {
-                for (i in 0 until minOf(skillsArray.length(), 3)) {
-                    val s = skillsArray.optString(i, "").trim().take(24)
-                    if (s.isNotEmpty()) skills.add(s)
-                }
-            }
+            val bio = obj.optString("b", "").trim().take(160)
+            val roleLabel = obj.optString("r", "").trim().take(40)
+            val statusLabel = obj.optString("st", "").trim().take(24)
+            val availabilityTag = obj.optString("a", "").trim().take(32)
+            val handle = obj.optString("u", "").trim().take(32)
+            val skills = readStringList(obj.optJSONArray("s"), 4, 24)
+            val interests = readStringList(obj.optJSONArray("i"), 4, 24)
 
             val payload = mapOf(
                 "ephemeralId" to ephemeralId,
@@ -522,7 +536,13 @@ class BleBridge(
                 "approxBand" to "nearby",
                 "displayName" to name,
                 "headline" to headline,
+                "bio" to bio,
+                "roleLabel" to roleLabel,
+                "statusLabel" to statusLabel,
+                "availabilityTag" to availabilityTag,
+                "handle" to handle,
                 "skills" to skills,
+                "interests" to interests,
             )
             mainHandler.post { eventSink?.success(payload) }
         } catch (_: Exception) {
@@ -530,24 +550,103 @@ class BleBridge(
         }
     }
 
+    private fun readStringList(
+        array: JSONArray?,
+        maxItems: Int,
+        maxLen: Int,
+    ): List<String> {
+        if (array == null) return emptyList()
+        val result = mutableListOf<String>()
+        for (idx in 0 until minOf(array.length(), maxItems)) {
+            val value = array.optString(idx, "").trim().take(maxLen)
+            if (value.isNotEmpty()) result.add(value)
+        }
+        return result
+    }
+
     private fun encodePublicPreview(previewMap: Map<*, *>?): ByteArray {
         if (previewMap == null) return ByteArray(0)
-        val name = (previewMap["displayName"] as? String)?.trim().orEmpty().take(40)
+        val name = (previewMap["displayName"] as? String)?.trim().orEmpty().take(48)
         if (name.isEmpty()) return ByteArray(0)
-        val headline = (previewMap["headline"] as? String)?.trim().orEmpty().take(64)
-        val skillsRaw = previewMap["skills"] as? List<*>
-        val skillsJson = JSONArray()
-        skillsRaw?.take(3)?.forEach { item ->
-            val s = (item as? String)?.trim().orEmpty().take(20)
-            if (s.isNotEmpty()) skillsJson.put(s)
-        }
+        val headline = (previewMap["headline"] as? String)?.trim().orEmpty().take(80)
+        val bio = (previewMap["bio"] as? String)?.trim().orEmpty().take(160)
+        val roleLabel = (previewMap["roleLabel"] as? String)?.trim().orEmpty().take(40)
+        val statusLabel = (previewMap["statusLabel"] as? String)?.trim().orEmpty().take(24)
+        val availabilityTag =
+            (previewMap["availabilityTag"] as? String)?.trim().orEmpty().take(32)
+        val handle = (previewMap["handle"] as? String)?.trim().orEmpty().take(32)
+        val skillsJson = encodeStringList(previewMap["skills"], 4, 24)
+        val interestsJson = encodeStringList(previewMap["interests"], 4, 24)
+
+        val fullBytes = buildPreviewBytes(
+            name,
+            headline,
+            bio,
+            roleLabel,
+            statusLabel,
+            availabilityTag,
+            handle,
+            skillsJson,
+            interestsJson,
+        )
+        if (fullBytes.size <= MAX_PREVIEW_BYTES) return fullBytes
+
+        // Gracefully shed optional fields so name/headline still arrive over BLE.
+        val candidates = listOf(
+            buildPreviewBytes(
+                name, headline, bio.take(80), roleLabel, statusLabel,
+                availabilityTag, handle, skillsJson, interestsJson,
+            ),
+            buildPreviewBytes(
+                name, headline, "", roleLabel, statusLabel,
+                availabilityTag, handle, skillsJson, JSONArray(),
+            ),
+            buildPreviewBytes(
+                name, headline, "", roleLabel, statusLabel,
+                "", "", encodeStringList(previewMap["skills"], 2, 24), JSONArray(),
+            ),
+            buildPreviewBytes(
+                name, headline, "", "", "", "", "", JSONArray(), JSONArray(),
+            ),
+            buildPreviewBytes(
+                name, "", "", "", "", "", "", JSONArray(), JSONArray(),
+            ),
+        )
+        return candidates.firstOrNull { it.size <= MAX_PREVIEW_BYTES } ?: ByteArray(0)
+    }
+
+    private fun buildPreviewBytes(
+        name: String,
+        headline: String,
+        bio: String,
+        roleLabel: String,
+        statusLabel: String,
+        availabilityTag: String,
+        handle: String,
+        skillsJson: JSONArray,
+        interestsJson: JSONArray,
+    ): ByteArray {
         val obj = JSONObject().apply {
             put("n", name)
             if (headline.isNotEmpty()) put("h", headline)
+            if (bio.isNotEmpty()) put("b", bio)
+            if (roleLabel.isNotEmpty()) put("r", roleLabel)
+            if (statusLabel.isNotEmpty()) put("st", statusLabel)
+            if (availabilityTag.isNotEmpty()) put("a", availabilityTag)
+            if (handle.isNotEmpty()) put("u", handle)
             if (skillsJson.length() > 0) put("s", skillsJson)
+            if (interestsJson.length() > 0) put("i", interestsJson)
         }
-        val bytes = obj.toString().toByteArray(StandardCharsets.UTF_8)
-        return if (bytes.size <= MAX_PREVIEW_BYTES) bytes else ByteArray(0)
+        return obj.toString().toByteArray(StandardCharsets.UTF_8)
+    }
+
+    private fun encodeStringList(raw: Any?, maxItems: Int, maxLen: Int): JSONArray {
+        val out = JSONArray()
+        (raw as? List<*>)?.take(maxItems)?.forEach { item ->
+            val s = (item as? String)?.trim().orEmpty().take(maxLen)
+            if (s.isNotEmpty()) out.put(s)
+        }
+        return out
     }
 
     @SuppressLint("MissingPermission")
@@ -661,7 +760,7 @@ class BleBridge(
         const val REQUEST_BLE_PERMISSIONS = 4201
         const val TOKEN_BYTE_LENGTH = 8
         const val TOKEN_HEX_LENGTH = 16
-        const val MAX_PREVIEW_BYTES = 220
+        const val MAX_PREVIEW_BYTES = 480
         const val FETCH_COOLDOWN_MS = 60_000L
         const val GATT_TIMEOUT_MS = 6_000L
         private const val TAG = "NexoraBleBridge"

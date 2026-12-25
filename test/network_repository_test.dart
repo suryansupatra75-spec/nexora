@@ -54,5 +54,38 @@ void main() {
       ),
       throwsA(isA<NetworkFailure>()),
     );
+
+    // Blocked users cannot receive outgoing connection requests
+    await expectLater(
+      repo.sendConnectionRequest(
+        const ConnectionMember(
+          id: 'member-1',
+          displayName: 'Elena Vance',
+          headline: 'Spatial UI Designer',
+        ),
+      ),
+      throwsA(isA<NetworkFailure>()),
+    );
+  });
+
+  test('sendConnectionRequest tracks outgoing pending and dedupes', () async {
+    final repo = InMemoryNetworkRepository();
+    addTearDown(repo.dispose);
+
+    expect(repo.statusForMember('peer-1'), isNull);
+    const peer = ConnectionMember(
+      id: 'peer-1',
+      displayName: 'Sonam',
+      headline: 'Flutter Developer',
+      sharedInterest: 'AI',
+    );
+    await repo.sendConnectionRequest(peer);
+    expect(repo.statusForMember('peer-1'), ConnectionStatus.pending);
+    expect(repo.pendingRequests.length, 1);
+    expect(repo.pendingRequests.first.isIncoming, isFalse);
+
+    // Duplicate send is ignored cleanly
+    await repo.sendConnectionRequest(peer);
+    expect(repo.pendingRequests.length, 1);
   });
 }

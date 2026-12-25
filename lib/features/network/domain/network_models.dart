@@ -90,6 +90,8 @@ abstract class NetworkRepository {
 
   Stream<void> get changes;
 
+  Future<void> sendConnectionRequest(ConnectionMember member);
+  ConnectionStatus? statusForMember(String memberId);
   Future<void> acceptRequest(String memberId);
   Future<void> declineRequest(String memberId);
   Future<void> blockUser(String memberId);
