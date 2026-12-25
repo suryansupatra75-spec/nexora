@@ -60,6 +60,32 @@ class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
     super.dispose();
   }
 
+  void _openProfile(
+    NearbySignal sig,
+    UserProfile profile,
+    NearbyConnectionState fallbackState,
+  ) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => StreamBuilder<void>(
+          stream: widget.changes,
+          builder: (_, __) {
+            final state = widget.connectionStateFor?.call(sig) ?? fallbackState;
+            final isOpen = state == NearbyConnectionState.none ||
+                state == NearbyConnectionState.incoming;
+            return PublicProfileScreen(
+              profile: profile,
+              connectionState: state,
+              onConnect: widget.onConnect != null && isOpen
+                  ? () => widget.onConnect!(sig)
+                  : null,
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   String _formatDate(DateTime dt) {
     final l = dt.toLocal();
     final d = l.day.toString().padLeft(2, '0');
@@ -186,35 +212,8 @@ class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
                             onConnect: canConnect
                                 ? () => widget.onConnect!(sig)
                                 : null,
-                            onViewProfile: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => StreamBuilder<void>(
-                                    stream: widget.changes,
-                                    builder: (_, __) {
-                                      final liveState =
-                                          widget.connectionStateFor
-                                                  ?.call(sig) ??
-                                              connState;
-                                      final liveCanConnect = widget.onConnect !=
-                                              null &&
-                                          (liveState ==
-                                                  NearbyConnectionState.none ||
-                                              liveState ==
-                                                  NearbyConnectionState
-                                                      .incoming);
-                                      return PublicProfileScreen(
-                                        profile: profile,
-                                        connectionState: liveState,
-                                        onConnect: liveCanConnect
-                                            ? () => widget.onConnect!(sig)
-                                            : null,
-                                      );
-                                    },
-                                  ),
-                                ),
-                              );
-                            },
+                            onViewProfile: () =>
+                                _openProfile(sig, profile, connState),
                           ),
                         ],
                       );
