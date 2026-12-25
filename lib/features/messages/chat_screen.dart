@@ -76,8 +76,7 @@ class _ChatScreenState extends State<ChatScreen> {
       'payload_too_large' => 'Message too long for Bluetooth (saved locally).',
       'peer_outdated' => 'Peer needs latest APK for live chat.',
       'peer_not_live' => 'Saved locally. Peer offline nearby.',
-      'gatt_error' || 'timeout' =>
-        'Bluetooth delivery failed (saved locally).',
+      'gatt_error' || 'timeout' => 'Bluetooth delivery failed (saved locally).',
       _ => 'Saved locally. Delivery unconfirmed.',
     };
   }

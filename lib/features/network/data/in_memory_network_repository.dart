@@ -290,8 +290,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
   Set<String> get blockedUserIds => Set.unmodifiable(_blockedIds);
 
   @override
-  Map<String, String> get blockedMemberNames =>
-      Map.unmodifiable(_blockedNames);
+  Map<String, String> get blockedMemberNames => Map.unmodifiable(_blockedNames);
 
   @override
   List<SafetyReport> get reports => List.unmodifiable(_reports);
