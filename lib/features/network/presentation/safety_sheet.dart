@@ -188,10 +188,12 @@ class _ReportUserDialogState extends State<_ReportUserDialog> {
           child: const Text('Cancel'),
         ),
         ElevatedButton(
-          onPressed: () => Navigator.of(context).pop((
-            reason: _selectedReason,
-            details: _detailsController.text.trim(),
-          )),
+          onPressed: () => Navigator.of(context).pop(
+            (
+              reason: _selectedReason,
+              details: _detailsController.text.trim(),
+            ),
+          ),
           child: const Text('Submit Report'),
         ),
       ],
