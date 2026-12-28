@@ -1,8 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
+import 'core/config/supabase_config.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (SupabaseConfig.isConfigured) {
+    try {
+      await Supabase.initialize(
+        url: SupabaseConfig.url,
+        anonKey: SupabaseConfig.anonKey,
+      );
+      SupabaseConfig.markInitialized(value: true);
+    } catch (error) {
+      debugPrint('Supabase initialization failed; using local mode: $error');
+      SupabaseConfig.markInitialized(value: false);
+    }
+  }
   runApp(const NexoraApp());
 }

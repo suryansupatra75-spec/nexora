@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide AuthUser;
 
 import '../core/ble/ble_service.dart';
+import '../core/config/supabase_config.dart';
 import '../core/media/media_picker_service.dart';
 import '../core/storage/local_store.dart';
 import '../core/theme/nexora_colors.dart';
 import '../core/theme/nexora_theme.dart';
 import '../features/auth/data/in_memory_auth_repository.dart';
+import '../features/auth/data/supabase_auth_repository.dart';
 import '../features/auth/domain/auth_models.dart';
 import '../features/auth/presentation/welcome_screen.dart';
 import '../features/explore/data/in_memory_explore_repository.dart';
@@ -78,13 +81,21 @@ class _NexoraAppState extends State<NexoraApp> {
     }
 
     if (_ownsAuthRepository) {
-      final localAuth = InMemoryAuthRepository(
-        localStore: _localStore,
-        onSignOut: _handleSignOutCleanup,
-        onDeleteAccount: _handleDeleteAccountCleanup,
-      );
-      _authRepository = localAuth;
-      pendingRestores.add(localAuth.restoreSession());
+      if (SupabaseConfig.isConfigured && SupabaseConfig.isInitialized) {
+        _authRepository = SupabaseAuthRepository(
+          client: Supabase.instance.client,
+          onSignOut: _handleSignOutCleanup,
+          onDeleteAccount: _handleDeleteAccountCleanup,
+        );
+      } else {
+        final localAuth = InMemoryAuthRepository(
+          localStore: _localStore,
+          onSignOut: _handleSignOutCleanup,
+          onDeleteAccount: _handleDeleteAccountCleanup,
+        );
+        _authRepository = localAuth;
+        pendingRestores.add(localAuth.restoreSession());
+      }
     } else {
       _authRepository = widget.authRepository!;
     }
