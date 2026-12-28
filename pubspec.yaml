@@ -12,6 +12,11 @@ dependencies:
   cupertino_icons: ^1.0.8
   supabase_flutter: 2.8.4
 
+dependency_overrides:
+  # app_links 6.4.x references android.flutter.compileSdkVersion, which fails
+  # on Flutter 3.24.5 LibraryExtension evaluation.
+  app_links: 6.3.3
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
