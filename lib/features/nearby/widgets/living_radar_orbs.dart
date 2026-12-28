@@ -74,10 +74,9 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
     required int cacheWidth,
   }) {
     final initial = _initialFor(signal);
+    final onTap = widget.onSignalTap;
     return GestureDetector(
-      onTap: widget.onSignalTap == null
-          ? null
-          : () => widget.onSignalTap!(signal),
+      onTap: onTap == null ? null : () => onTap(signal),
       child: Container(
         width: orbSize,
         height: orbSize,
@@ -236,8 +235,7 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
   }) {
     final angleStep = (2 * math.pi) / math.max(1, total);
     final baseAngle = -math.pi / 2 + (index * angleStep);
-    final phase =
-        _shouldAnimate ? (baseProgress + (index / total)) % 1.0 : 0.0;
+    final phase = _shouldAnimate ? (baseProgress + (index / total)) % 1.0 : 0.0;
     final pullCurve = Curves.easeInOutCubic.transform(phase);
 
     final radius = _shouldAnimate ? 92.0 - (pullCurve * 48.0) : 84.0;
