@@ -1,11 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/ble/ble_models.dart';
 import '../../core/ble/ble_service.dart';
 import '../../core/config/app_config.dart';
+import '../../core/config/supabase_config.dart';
 import '../../core/storage/local_store.dart';
+import '../../core/supabase/supabase_ble_token_service.dart';
 import '../../core/theme/nexora_colors.dart';
 import '../../core/widgets/nexora_logo.dart';
 import '../../core/widgets/state_cards.dart';
@@ -631,12 +634,20 @@ class _NearbyScreenState extends State<NearbyScreen> {
           ? widget.currentProfile?.toBlePreview()
           : const <String, Object?>{};
       final avatar = isPublic ? widget.currentProfile?.avatarUrl : null;
-      final next = _state == DiscoveryState.active
-          ? await widget.bleService.pauseDiscovery()
-          : await widget.bleService.startDiscovery(
-              ephemeralId: generateRotatingHexToken(),
-              publicPreview: preview,
-            );
+      DiscoveryState next;
+      if (_state == DiscoveryState.active) {
+        next = await widget.bleService.pauseDiscovery();
+      } else {
+        final token = SupabaseConfig.isInitialized
+            ? (await SupabaseBleTokenService(client: Supabase.instance.client)
+                    .issueEphemeralId() ??
+                generateRotatingHexToken())
+            : generateRotatingHexToken();
+        next = await widget.bleService.startDiscovery(
+          ephemeralId: token,
+          publicPreview: preview,
+        );
+      }
       if (next == DiscoveryState.active) {
         await widget.bleService.updateLocalAvatar(avatar);
       }

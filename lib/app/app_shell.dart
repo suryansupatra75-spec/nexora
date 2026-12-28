@@ -1,11 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide AuthUser;
 
 import '../core/ble/ble_models.dart';
 import '../core/ble/ble_service.dart';
+import '../core/config/supabase_config.dart';
 import '../core/media/media_picker_service.dart';
 import '../core/storage/local_store.dart';
+import '../core/supabase/supabase_profile_sync.dart';
 import '../features/auth/domain/auth_models.dart';
 import '../features/explore/domain/explore_models.dart';
 import '../features/explore/explore_screen.dart';
@@ -48,6 +51,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
   bool? _networkShowRequests;
   late UserProfile _profile;
   late final MediaPickerService _mediaPickerService;
+  SupabaseProfileSync? _profileSync;
   StreamSubscription<PeerConnectionAction>? _peerActionSub;
   StreamSubscription<String>? _navSub;
   StreamSubscription<void>? _networkSub;
@@ -62,7 +66,11 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
       id: widget.user.id,
       displayName: widget.user.displayName,
     );
+    if (SupabaseConfig.isInitialized && isValidUuid(widget.user.id)) {
+      _profileSync = SupabaseProfileSync(client: Supabase.instance.client);
+    }
     _loadLocalProfile();
+    _loadRemoteProfile();
     _syncBlockedNames();
     _peerActionSub = widget.bleService.peerActions.listen(_handlePeerAction);
     _navSub = widget.bleService.navigationEvents.listen(_handleNavigateTab);
@@ -266,11 +274,28 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     );
   }
 
+  Future<void> _loadRemoteProfile() async {
+    final sync = _profileSync;
+    if (sync == null) return;
+    final remote = await sync.fetchOwnProfile(
+      widget.user.id,
+      fallback: _profile,
+    );
+    if (remote == null || !mounted) return;
+    setState(() => _profile = remote);
+    widget.localStore.writeJson('my_profile', remote.toLocalJson());
+    await widget.exploreRepository.updateMySkills(
+      canTeach: remote.skills,
+      wantToLearn: remote.wantedSkills,
+    );
+  }
+
   void _updateProfile(UserProfile next) {
     final wasDiscoveryEnabled = _profile.discoveryEnabled;
     final prevAutoPauseHours = _profile.autoPauseHours;
     setState(() => _profile = next);
     widget.localStore.writeJson('my_profile', next.toLocalJson());
+    _profileSync?.pushOwnProfile(next);
     try {
       widget.bleService.updatePublicPreview(
         next.isPublic ? next.toBlePreview() : const {},
