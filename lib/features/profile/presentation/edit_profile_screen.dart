@@ -308,9 +308,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   controller: _handleController,
                   maxLength: 33,
                   validator: (value) {
-                    final raw = (value ?? '')
-                        .trim()
-                        .replaceFirst(RegExp(r'^@+'), '');
+                    final raw =
+                        (value ?? '').trim().replaceFirst(RegExp(r'^@+'), '');
                     if (raw.isEmpty) return null;
                     if (!RegExp(r'^[a-zA-Z0-9_]{2,32}$').hasMatch(raw)) {
                       return 'Use 2-32 letters, numbers, or underscores.';
