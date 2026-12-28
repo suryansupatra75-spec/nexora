@@ -114,7 +114,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Start Discovery'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Discovery Active · BLE Nearby'), findsOneWidget);
 
     await tester.tap(find.text('Pause Discovery'));

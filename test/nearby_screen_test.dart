@@ -91,7 +91,8 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
 
       // Emit two rotating tokens for the same person ("sonam")
       ble.controller.add(
@@ -117,7 +118,8 @@ void main() {
           interests: const ['AI', 'Mobile'],
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
 
       // Deduplicated to a single card showing the newest headline
       expect(find.text('sonam'), findsOneWidget);
@@ -131,14 +133,14 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       await tester.tap(find.text('Founders'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('No matches for Founders'), findsOneWidget);
       await tester.tap(find.text('Show All'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 200));
 
       // Filter to Developers -> matches Flutter Developer
       await tester.tap(find.text('Developers'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('sonam'), findsOneWidget);
 
       // Scroll to card buttons, open PublicProfileScreen, and verify details
@@ -148,7 +150,8 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       await tester.tap(find.text('View Profile'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.text('Flutter Developer'), findsOneWidget);
       expect(find.text('@sonam_dev'), findsOneWidget);
@@ -158,7 +161,8 @@ void main() {
 
       // Tapping Connect inside PublicProfileScreen flips button to Pending
       await tester.tap(find.text('Connect'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Pending'), findsOneWidget);
       expect(network.pendingRequests.length, 1);
 
@@ -173,7 +177,8 @@ void main() {
 
       // Back on NearbyScreen, card button is also Pending
       await tester.pageBack();
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Pending'), findsOneWidget);
     },
   );
