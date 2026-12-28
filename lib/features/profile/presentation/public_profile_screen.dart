@@ -66,8 +66,16 @@ class PublicProfileScreen extends StatelessWidget {
       if (profile.roleLabel.isNotEmpty) profile.roleLabel,
       if (profile.statusLabel.isNotEmpty) profile.statusLabel,
     ];
+    final seenSkills = <String>{
+      for (final skill in profile.skills) skill.toLowerCase(),
+    };
+    final uniqueInterests = <String>[
+      for (final interest in profile.interests)
+        if (!seenSkills.contains(interest.toLowerCase())) interest,
+    ];
     final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2.0;
     final thumbCacheWidth = (96 * dpr).round();
+    final coverCacheWidth = (MediaQuery.sizeOf(context).width * dpr).round();
 
     return Scaffold(
       backgroundColor: NexoraColors.bgCanvas,
@@ -102,6 +110,7 @@ class PublicProfileScreen extends StatelessWidget {
                       ProfilePhotoView(
                         source: profile.coverUrl,
                         fit: BoxFit.cover,
+                        cacheWidth: coverCacheWidth,
                         fallback: const ProfileCoverFallback(),
                       ),
                       DecoratedBox(
@@ -363,14 +372,14 @@ class PublicProfileScreen extends StatelessWidget {
                           .toList(growable: false),
                     ),
                   ],
-                  if (profile.interests.isNotEmpty) ...[
+                  if (uniqueInterests.isNotEmpty) ...[
                     const SizedBox(height: 22),
                     const _SectionTitle('Interests'),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: profile.interests
+                      children: uniqueInterests
                           .map((interest) => _QuietPill(label: interest))
                           .toList(growable: false),
                     ),

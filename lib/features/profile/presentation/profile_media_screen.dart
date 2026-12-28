@@ -106,6 +106,12 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
     });
     try {
       final path = await _picker.pickImage();
+      if (path != null && _didSave) {
+        if (!_isReferenced(path, _profile)) {
+          await _deleteSafely(path);
+        }
+        return;
+      }
       if (!mounted) return;
       if (path != null) {
         if (!_isReferenced(path, widget.profile)) {
@@ -141,6 +147,12 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
     });
     try {
       final path = await _picker.pickImage();
+      if (path != null && _didSave) {
+        if (!_isReferenced(path, _profile)) {
+          await _deleteSafely(path);
+        }
+        return;
+      }
       if (!mounted) return;
       if (path != null) {
         if (!_isReferenced(path, widget.profile)) {
@@ -177,6 +189,14 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
     });
     try {
       final picked = await _picker.pickMultipleImages(maxCount: remaining);
+      if (picked.isNotEmpty && _didSave) {
+        for (final path in picked) {
+          if (!_isReferenced(path, _profile)) {
+            await _deleteSafely(path);
+          }
+        }
+        return;
+      }
       if (!mounted) return;
       if (picked.isNotEmpty) {
         final merged = List<String>.from(_profile.galleryPaths);
@@ -211,6 +231,7 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
   }
 
   void _promoteToAvatar(String path) {
+    if (!mounted) return;
     final previous = _profile.avatarUrl;
     final next = _profile.copyWith(avatarUrl: path);
     setState(() => _profile = next);
@@ -218,6 +239,7 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
   }
 
   void _promoteToCover(String path) {
+    if (!mounted) return;
     final previous = _profile.coverUrl;
     final next = _profile.copyWith(coverUrl: path);
     setState(() => _profile = next);
@@ -232,7 +254,10 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
           initialIndex: index,
           onSetAsAvatar: _promoteToAvatar,
           onSetAsCover: _promoteToCover,
-          onRemove: _removeGalleryPhoto,
+          onRemove: (path) {
+            if (!mounted) return;
+            _removeGalleryPhoto(path);
+          },
         ),
       ),
     );
@@ -345,7 +370,7 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
         title: const Text('Photos & Cover'),
         actions: [
           TextButton(
-            onPressed: _save,
+            onPressed: _busy ? null : _save,
             child: const Text(
               'Done',
               style: TextStyle(
@@ -480,6 +505,8 @@ class _LivePreviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasCover = (profile.coverUrl ?? '').trim().isNotEmpty;
+    final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2.0;
+    final coverCacheWidth = (MediaQuery.sizeOf(context).width * dpr).round();
 
     return Container(
       decoration: BoxDecoration(
@@ -510,6 +537,7 @@ class _LivePreviewCard extends StatelessWidget {
                         ProfilePhotoView(
                           source: profile.coverUrl,
                           fit: BoxFit.cover,
+                          cacheWidth: coverCacheWidth,
                           fallback: const ProfileCoverFallback(),
                         ),
                         DecoratedBox(

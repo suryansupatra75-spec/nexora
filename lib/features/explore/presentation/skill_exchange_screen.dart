@@ -11,10 +11,12 @@ class SkillExchangeScreen extends StatefulWidget {
   const SkillExchangeScreen({
     super.key,
     required this.repository,
+    this.currentUserId,
     this.onSkillsChanged,
   });
 
   final ExploreRepository repository;
+  final String? currentUserId;
   final void Function(List<String> canTeach, List<String> wantToLearn)?
       onSkillsChanged;
 
@@ -47,71 +49,27 @@ class _SkillExchangeScreenState extends State<SkillExchangeScreen> {
   }
 
   Future<void> _editSkillsDialog() async {
-    final teachCtrl = TextEditingController(
-      text: widget.repository.myTeachingSkills.join(', '),
+    final result = await showDialog<({String teach, String learn})>(
+      context: context,
+      builder: (_) => _EditSkillsDialog(
+        initialTeach: widget.repository.myTeachingSkills.join(', '),
+        initialLearn: widget.repository.myLearningSkills.join(', '),
+      ),
     );
-    final learnCtrl = TextEditingController(
-      text: widget.repository.myLearningSkills.join(', '),
-    );
-
+    if (result == null) return;
     try {
-      final saved = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) {
-          return AlertDialog(
-            backgroundColor: NexoraColors.bgSurfaceElevated,
-            title: const Text('Edit My Skills'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: teachCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Can Teach (comma-separated)',
-                    hintText: 'Flutter, Design Systems',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: learnCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Want to Learn (comma-separated)',
-                    hintText: 'Rust, WebGPU',
-                  ),
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('Cancel'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: const Text('Save'),
-              ),
-            ],
-          );
-        },
+      await widget.repository.updateMySkills(
+        canTeach: result.teach.split(','),
+        wantToLearn: result.learn.split(','),
       );
-
-      if (saved == true) {
-        await widget.repository.updateMySkills(
-          canTeach: teachCtrl.text.split(','),
-          wantToLearn: learnCtrl.text.split(','),
-        );
-        widget.onSkillsChanged?.call(
-          widget.repository.myTeachingSkills,
-          widget.repository.myLearningSkills,
-        );
-      }
+      widget.onSkillsChanged?.call(
+        widget.repository.myTeachingSkills,
+        widget.repository.myLearningSkills,
+      );
     } on ExploreFailure catch (e) {
       _showSnack(e.message);
     } catch (_) {
       _showSnack('Could not update skills.');
-    } finally {
-      teachCtrl.dispose();
-      learnCtrl.dispose();
     }
   }
 
@@ -141,7 +99,9 @@ class _SkillExchangeScreenState extends State<SkillExchangeScreen> {
   Widget build(BuildContext context) {
     final teaching = widget.repository.myTeachingSkills;
     final learning = widget.repository.myLearningSkills;
-    final matches = widget.repository.findComplementaryMatches();
+    final matches = widget.repository.findComplementaryMatches(
+      excludeUserId: widget.currentUserId,
+    );
     final requested = widget.repository.requestedSwapPeerIds;
 
     return Scaffold(
@@ -312,6 +272,78 @@ class _SkillExchangeScreenState extends State<SkillExchangeScreen> {
             }),
         ],
       ),
+    );
+  }
+}
+
+class _EditSkillsDialog extends StatefulWidget {
+  const _EditSkillsDialog({
+    required this.initialTeach,
+    required this.initialLearn,
+  });
+
+  final String initialTeach;
+  final String initialLearn;
+
+  @override
+  State<_EditSkillsDialog> createState() => _EditSkillsDialogState();
+}
+
+class _EditSkillsDialogState extends State<_EditSkillsDialog> {
+  late final TextEditingController _teachCtrl;
+  late final TextEditingController _learnCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _teachCtrl = TextEditingController(text: widget.initialTeach);
+    _learnCtrl = TextEditingController(text: widget.initialLearn);
+  }
+
+  @override
+  void dispose() {
+    _teachCtrl.dispose();
+    _learnCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: NexoraColors.bgSurfaceElevated,
+      title: const Text('Edit My Skills'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _teachCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Can Teach (comma-separated)',
+              hintText: 'Flutter, Design Systems',
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _learnCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Want to Learn (comma-separated)',
+              hintText: 'Rust, WebGPU',
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(
+            (teach: _teachCtrl.text, learn: _learnCtrl.text),
+          ),
+          child: const Text('Save'),
+        ),
+      ],
     );
   }
 }

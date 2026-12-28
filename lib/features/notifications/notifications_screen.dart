@@ -288,6 +288,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                     NotificationCategory.connectionDeclined ||
                                 item.category == NotificationCategory.message;
                             if (canOpen &&
+                                !(isReq && isDeclined) &&
                                 member != null &&
                                 widget.onOpenMember != null) {
                               widget.onOpenMember!(member);

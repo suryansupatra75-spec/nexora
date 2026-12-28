@@ -126,34 +126,43 @@ class ConnectionDetailsScreen extends StatelessWidget {
                           Expanded(
                             child: OutlinedButton(
                               onPressed: () {
-                                final profile = UserProfile(
-                                  id: live.id,
-                                  displayName: live.displayName,
-                                  headline: live.headline,
-                                  avatarUrl: live.avatarUrl,
-                                  bio: live.bio,
-                                  handle: live.handle,
-                                  skills: live.skills,
-                                  interests: live.interests,
-                                );
                                 Navigator.of(context).push(
                                   MaterialPageRoute<void>(
-                                    builder: (_) => PublicProfileScreen(
-                                      profile: profile,
-                                      connectionState:
-                                          NearbyConnectionState.connected,
-                                      onMessage: () {
-                                        Navigator.of(context).pushReplacement(
-                                          MaterialPageRoute<void>(
-                                            builder: (_) => ChatScreen(
-                                              member: live,
-                                              currentUserId: currentUserId,
-                                              networkRepository:
-                                                  networkRepository,
-                                              bleService: bleService,
-                                              currentProfile: currentProfile,
-                                            ),
-                                          ),
+                                    builder: (_) => StreamBuilder<void>(
+                                      stream: networkRepository.changes,
+                                      builder: (ctx, _) {
+                                        final current = networkRepository
+                                                .memberById(member.id) ??
+                                            live;
+                                        final profile = UserProfile(
+                                          id: current.id,
+                                          displayName: current.displayName,
+                                          headline: current.headline,
+                                          avatarUrl: current.avatarUrl,
+                                          bio: current.bio,
+                                          handle: current.handle,
+                                          skills: current.skills,
+                                          interests: current.interests,
+                                        );
+                                        return PublicProfileScreen(
+                                          profile: profile,
+                                          connectionState:
+                                              NearbyConnectionState.connected,
+                                          onMessage: () {
+                                            Navigator.of(ctx).pushReplacement(
+                                              MaterialPageRoute<void>(
+                                                builder: (_) => ChatScreen(
+                                                  member: current,
+                                                  currentUserId: currentUserId,
+                                                  networkRepository:
+                                                      networkRepository,
+                                                  bleService: bleService,
+                                                  currentProfile:
+                                                      currentProfile,
+                                                ),
+                                              ),
+                                            );
+                                          },
                                         );
                                       },
                                     ),

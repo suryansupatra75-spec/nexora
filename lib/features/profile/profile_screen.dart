@@ -15,7 +15,7 @@ import 'presentation/public_profile_screen.dart';
 import 'presentation/settings_screen.dart';
 
 /// Tab 5: My Profile & Privacy entry.
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
     super.key,
     required this.authRepository,
@@ -24,6 +24,7 @@ class ProfileScreen extends StatelessWidget {
     required this.onProfileChanged,
     this.mediaPickerService,
     this.networkRepository,
+    this.latestProfile,
   });
 
   final AuthRepository authRepository;
@@ -32,18 +33,28 @@ class ProfileScreen extends StatelessWidget {
   final ValueChanged<UserProfile> onProfileChanged;
   final MediaPickerService? mediaPickerService;
   final NetworkRepository? networkRepository;
+  final UserProfile Function()? latestProfile;
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  bool _signingOut = false;
+
+  UserProfile get _profile => widget.latestProfile?.call() ?? widget.profile;
 
   Future<void> _openEditProfile(BuildContext context) async {
     final updated = await Navigator.of(context).push<UserProfile>(
       MaterialPageRoute<UserProfile>(
         builder: (_) => EditProfileScreen(
-          profile: profile,
-          mediaPickerService: mediaPickerService,
+          profile: _profile,
+          mediaPickerService: widget.mediaPickerService,
         ),
       ),
     );
     if (updated != null) {
-      onProfileChanged(updated);
+      widget.onProfileChanged(updated);
     }
   }
 
@@ -51,20 +62,20 @@ class ProfileScreen extends StatelessWidget {
     final updated = await Navigator.of(context).push<UserProfile>(
       MaterialPageRoute<UserProfile>(
         builder: (_) => ProfileMediaScreen(
-          profile: profile,
-          mediaPickerService: mediaPickerService,
+          profile: _profile,
+          mediaPickerService: widget.mediaPickerService,
         ),
       ),
     );
     if (updated != null) {
-      onProfileChanged(updated);
+      widget.onProfileChanged(updated);
     }
   }
 
   void _openPublicProfile(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => PublicProfileScreen(profile: profile),
+        builder: (_) => PublicProfileScreen(profile: _profile),
       ),
     );
   }
@@ -73,12 +84,12 @@ class ProfileScreen extends StatelessWidget {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SettingsScreen(
-          user: user,
-          profile: profile,
-          onProfileChanged: onProfileChanged,
-          authRepository: authRepository,
-          networkRepository: networkRepository,
-          latestProfile: () => profile,
+          user: widget.user,
+          profile: _profile,
+          onProfileChanged: widget.onProfileChanged,
+          authRepository: widget.authRepository,
+          networkRepository: widget.networkRepository,
+          latestProfile: widget.latestProfile ?? () => widget.profile,
         ),
       ),
     );
@@ -88,46 +99,52 @@ class ProfileScreen extends StatelessWidget {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => PrivacySettingsScreen(
-          profile: profile,
-          onProfileChanged: onProfileChanged,
-          onDeleteAccount: authRepository.deleteAccount,
-          networkRepository: networkRepository,
+          profile: _profile,
+          onProfileChanged: widget.onProfileChanged,
+          onDeleteAccount: widget.authRepository.deleteAccount,
+          networkRepository: widget.networkRepository,
         ),
       ),
     );
   }
 
   Future<void> _confirmSignOut(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: NexoraColors.bgSurfaceElevated,
-          title: const Text('Sign out?'),
-          content: const Text(
-            'You can sign back in at any time. '
-            'Discovery will stop while signed out.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
+    if (_signingOut) return;
+    _signingOut = true;
+    try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) {
+          return AlertDialog(
+            backgroundColor: NexoraColors.bgSurfaceElevated,
+            title: const Text('Sign out?'),
+            content: const Text(
+              'You can sign back in at any time. '
+              'Discovery will stop while signed out.',
             ),
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Sign Out'),
-            ),
-          ],
-        );
-      },
-    );
-    if (confirmed == true) {
-      await authRepository.signOut();
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('Sign Out'),
+              ),
+            ],
+          );
+        },
+      );
+      if (confirmed == true) {
+        await widget.authRepository.signOut();
+      }
+    } finally {
+      _signingOut = false;
     }
   }
 
   Future<void> _copyHandle(BuildContext context) async {
-    final handleText = '@${profile.effectiveHandle}';
+    final handleText = '@${_profile.effectiveHandle}';
     await Clipboard.setData(ClipboardData(text: handleText));
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -145,7 +162,8 @@ class ProfileScreen extends StatelessWidget {
 
   Future<void> _deleteMediaSafely(String path) async {
     if (!_isLocalMediaPath(path)) return;
-    final picker = mediaPickerService ?? MethodChannelMediaPickerService();
+    final picker =
+        widget.mediaPickerService ?? MethodChannelMediaPickerService();
     try {
       await picker.deleteMedia(path);
     } catch (_) {
@@ -164,7 +182,7 @@ class ProfileScreen extends StatelessWidget {
   }
 
   void _openLightbox(BuildContext context, int index) {
-    var current = profile;
+    var current = _profile;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => PhotoGalleryLightbox(
@@ -173,13 +191,13 @@ class ProfileScreen extends StatelessWidget {
           onSetAsAvatar: (path) {
             final previous = current.avatarUrl;
             current = current.copyWith(avatarUrl: path);
-            onProfileChanged(current);
+            widget.onProfileChanged(current);
             _deleteIfUnused(previous, current);
           },
           onSetAsCover: (path) {
             final previous = current.coverUrl;
             current = current.copyWith(coverUrl: path);
-            onProfileChanged(current);
+            widget.onProfileChanged(current);
             _deleteIfUnused(previous, current);
           },
           onRemove: (path) {
@@ -187,7 +205,7 @@ class ProfileScreen extends StatelessWidget {
                 .where((item) => item != path)
                 .toList(growable: false);
             current = current.copyWith(galleryPaths: nextPaths);
-            onProfileChanged(current);
+            widget.onProfileChanged(current);
             _deleteIfUnused(path, current);
           },
         ),
@@ -196,6 +214,7 @@ class ProfileScreen extends StatelessWidget {
   }
 
   void _openShareSheet(BuildContext context) {
+    final profile = _profile;
     final handle = '@${profile.effectiveHandle}';
     final safeName = profile.displayName.trim().isEmpty
         ? 'NEXORA Member'
@@ -317,7 +336,7 @@ class ProfileScreen extends StatelessWidget {
   }
 
   void _openCompletionTarget(BuildContext context) {
-    final prompt = profile.nextMissingPrompt;
+    final prompt = _profile.nextMissingPrompt;
     if (prompt == 'Add photo' ||
         prompt == 'Add cover' ||
         prompt == 'Add gallery photo') {
@@ -329,6 +348,7 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final profile = widget.profile;
     final safeName = profile.displayName.trim().isEmpty
         ? 'NEXORA Member'
         : profile.displayName.trim();
@@ -685,6 +705,8 @@ class _ProfileHeroHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2.0;
+    final coverCacheWidth = (MediaQuery.sizeOf(context).width * dpr).round();
     return SizedBox(
       height: 184,
       child: Stack(
@@ -701,6 +723,7 @@ class _ProfileHeroHeader extends StatelessWidget {
                 ProfilePhotoView(
                   source: profile.coverUrl,
                   fit: BoxFit.cover,
+                  cacheWidth: coverCacheWidth,
                   fallback: const ProfileCoverFallback(),
                 ),
                 DecoratedBox(

@@ -137,7 +137,7 @@ abstract class ExploreRepository {
 
   void syncPeerProfiles(List<SkillExchangeProfile> peers);
 
-  List<SkillMatch> findComplementaryMatches();
+  List<SkillMatch> findComplementaryMatches({String? excludeUserId});
 
   Future<void> requestSkillSwap(String peerUserId);
   Future<void> withdrawSkillSwap(String peerUserId);

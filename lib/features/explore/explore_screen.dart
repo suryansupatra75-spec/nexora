@@ -94,6 +94,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       MaterialPageRoute<void>(
         builder: (_) => SkillExchangeScreen(
           repository: widget.exploreRepository,
+          currentUserId: widget.currentUserId,
           onSkillsChanged: widget.onSkillsChanged,
         ),
       ),

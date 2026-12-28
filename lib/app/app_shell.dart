@@ -376,6 +376,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         onProfileChanged: _updateProfile,
         mediaPickerService: _mediaPickerService,
         networkRepository: widget.networkRepository,
+        latestProfile: () => _profile,
       ),
     ];
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/theme/nexora_colors.dart';
 import '../../../core/validation/input_validators.dart';
@@ -55,6 +56,14 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
 
   void _save() {
     Navigator.of(context).pop(List<ProjectEntry>.from(_projects));
+  }
+
+  Future<void> _copyUrl(String url) async {
+    await Clipboard.setData(ClipboardData(text: url));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Link copied')),
+    );
   }
 
   @override
@@ -149,25 +158,57 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
                           ),
                         if (p.projectUrl.isNotEmpty) ...[
                           const SizedBox(height: 6),
-                          Text(
-                            p.projectUrl,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: NexoraColors.accent,
-                              fontSize: 12,
+                          InkWell(
+                            borderRadius: BorderRadius.circular(4),
+                            onTap: () => _copyUrl(p.projectUrl),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    p.projectUrl,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: NexoraColors.accent,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                const Icon(
+                                  Icons.copy_rounded,
+                                  size: 13,
+                                  color: NexoraColors.textMuted,
+                                ),
+                              ],
                             ),
                           ),
                         ],
                         if (p.repoUrl.isNotEmpty) ...[
                           const SizedBox(height: 4),
-                          Text(
-                            p.repoUrl,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: NexoraColors.textMuted,
-                              fontSize: 12,
+                          InkWell(
+                            borderRadius: BorderRadius.circular(4),
+                            onTap: () => _copyUrl(p.repoUrl),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    p.repoUrl,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: NexoraColors.textMuted,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                const Icon(
+                                  Icons.copy_rounded,
+                                  size: 13,
+                                  color: NexoraColors.textMuted,
+                                ),
+                              ],
                             ),
                           ),
                         ],

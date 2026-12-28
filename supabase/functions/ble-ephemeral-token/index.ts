@@ -102,10 +102,19 @@ Deno.serve(async (req: Request) => {
       .slice(MAX_ACTIVE_TOKENS_PER_USER - 1)
       .map((row) => row.id as string);
     if (overflowIds.length > 0) {
-      await adminClient
+      const { error: pruneError } = await adminClient
         .from("ble_ephemeral_tokens")
         .delete()
         .in("id", overflowIds);
+
+      if (pruneError) {
+        console.error("Failed to prune overflow BLE tokens", {
+          userId: user.id,
+          code: pruneError.code,
+          message: pruneError.message,
+        });
+        return json({ error: "Failed to enforce active token limit" }, 500);
+      }
     }
 
     let ephemeralId = generateHexToken();

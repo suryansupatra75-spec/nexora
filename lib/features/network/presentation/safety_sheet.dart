@@ -93,107 +93,108 @@ Future<bool> showSafetyActionSheet({
   }
 
   if (result == 'report' && context.mounted) {
-    final submitted = await _showReportDialog(
+    final submitted = await showDialog<({String reason, String details})>(
       context: context,
-      member: member,
-      repository: repository,
+      builder: (_) => _ReportUserDialog(memberName: member.displayName),
     );
-    if (submitted && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Report submitted for review.')),
-      );
+    if (submitted != null && context.mounted) {
+      try {
+        await repository.reportUser(
+          memberId: member.id,
+          reason: submitted.reason,
+          details: submitted.details,
+        );
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Report submitted for review.')),
+          );
+        }
+      } on NetworkFailure catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(e.message)),
+          );
+        }
+      } catch (_) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Could not submit report right now.')),
+          );
+        }
+      }
     }
   }
 
   return false;
 }
 
-Future<bool> _showReportDialog({
-  required BuildContext context,
-  required ConnectionMember member,
-  required NetworkRepository repository,
-}) async {
-  var selectedReason = _reportReasons.first;
-  final detailsController = TextEditingController();
-  try {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (ctx, setDialogState) {
-            return AlertDialog(
-              backgroundColor: NexoraColors.bgSurfaceElevated,
-              title: Text('Report ${member.displayName}'),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: _reportReasons.map((reason) {
-                        final selected = selectedReason == reason;
-                        return ChoiceChip(
-                          label: Text(reason),
-                          selected: selected,
-                          onSelected: (_) {
-                            setDialogState(() => selectedReason = reason);
-                          },
-                        );
-                      }).toList(),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: detailsController,
-                      maxLines: 3,
-                      maxLength: 500,
-                      decoration: const InputDecoration(
-                        hintText: 'Additional details (optional)',
-                      ),
-                    ),
-                  ],
-                ),
+class _ReportUserDialog extends StatefulWidget {
+  const _ReportUserDialog({required this.memberName});
+
+  final String memberName;
+
+  @override
+  State<_ReportUserDialog> createState() => _ReportUserDialogState();
+}
+
+class _ReportUserDialogState extends State<_ReportUserDialog> {
+  final _detailsController = TextEditingController();
+  String _selectedReason = _reportReasons.first;
+
+  @override
+  void dispose() {
+    _detailsController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: NexoraColors.bgSurfaceElevated,
+      title: Text('Report ${widget.memberName}'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: _reportReasons.map((reason) {
+                return ChoiceChip(
+                  label: Text(reason),
+                  selected: _selectedReason == reason,
+                  onSelected: (_) {
+                    setState(() => _selectedReason = reason);
+                  },
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _detailsController,
+              maxLines: 3,
+              maxLength: 500,
+              decoration: const InputDecoration(
+                hintText: 'Additional details (optional)',
               ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(false),
-                  child: const Text('Cancel'),
-                ),
-                ElevatedButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(true),
-                  child: const Text('Submit Report'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: () => Navigator.of(context).pop((
+            reason: _selectedReason,
+            details: _detailsController.text.trim(),
+          )),
+          child: const Text('Submit Report'),
+        ),
+      ],
     );
-    if (confirmed != true) return false;
-    try {
-      await repository.reportUser(
-        memberId: member.id,
-        reason: selectedReason,
-        details: detailsController.text.trim(),
-      );
-      return true;
-    } on NetworkFailure catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.message)),
-        );
-      }
-      return false;
-    } catch (_) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not submit report right now.')),
-        );
-      }
-      return false;
-    }
-  } finally {
-    detailsController.dispose();
   }
 }

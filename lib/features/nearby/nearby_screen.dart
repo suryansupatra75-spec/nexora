@@ -298,10 +298,16 @@ class _NearbyScreenState extends State<NearbyScreen> {
                 ? SnackBarAction(
                     label: 'View',
                     onPressed: () {
+                      if (!mounted) return;
+                      final live = repo.memberById(profile.id);
+                      if (live == null ||
+                          live.status != ConnectionStatus.accepted) {
+                        return;
+                      }
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => ConnectionDetailsScreen(
-                            member: updated,
+                            member: live,
                             currentUserId: me?.id ?? '',
                             networkRepository: repo,
                             bleService: widget.bleService,
@@ -482,19 +488,16 @@ class _NearbyScreenState extends State<NearbyScreen> {
                       widget.networkRepository != null
                   ? () {
                       final member =
-                          widget.networkRepository!.memberById(profile.id) ??
-                              ConnectionMember(
-                                id: profile.id,
-                                displayName: profile.displayName,
-                                headline: profile.headline,
-                                bio: profile.bio,
-                                handle: profile.handle,
-                                avatarUrl: profile.avatarUrl,
-                                ephemeralId: ephemeralId,
-                                skills: profile.skills,
-                                interests: profile.interests,
-                                status: ConnectionStatus.accepted,
-                              );
+                          widget.networkRepository!.memberById(profile.id);
+                      if (member == null ||
+                          member.status != ConnectionStatus.accepted) {
+                        ScaffoldMessenger.of(builderContext).showSnackBar(
+                          const SnackBar(
+                            content: Text('Connection is no longer active.'),
+                          ),
+                        );
+                        return;
+                      }
                       Navigator.of(builderContext).push(
                         MaterialPageRoute<void>(
                           builder: (_) => ChatScreen(
@@ -736,6 +739,15 @@ class _NearbyScreenState extends State<NearbyScreen> {
                               ephemeralId: sig.ephemeralId,
                             );
                           },
+                    onDecline: widget.networkRepository == null
+                        ? null
+                        : (sig) {
+                            final p = _profileFromSignal(sig);
+                            return _sendDecline(
+                              p,
+                              ephemeralId: sig.ephemeralId,
+                            );
+                          },
                     onClearHistory: () async {
                       await widget.localStore?.delete('nearby_cache');
                       if (mounted) {
@@ -763,6 +775,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
                     onOpenMember: widget.networkRepository == null
                         ? null
                         : (member) {
+                            if (!mounted) return;
                             final repo = widget.networkRepository!;
                             final live = repo.memberById(member.id) ?? member;
                             final myId = widget.currentProfile?.id ?? '';

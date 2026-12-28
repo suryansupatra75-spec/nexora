@@ -40,28 +40,28 @@ class InMemoryExploreRepository implements ExploreRepository {
   Future<void>? _restoreFuture;
   bool _restored = false;
   bool _mutatedBeforeRestore = false;
-  bool _resetCalled = false;
+  int _generation = 0;
   int _nextId = 1;
 
   Future<void> restore() {
-    return _restoreFuture ??= _doRestore();
+    return _restoreFuture ??= _doRestore(_generation);
   }
 
-  Future<void> _doRestore() async {
+  Future<void> _doRestore(int gen) async {
     final store = _localStore;
     if (store == null) {
-      _restored = true;
+      if (gen == _generation) _restored = true;
       return;
     }
     Map<String, dynamic>? json;
     try {
       json = await store.readJson(storageKey);
     } catch (_) {
-      _restored = true;
+      if (gen == _generation) _restored = true;
       return;
     }
-    if (json == null || _resetCalled) {
-      _restored = true;
+    if (json == null || gen != _generation) {
+      if (gen == _generation) _restored = true;
       return;
     }
     List<String> strList(Object? raw) {
@@ -559,7 +559,9 @@ class InMemoryExploreRepository implements ExploreRepository {
 
   @override
   Future<void> reset({bool clearStorage = true}) async {
-    _resetCalled = true;
+    _generation++;
+    _restoreFuture = null;
+    _restored = true;
     _mutatedBeforeRestore = false;
     _deletedDuringRaceIds.clear();
     _removedSavedIds.clear();

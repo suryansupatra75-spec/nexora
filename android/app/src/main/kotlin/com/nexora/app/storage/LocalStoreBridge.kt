@@ -9,6 +9,7 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 
 /**
  * Zero-dependency app-private JSON store using Android `context.filesDir`.
@@ -22,12 +23,24 @@ class LocalStoreBridge(
     private val channel = MethodChannel(messenger, CHANNEL)
     private val executor: ExecutorService = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
+    @Volatile
+    private var isDisposed = false
 
     init {
         channel.setMethodCallHandler(this)
     }
 
+    private fun runOnStore(block: () -> Unit) {
+        if (isDisposed || executor.isShutdown) return
+        try {
+            executor.execute(block)
+        } catch (_: RejectedExecutionException) {
+            // Engine disposed concurrently; ignore safely.
+        }
+    }
+
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
+        if (isDisposed) return
         when (call.method) {
             "read" -> {
                 val key = call.argument<String>("key")?.trim().orEmpty()
@@ -35,13 +48,19 @@ class LocalStoreBridge(
                     result.error("INVALID_KEY", "Invalid storage key.", null)
                     return
                 }
-                executor.execute {
+                runOnStore {
                     try {
                         val file = File(context.filesDir, "$key.json")
                         val content = if (file.exists()) file.readText() else null
-                        mainHandler.post { result.success(content) }
+                        if (!isDisposed) {
+                            mainHandler.post { if (!isDisposed) result.success(content) }
+                        }
                     } catch (e: Exception) {
-                        mainHandler.post { result.error("READ_FAILED", e.message, null) }
+                        if (!isDisposed) {
+                            mainHandler.post {
+                                if (!isDisposed) result.error("READ_FAILED", e.message, null)
+                            }
+                        }
                     }
                 }
             }
@@ -52,7 +71,7 @@ class LocalStoreBridge(
                     result.error("INVALID_ARGS", "Invalid key or value.", null)
                     return
                 }
-                executor.execute {
+                runOnStore {
                     try {
                         val target = File(context.filesDir, "$key.json")
                         val tmp = File(context.filesDir, "$key.json.tmp")
@@ -61,9 +80,15 @@ class LocalStoreBridge(
                             tmp.copyTo(target, overwrite = true)
                             tmp.delete()
                         }
-                        mainHandler.post { result.success(true) }
+                        if (!isDisposed) {
+                            mainHandler.post { if (!isDisposed) result.success(true) }
+                        }
                     } catch (e: Exception) {
-                        mainHandler.post { result.error("WRITE_FAILED", e.message, null) }
+                        if (!isDisposed) {
+                            mainHandler.post {
+                                if (!isDisposed) result.error("WRITE_FAILED", e.message, null)
+                            }
+                        }
                     }
                 }
             }
@@ -73,15 +98,21 @@ class LocalStoreBridge(
                     result.error("INVALID_KEY", "Invalid storage key.", null)
                     return
                 }
-                executor.execute {
+                runOnStore {
                     try {
                         val file = File(context.filesDir, "$key.json")
                         if (file.exists()) file.delete()
                         val tmp = File(context.filesDir, "$key.json.tmp")
                         if (tmp.exists()) tmp.delete()
-                        mainHandler.post { result.success(true) }
+                        if (!isDisposed) {
+                            mainHandler.post { if (!isDisposed) result.success(true) }
+                        }
                     } catch (e: Exception) {
-                        mainHandler.post { result.error("DELETE_FAILED", e.message, null) }
+                        if (!isDisposed) {
+                            mainHandler.post {
+                                if (!isDisposed) result.error("DELETE_FAILED", e.message, null)
+                            }
+                        }
                     }
                 }
             }
@@ -90,6 +121,7 @@ class LocalStoreBridge(
     }
 
     fun dispose() {
+        isDisposed = true
         channel.setMethodCallHandler(null)
         executor.shutdown()
     }

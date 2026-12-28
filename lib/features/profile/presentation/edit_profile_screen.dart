@@ -187,11 +187,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final parsedInterests = _parseUniqueCsv(_interestsController.text);
     final parsedGoals = _parseUniqueCsv(_goalsController.text);
+    final normalizedHandle = _handleController.text
+        .trim()
+        .replaceFirst(RegExp(r'^@+'), '')
+        .toLowerCase();
 
     Navigator.of(context).pop(
       _draft.copyWith(
         displayName: _nameController.text.trim(),
-        handle: _handleController.text.trim(),
+        handle: normalizedHandle,
         availabilityTag: _availabilityTag,
         headline: _headlineController.text.trim(),
         roleLabel: _roleController.text.trim(),
@@ -302,9 +306,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _handleController,
-                  maxLength: 32,
+                  maxLength: 33,
                   validator: (value) {
-                    final raw = (value ?? '').trim();
+                    final raw = (value ?? '')
+                        .trim()
+                        .replaceFirst(RegExp(r'^@+'), '');
                     if (raw.isEmpty) return null;
                     if (!RegExp(r'^[a-zA-Z0-9_]{2,32}$').hasMatch(raw)) {
                       return 'Use 2-32 letters, numbers, or underscores.';
@@ -400,6 +406,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _goalsController,
+                  validator: (value) {
+                    final goals = _parseUniqueCsv(value ?? '');
+                    if (goals.length > 8) {
+                      return 'Add at most 8 networking goals.';
+                    }
+                    for (final goal in goals) {
+                      if (goal.length > 32) {
+                        return 'Each goal must be 32 characters or fewer.';
+                      }
+                    }
+                    return null;
+                  },
                   decoration: const InputDecoration(
                     labelText: 'Networking Goals (comma-separated)',
                     hintText: 'Co-founder, Mentorship, Collaborators, Job',

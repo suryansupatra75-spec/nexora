@@ -199,38 +199,57 @@ class NearbyUserCard extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed:
-                          connectionState == NearbyConnectionState.incoming &&
-                                  onDecline != null
-                              ? onDecline
-                              : onViewProfile,
-                      child: Text(
-                        connectionState == NearbyConnectionState.incoming &&
-                                onDecline != null
-                            ? 'Decline'
-                            : 'View Profile',
+              if (connectionState == NearbyConnectionState.incoming &&
+                  onDecline != null) ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: onDecline,
+                        child: const Text('Decline'),
                       ),
                     ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: onConnect,
+                        child: Text(connectLabel),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Align(
+                  alignment: Alignment.center,
+                  child: TextButton(
+                    onPressed: onViewProfile,
+                    child: const Text('View Profile'),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: connectionState == NearbyConnectionState.none ||
-                            connectionState == NearbyConnectionState.incoming
-                        ? ElevatedButton(
-                            onPressed: onConnect,
-                            child: Text(connectLabel),
-                          )
-                        : OutlinedButton(
-                            onPressed: null,
-                            child: Text(connectLabel),
-                          ),
-                  ),
-                ],
-              ),
+                ),
+              ] else
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: onViewProfile,
+                        child: const Text('View Profile'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: connectionState == NearbyConnectionState.none ||
+                              connectionState == NearbyConnectionState.incoming
+                          ? ElevatedButton(
+                              onPressed: onConnect,
+                              child: Text(connectLabel),
+                            )
+                          : OutlinedButton(
+                              onPressed: null,
+                              child: Text(connectLabel),
+                            ),
+                    ),
+                  ],
+                ),
             ],
           ),
         ),

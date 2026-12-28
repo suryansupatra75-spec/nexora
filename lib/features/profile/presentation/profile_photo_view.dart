@@ -39,7 +39,8 @@ class ProfilePhotoView extends StatelessWidget {
     if (trimmed.isEmpty) {
       return _buildFallback();
     }
-    if (trimmed.startsWith('https://')) {
+    final lower = trimmed.toLowerCase();
+    if (lower.startsWith('https://')) {
       return Image.network(
         trimmed,
         width: width,
@@ -48,6 +49,9 @@ class ProfilePhotoView extends StatelessWidget {
         fit: fit,
         errorBuilder: (_, __, ___) => _buildFallback(),
       );
+    }
+    if (lower.startsWith('http://')) {
+      return _buildFallback();
     }
     return Image.file(
       File(trimmed),

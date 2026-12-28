@@ -55,12 +55,24 @@ jobs:
             exit 1
           fi
           echo "$KEYSTORE_B64" | base64 --decode > android/app/upload-keystore.jks
-          cat <<EOF > android/key.properties
-          storePassword=$KEYSTORE_PASSWORD
-          keyPassword=$KEY_PASSWORD
-          keyAlias=$KEY_ALIAS
-          storeFile=upload-keystore.jks
-          EOF
+          python3 - <<'PY'
+          import os
+          def esc(val: str) -> str:
+              return (
+                  val.replace("\\", "\\\\")
+                  .replace("=", "\\=")
+                  .replace(":", "\\:")
+                  .replace("#", "\\#")
+              )
+          lines = [
+              f"storePassword={esc(os.environ['KEYSTORE_PASSWORD'])}",
+              f"keyPassword={esc(os.environ['KEY_PASSWORD'])}",
+              f"keyAlias={esc(os.environ['KEY_ALIAS'])}",
+              "storeFile=upload-keystore.jks",
+          ]
+          with open("android/key.properties", "w", encoding="utf-8") as fh:
+              fh.write("\n".join(lines) + "\n")
+          PY
 
       - name: Build Android release artifact
         env:

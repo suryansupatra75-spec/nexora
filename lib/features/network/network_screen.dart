@@ -92,22 +92,24 @@ class _NetworkScreenState extends State<NetworkScreen> {
   }
 
   void _openRequestProfile(ConnectionMember member) {
-    final profile = UserProfile(
-      id: member.id,
-      displayName: member.displayName,
-      headline: member.headline,
-      bio: member.bio,
-      handle: member.handle,
-      avatarUrl: member.avatarUrl,
-      skills: member.skills,
-      interests: member.interests,
-    );
+    final latest = widget.networkRepository.memberById(member.id) ?? member;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => StreamBuilder<void>(
           stream: widget.networkRepository.changes,
           builder: (ctx, _) {
             final live = widget.networkRepository.memberById(member.id);
+            final current = live ?? latest;
+            final profile = UserProfile(
+              id: current.id,
+              displayName: current.displayName,
+              headline: current.headline,
+              bio: current.bio,
+              handle: current.handle,
+              avatarUrl: current.avatarUrl,
+              skills: current.skills,
+              interests: current.interests,
+            );
             final connState = live == null
                 ? NearbyConnectionState.none
                 : switch (live.status) {
@@ -122,17 +124,42 @@ class _NetworkScreenState extends State<NetworkScreen> {
               profile: profile,
               connectionState: connState,
               onConnect: connState == NearbyConnectionState.incoming
-                  ? () => _accept(live ?? member)
+                  ? () async {
+                      final ok = await _accept(
+                        current,
+                        showViewAction: false,
+                      );
+                      if (ok && ctx.mounted) {
+                        Navigator.of(ctx).pushReplacement(
+                          MaterialPageRoute<void>(
+                            builder: (_) => ConnectionDetailsScreen(
+                              member: widget.networkRepository
+                                      .memberById(member.id) ??
+                                  current,
+                              currentUserId: widget.currentUserId,
+                              networkRepository: widget.networkRepository,
+                              bleService: widget.bleService,
+                              currentProfile: widget.currentProfile,
+                            ),
+                          ),
+                        );
+                      }
+                    }
                   : null,
               onDecline: connState == NearbyConnectionState.incoming
-                  ? () => _decline(live ?? member)
+                  ? () async {
+                      final ok = await _decline(current);
+                      if (ok && ctx.mounted) {
+                        Navigator.of(ctx).pop();
+                      }
+                    }
                   : null,
               onMessage: connState == NearbyConnectionState.connected
                   ? () {
                       Navigator.of(ctx).pushReplacement(
                         MaterialPageRoute<void>(
                           builder: (_) => ChatScreen(
-                            member: live ?? member,
+                            member: current,
                             currentUserId: widget.currentUserId,
                             networkRepository: widget.networkRepository,
                             bleService: widget.bleService,
@@ -149,8 +176,11 @@ class _NetworkScreenState extends State<NetworkScreen> {
     );
   }
 
-  Future<void> _accept(ConnectionMember member) async {
-    if (_busyMemberIds.contains(member.id)) return;
+  Future<bool> _accept(
+    ConnectionMember member, {
+    bool showViewAction = true,
+  }) async {
+    if (_busyMemberIds.contains(member.id)) return false;
     setState(() => _busyMemberIds.add(member.id));
     try {
       await widget.networkRepository.acceptRequest(member.id);
@@ -167,28 +197,36 @@ class _NetworkScreenState extends State<NetworkScreen> {
           handle: me.effectiveHandle,
         );
       }
-      final updated = widget.networkRepository.memberById(member.id) ?? member;
       final msg = outcome == 'delivered' || ble == null
           ? 'Connected with ${member.displayName}!'
           : 'Accepted locally. Peer could not be notified nearby.';
       _showSnack(
         msg,
-        action: SnackBarAction(
-          label: 'View',
-          onPressed: () => _openDetails(updated),
-        ),
+        action: showViewAction
+            ? SnackBarAction(
+                label: 'View',
+                onPressed: () {
+                  if (!mounted) return;
+                  final next = widget.networkRepository.memberById(member.id);
+                  if (next != null) _openDetails(next);
+                },
+              )
+            : null,
       );
+      return true;
     } on NetworkFailure catch (e) {
       _showSnack(e.message);
+      return false;
     } catch (_) {
       _showSnack('Could not accept request right now.');
+      return false;
     } finally {
       if (mounted) setState(() => _busyMemberIds.remove(member.id));
     }
   }
 
-  Future<void> _decline(ConnectionMember member) async {
-    if (_busyMemberIds.contains(member.id)) return;
+  Future<bool> _decline(ConnectionMember member) async {
+    if (_busyMemberIds.contains(member.id)) return false;
     setState(() => _busyMemberIds.add(member.id));
     try {
       await widget.networkRepository.declineRequest(member.id);
@@ -204,10 +242,13 @@ class _NetworkScreenState extends State<NetworkScreen> {
           _showSnack('Declined locally. Peer could not be notified nearby.');
         }
       }
+      return true;
     } on NetworkFailure catch (e) {
       _showSnack(e.message);
+      return false;
     } catch (_) {
       _showSnack('Could not decline request right now.');
+      return false;
     } finally {
       if (mounted) setState(() => _busyMemberIds.remove(member.id));
     }

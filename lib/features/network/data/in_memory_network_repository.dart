@@ -30,29 +30,29 @@ class InMemoryNetworkRepository implements NetworkRepository {
   Future<void>? _restoreFuture;
   bool _restored = false;
   bool _mutatedBeforeRestore = false;
-  bool _resetCalled = false;
+  int _generation = 0;
   int _nextMessageId = 1;
   int _nextNotificationId = 1;
 
   Future<void> restore() {
-    return _restoreFuture ??= _doRestore();
+    return _restoreFuture ??= _doRestore(_generation);
   }
 
-  Future<void> _doRestore() async {
+  Future<void> _doRestore(int gen) async {
     final store = _localStore;
     if (store == null) {
-      _restored = true;
+      if (gen == _generation) _restored = true;
       return;
     }
     Map<String, dynamic>? json;
     try {
       json = await store.readJson(storageKey);
     } catch (_) {
-      _restored = true;
+      if (gen == _generation) _restored = true;
       return;
     }
-    if (json == null || _resetCalled) {
-      _restored = true;
+    if (json == null || gen != _generation) {
+      if (gen == _generation) _restored = true;
       return;
     }
     final restoredBlocked = <String>{};
@@ -249,6 +249,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
           _nextNumericId(_notifications.map((n) => n.id), 'notif-');
       if (nextNote > _nextNotificationId) _nextNotificationId = nextNote;
     }
+    _notifications.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     _restored = true;
     if (!_changesController.isClosed) _changesController.add(null);
   }
@@ -711,7 +712,9 @@ class InMemoryNetworkRepository implements NetworkRepository {
 
   @override
   Future<void> reset() async {
-    _resetCalled = true;
+    _generation++;
+    _restoreFuture = null;
+    _restored = true;
     _mutatedBeforeRestore = false;
     _removedMembersDuringRace.clear();
     _unblockedDuringRace.clear();

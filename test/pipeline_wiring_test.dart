@@ -7,12 +7,17 @@ import 'package:nexora/core/validation/input_validators.dart';
 import 'package:nexora/features/explore/data/in_memory_explore_repository.dart';
 import 'package:nexora/features/explore/domain/explore_models.dart';
 import 'package:nexora/features/messages/messages_screen.dart';
+import 'package:nexora/features/nearby/widgets/nearby_user_card.dart';
 import 'package:nexora/features/network/data/in_memory_network_repository.dart';
 import 'package:nexora/features/network/domain/network_models.dart';
+import 'package:nexora/features/network/network_screen.dart';
+import 'package:nexora/features/network/presentation/connection_details_screen.dart';
 import 'package:nexora/features/profile/domain/profile_sections.dart';
 import 'package:nexora/features/profile/domain/user_profile.dart';
 import 'package:nexora/features/profile/presentation/blocked_users_screen.dart';
 import 'package:nexora/features/profile/presentation/privacy_settings_screen.dart';
+import 'package:nexora/features/profile/presentation/profile_photo_view.dart';
+import 'package:nexora/features/profile/presentation/public_profile_screen.dart';
 
 class _MsgBleService implements BleService {
   final List<({String target, String type, String body})> sentActions = [];
@@ -553,5 +558,172 @@ void main() {
       InputValidators.imageUpload(fileName: 'photo.jpg', sizeBytes: nineMb),
       isNotNull,
     );
+  });
+
+  testWidgets(
+      'NetworkScreen request profile pops on Decline and replaces on Accept',
+      (tester) async {
+    final repo = InMemoryNetworkRepository();
+    addTearDown(repo.dispose);
+    await repo.receiveIncomingRequest(
+      const ConnectionMember(
+        id: 'peer_nora',
+        displayName: 'Nora Diaz',
+        headline: 'Mobile Eng',
+        ephemeralId: 'aaaaaaaaaaaaaaaa',
+      ),
+    );
+    await repo.receiveIncomingRequest(
+      const ConnectionMember(
+        id: 'peer_omar',
+        displayName: 'Omar Khan',
+        headline: 'Product Lead',
+        ephemeralId: 'bbbbbbbbbbbbbbbb',
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: NetworkScreen(
+          currentUserId: 'me',
+          networkRepository: repo,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Nora Diaz'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PublicProfileScreen), findsOneWidget);
+    await tester.tap(find.text('Decline'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PublicProfileScreen), findsNothing);
+    expect(repo.statusForMember('peer_nora'), ConnectionStatus.rejected);
+
+    await tester.tap(find.text('Omar Khan'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PublicProfileScreen), findsOneWidget);
+    await tester.tap(find.text('Accept'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PublicProfileScreen), findsNothing);
+    expect(find.byType(ConnectionDetailsScreen), findsOneWidget);
+  });
+
+  test('network notifications stay newest-first and restore works after reset',
+      () async {
+    final store = InMemoryLocalStore();
+    final seed = InMemoryNetworkRepository(localStore: store);
+    addTearDown(seed.dispose);
+    await seed.receiveIncomingRequest(
+      const ConnectionMember(
+        id: 'peer_1',
+        displayName: 'First',
+        headline: 'Dev',
+        ephemeralId: '1111111111111111',
+      ),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await seed.receiveIncomingRequest(
+      const ConnectionMember(
+        id: 'peer_2',
+        displayName: 'Second',
+        headline: 'Dev',
+        ephemeralId: '2222222222222222',
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    final fresh = InMemoryNetworkRepository(localStore: store);
+    addTearDown(fresh.dispose);
+    await fresh.restore();
+    expect(fresh.notifications.length, 2);
+    expect(
+      fresh.notifications.first.createdAt
+          .isAfter(fresh.notifications.last.createdAt),
+      isTrue,
+    );
+
+    await fresh.reset();
+    expect(fresh.notifications, isEmpty);
+    await seed.receiveIncomingRequest(
+      const ConnectionMember(
+        id: 'peer_3',
+        displayName: 'Third',
+        headline: 'Dev',
+        ephemeralId: '3333333333333333',
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+    await fresh.restore();
+    expect(fresh.memberById('peer_3'), isNotNull);
+  });
+
+  test('findComplementaryMatches excludes current user when excludeUserId set',
+      () async {
+    final repo = InMemoryExploreRepository();
+    addTearDown(repo.dispose);
+    await repo.updateMySkills(canTeach: ['Flutter'], wantToLearn: ['Rust']);
+    repo.syncPeerProfiles(const [
+      SkillExchangeProfile(
+        userId: 'me',
+        displayName: 'Self',
+        headline: 'Dev',
+        canTeach: ['Rust'],
+        wantToLearn: ['Flutter'],
+      ),
+      SkillExchangeProfile(
+        userId: 'peer_x',
+        displayName: 'Alex',
+        headline: 'Dev',
+        canTeach: ['Rust'],
+        wantToLearn: ['Flutter'],
+      ),
+    ]);
+    final matches = repo.findComplementaryMatches(excludeUserId: 'me');
+    expect(matches.length, 1);
+    expect(matches.first.peer.userId, 'peer_x');
+  });
+
+  testWidgets('ProfilePhotoView handles http and uppercase HTTPS safely',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              ProfilePhotoView(
+                source: 'http://example.com/a.jpg',
+                fallback: Text('fallback-http'),
+              ),
+              ProfilePhotoView(
+                source: 'HTTPS://example.com/b.jpg',
+                fallback: Text('fallback-https'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(find.text('fallback-http'), findsOneWidget);
+  });
+
+  testWidgets('NearbyUserCard incoming shows Accept, Decline, and View Profile',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: NearbyUserCard(
+            profile: const UserProfile(id: 'u2', displayName: 'Maya Lin'),
+            connectionState: NearbyConnectionState.incoming,
+            onViewProfile: () {},
+            onConnect: () {},
+            onDecline: () {},
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Accept'), findsOneWidget);
+    expect(find.text('Decline'), findsOneWidget);
+    expect(find.text('View Profile'), findsOneWidget);
   });
 }

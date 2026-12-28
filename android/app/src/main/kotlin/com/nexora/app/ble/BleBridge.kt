@@ -31,6 +31,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -58,6 +60,7 @@ import java.util.TimeZone
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Isolated native Android BLE advertiser, scanner, and opt-in GATT server/client
@@ -92,6 +95,8 @@ class BleBridge(
     private var activeScanCallback: ScanCallback? = null
 
     private val secureRandom = SecureRandom()
+    private val notifIdCounter = AtomicInteger(1)
+    private val pendingRetryActions = mutableListOf<Pair<Runnable, PendingActionWrite>>()
     @Volatile
     private var localEphemeralId: String = ""
     @Volatile
@@ -222,7 +227,11 @@ class BleBridge(
         if (!pending.isNullOrEmpty()) {
             pendingOpenTab = null
             mainHandler.post {
-                eventSink?.success(mapOf("eventType" to "navigate", "tab" to pending))
+                val activeSink = eventSink ?: run {
+                    pendingOpenTab = pending
+                    return@post
+                }
+                activeSink.success(mapOf("eventType" to "navigate", "tab" to pending))
             }
         }
     }
@@ -799,7 +808,7 @@ class BleBridge(
                 } else {
                     0
                 }
-            val notifId = (System.currentTimeMillis() and 0x7FFFFFFF).toInt()
+            val notifId = notifIdCounter.getAndIncrement()
             val contentIntent = launchIntent?.let {
                 PendingIntent.getActivity(activity, notifId, it, pendingFlags)
             }
@@ -878,10 +887,24 @@ class BleBridge(
         fun finish(gatt: BluetoothGatt?, outcome: String) {
             if (!done.compareAndSet(false, true)) return
             if (outcome == "gatt_error" && !item.retried && state == STATE_ACTIVE) {
-                mainHandler.postDelayed({
-                    actionQueue.addFirst(item.copy(retried = true))
+                val retriedItem = item.copy(retried = true)
+                lateinit var retryEntry: Pair<Runnable, PendingActionWrite>
+                val retryRunnable = Runnable {
+                    synchronized(pendingRetryActions) {
+                        pendingRetryActions.remove(retryEntry)
+                    }
+                    if (state != STATE_ACTIVE) {
+                        retriedItem.onDone("peer_not_live")
+                        return@Runnable
+                    }
+                    actionQueue.addFirst(retriedItem)
                     processNextWork()
-                }, 400)
+                }
+                retryEntry = Pair(retryRunnable, retriedItem)
+                synchronized(pendingRetryActions) {
+                    pendingRetryActions.add(retryEntry)
+                }
+                mainHandler.postDelayed(retryRunnable, 400)
             } else {
                 item.onDone(outcome)
             }
@@ -910,8 +933,18 @@ class BleBridge(
                             gatt.discoverServices()
                         } else {
                             mainHandler.postDelayed({
+                                if (state != STATE_ACTIVE ||
+                                    activeClientGatt !== gatt ||
+                                    !hasRequiredPermissions()
+                                ) {
+                                    return@postDelayed
+                                }
                                 if (discovered.compareAndSet(false, true)) {
-                                    gatt.discoverServices()
+                                    try {
+                                        gatt.discoverServices()
+                                    } catch (_: SecurityException) {
+                                        finish(gatt, "permission_denied")
+                                    }
                                 }
                             }, MTU_FALLBACK_MS)
                         }
@@ -924,7 +957,19 @@ class BleBridge(
 
                 override fun onMtuChanged(gatt: BluetoothGatt, mtu: Int, status: Int) {
                     if (discovered.compareAndSet(false, true)) {
-                        mainHandler.postDelayed({ gatt.discoverServices() }, 80)
+                        mainHandler.postDelayed({
+                            if (state != STATE_ACTIVE ||
+                                activeClientGatt !== gatt ||
+                                !hasRequiredPermissions()
+                            ) {
+                                return@postDelayed
+                            }
+                            try {
+                                gatt.discoverServices()
+                            } catch (_: SecurityException) {
+                                finish(gatt, "permission_denied")
+                            }
+                        }, 80)
                     }
                 }
 
@@ -1002,8 +1047,18 @@ class BleBridge(
                             gatt.discoverServices()
                         } else {
                             mainHandler.postDelayed({
+                                if (state != STATE_ACTIVE ||
+                                    activeClientGatt !== gatt ||
+                                    !hasRequiredPermissions()
+                                ) {
+                                    return@postDelayed
+                                }
                                 if (discovered.compareAndSet(false, true)) {
-                                    gatt.discoverServices()
+                                    try {
+                                        gatt.discoverServices()
+                                    } catch (_: SecurityException) {
+                                        finishGattWork(gatt)
+                                    }
                                 }
                             }, MTU_FALLBACK_MS)
                         }
@@ -1019,7 +1074,19 @@ class BleBridge(
                         negotiatedMtu = mtu
                     }
                     if (discovered.compareAndSet(false, true)) {
-                        mainHandler.postDelayed({ gatt.discoverServices() }, 80)
+                        mainHandler.postDelayed({
+                            if (state != STATE_ACTIVE ||
+                                activeClientGatt !== gatt ||
+                                !hasRequiredPermissions()
+                            ) {
+                                return@postDelayed
+                            }
+                            try {
+                                gatt.discoverServices()
+                            } catch (_: SecurityException) {
+                                finishGattWork(gatt)
+                            }
+                        }, 80)
                     }
                 }
 
@@ -1047,7 +1114,17 @@ class BleBridge(
                         if (avatarChar != null && negotiatedMtu >= 120) {
                             readingAvatar = true
                             mainHandler.postDelayed({
-                                if (!gatt.readCharacteristic(avatarChar)) {
+                                if (state != STATE_ACTIVE ||
+                                    activeClientGatt !== gatt ||
+                                    !hasRequiredPermissions()
+                                ) {
+                                    return@postDelayed
+                                }
+                                try {
+                                    if (!gatt.readCharacteristic(avatarChar)) {
+                                        finishGattWork(gatt)
+                                    }
+                                } catch (_: SecurityException) {
                                     finishGattWork(gatt)
                                 }
                             }, 60)
@@ -1209,10 +1286,11 @@ class BleBridge(
             while (bounds.outWidth / sample > 128 && bounds.outHeight / sample > 128) {
                 sample *= 2
             }
-            val decoded = BitmapFactory.decodeFile(
+            val rawDecoded = BitmapFactory.decodeFile(
                 file.absolutePath,
                 BitmapFactory.Options().apply { inSampleSize = sample },
             ) ?: return ByteArray(0)
+            val decoded = applyExifOrientation(file.absolutePath, rawDecoded)
 
             val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 Bitmap.CompressFormat.WEBP_LOSSY
@@ -1236,8 +1314,32 @@ class BleBridge(
             }
             decoded.recycle()
             ByteArray(0)
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             ByteArray(0)
+        }
+    }
+
+    private fun applyExifOrientation(path: String, bitmap: Bitmap): Bitmap {
+        return try {
+            val exif = ExifInterface(path)
+            val orientation = exif.getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_NORMAL,
+            )
+            val degrees = when (orientation) {
+                ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                else -> return bitmap
+            }
+            val matrix = Matrix().apply { postRotate(degrees) }
+            val rotated = Bitmap.createBitmap(
+                bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true,
+            )
+            if (rotated !== bitmap) bitmap.recycle()
+            rotated
+        } catch (_: Throwable) {
+            bitmap
         }
     }
 
@@ -1403,6 +1505,15 @@ class BleBridge(
     private fun stopBleOperations() {
         cancelTokenRotation()
         fetchQueue.clear()
+        val cancelledRetries = synchronized(pendingRetryActions) {
+            val copy = pendingRetryActions.toList()
+            pendingRetryActions.clear()
+            copy
+        }
+        for ((runnable, retryItem) in cancelledRetries) {
+            mainHandler.removeCallbacks(runnable)
+            retryItem.onDone("peer_not_live")
+        }
         while (actionQueue.isNotEmpty()) {
             actionQueue.pollFirst()?.onDone?.invoke("peer_not_live")
         }

@@ -17,6 +17,7 @@ class DiscoveryHistoryScreen extends StatefulWidget {
     required this.initialSignals,
     required this.onClearHistory,
     this.onConnect,
+    this.onDecline,
     this.connectionStateFor,
     this.changes,
     this.signalsProvider,
@@ -25,6 +26,7 @@ class DiscoveryHistoryScreen extends StatefulWidget {
   final List<NearbySignal> initialSignals;
   final Future<void> Function() onClearHistory;
   final Future<void> Function(NearbySignal signal)? onConnect;
+  final Future<void> Function(NearbySignal signal)? onDecline;
   final NearbyConnectionState Function(NearbySignal signal)? connectionStateFor;
   final Stream<void>? changes;
   final List<NearbySignal> Function()? signalsProvider;
@@ -211,6 +213,10 @@ class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
                             connectionState: connState,
                             onConnect: canConnect
                                 ? () => widget.onConnect!(sig)
+                                : null,
+                            onDecline: widget.onDecline != null &&
+                                    connState == NearbyConnectionState.incoming
+                                ? () => widget.onDecline!(sig)
                                 : null,
                             onViewProfile: () =>
                                 _openProfile(sig, profile, connState),

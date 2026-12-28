@@ -105,6 +105,7 @@ class _ChatScreenState extends State<ChatScreen> {
         recipientId: widget.member.id,
         body: text,
       );
+      if (!mounted) return;
       _composerController.clear();
       final ble = widget.bleService;
       final me = widget.currentProfile;

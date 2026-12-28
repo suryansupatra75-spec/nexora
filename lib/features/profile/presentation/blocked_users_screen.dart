@@ -30,6 +30,16 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
     _blockedIds = Set<String>.from(widget.initialBlockedIds);
   }
 
+  @override
+  void didUpdateWidget(covariant BlockedUsersScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialBlockedIds != widget.initialBlockedIds) {
+      _blockedIds
+        ..clear()
+        ..addAll(widget.initialBlockedIds);
+    }
+  }
+
   String _labelFor(String id) {
     final raw = (widget.blockedNames[id] ?? '').trim();
     return raw.isNotEmpty ? raw : 'Blocked Member';
