@@ -46,6 +46,7 @@ class SupabaseProfileSync {
       }
 
       final remoteName = (row['display_name'] as String?)?.trim() ?? '';
+      final remoteAutoPause = (row['auto_pause_hours'] as num?)?.toInt();
       return fallback.copyWith(
         id: userId,
         displayName: remoteName.isNotEmpty ? remoteName : fallback.displayName,
@@ -64,8 +65,7 @@ class SupabaseProfileSync {
             (row['discovery_enabled'] as bool?) ?? fallback.discoveryEnabled,
         showApproxPresence: (row['show_approx_presence'] as bool?) ??
             fallback.showApproxPresence,
-        autoPauseHours:
-            (row['auto_pause_hours'] as num?)?.toInt() ?? fallback.autoPauseHours,
+        autoPauseHours: remoteAutoPause ?? fallback.autoPauseHours,
         isPublic: (row['is_public'] as bool?) ?? fallback.isPublic,
         showBio: (row['show_bio'] as bool?) ?? fallback.showBio,
         showExperience:
