@@ -44,6 +44,7 @@ class InMemoryExploreRepository implements ExploreRepository {
     }
     if (changed) _notify();
   }
+
   final List<Opportunity> _opportunities;
   final List<SkillExchangeProfile> _peerProfiles;
   final Set<String> _expressedInterestIds = {};

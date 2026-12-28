@@ -43,6 +43,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
     }
     if (changed) _notify();
   }
+
   final List<ConnectionMember> _members;
   final List<DirectMessage> _messages;
   final Set<String> _blockedIds = {};

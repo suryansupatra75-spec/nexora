@@ -201,8 +201,7 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
     }
 
     final initial = _initialFor(signal);
-    final accent =
-        index.isEven ? NexoraColors.primary : NexoraColors.secondary;
+    final accent = index.isEven ? NexoraColors.primary : NexoraColors.secondary;
 
     return Positioned(
       left: center + dx - (orbSize / 2),
