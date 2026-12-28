@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../../core/storage/local_store.dart';
+import '../../../core/supabase/supabase_explore_sync.dart';
 import '../domain/explore_models.dart';
 
 /// Deterministic in-memory ExploreRepository for preview mode and tests.
@@ -12,13 +13,15 @@ class InMemoryExploreRepository implements ExploreRepository {
     List<String>? initialTeachingSkills,
     List<String>? initialLearningSkills,
     LocalStore? localStore,
+    SupabaseExploreSync? remoteSync,
   })  : _opportunities =
             List<Opportunity>.from(initialOpportunities ?? const []),
         _peerProfiles =
             List<SkillExchangeProfile>.from(peerProfiles ?? const []),
         _teachingSkills = _normalizeList(initialTeachingSkills ?? const []),
         _learningSkills = _normalizeList(initialLearningSkills ?? const []),
-        _localStore = localStore;
+        _localStore = localStore,
+        _remoteSync = remoteSync;
 
   static const String storageKey = 'explore_state';
   static const int maxTags = 8;
@@ -26,6 +29,21 @@ class InMemoryExploreRepository implements ExploreRepository {
   static const String defaultCategory = 'Collaboration';
 
   final LocalStore? _localStore;
+  final SupabaseExploreSync? _remoteSync;
+
+  Future<void> hydrateRemote() async {
+    final sync = _remoteSync;
+    if (sync == null) return;
+    final remote = await sync.fetchActiveOpportunities();
+    if (remote.isEmpty) return;
+    var changed = false;
+    for (final opp in remote) {
+      if (_opportunities.any((o) => o.id == opp.id)) continue;
+      _opportunities.add(opp);
+      changed = true;
+    }
+    if (changed) _notify();
+  }
   final List<Opportunity> _opportunities;
   final List<SkillExchangeProfile> _peerProfiles;
   final Set<String> _expressedInterestIds = {};
@@ -374,6 +392,15 @@ class InMemoryExploreRepository implements ExploreRepository {
     );
     _opportunities.add(opportunity);
     _notify();
+    _remoteSync?.createOpportunity(
+      authorId: cleanAuthorId,
+      kind: kind,
+      category: cleanCategory,
+      title: cleanTitle,
+      description: cleanDescription,
+      tags: cleanTags,
+      visibleNearby: visibleNearby,
+    );
     return opportunity;
   }
 
@@ -435,6 +462,7 @@ class InMemoryExploreRepository implements ExploreRepository {
     _expressedInterestIds.remove(opportunityId);
     _savedOpportunityIds.remove(opportunityId);
     _notify();
+    _remoteSync?.deleteOpportunity(opportunityId);
   }
 
   @override
@@ -454,13 +482,19 @@ class InMemoryExploreRepository implements ExploreRepository {
     }
 
     _markMutated();
-    if (!_expressedInterestIds.remove(opportunityId)) {
+    final added = !_expressedInterestIds.remove(opportunityId);
+    if (added) {
       _expressedInterestIds.add(opportunityId);
       _removedInterestIds.remove(opportunityId);
     } else if (!_restored) {
       _removedInterestIds.add(opportunityId);
     }
     _notify();
+    _remoteSync?.setInterest(
+      currentUserId: currentUserId,
+      opportunityId: opportunityId,
+      interested: added,
+    );
   }
 
   @override

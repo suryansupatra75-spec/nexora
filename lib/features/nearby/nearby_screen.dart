@@ -21,6 +21,7 @@ import '../notifications/notifications_screen.dart';
 import '../profile/domain/user_profile.dart';
 import '../profile/presentation/public_profile_screen.dart';
 import 'discovery_history_screen.dart';
+import 'widgets/living_radar_orbs.dart';
 import 'widgets/nearby_user_card.dart';
 
 /// Optional backend resolver that turns rotating BLE tokens into public profiles.
@@ -708,6 +709,14 @@ class _NearbyScreenState extends State<NearbyScreen> {
     final signals = _signalsByToken.values.toList()
       ..sort((a, b) => b.seenAt.compareTo(a.seenAt));
     final blockedIds = widget.networkRepository?.blockedUserIds ?? const {};
+    String peerIdOf(NearbySignal s) {
+      final slug = s.displayName.trim().toLowerCase().replaceAll(' ', '_');
+      return 'peer_$slug';
+    }
+
+    final radarSignals = signals
+        .where((s) => !blockedIds.contains(peerIdOf(s)))
+        .toList(growable: false);
 
     return Scaffold(
       appBar: AppBar(
@@ -899,31 +908,30 @@ class _NearbyScreenState extends State<NearbyScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 24),
-                  Container(
-                    width: 148,
-                    height: 148,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: NexoraColors.primary.withOpacity(0.28),
-                      ),
-                    ),
-                    alignment: Alignment.center,
-                    child: Container(
-                      width: 96,
-                      height: 96,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: NexoraColors.secondary.withOpacity(0.35),
-                        ),
-                      ),
-                      alignment: Alignment.center,
-                      child: const NexoraLogo(size: 36),
-                    ),
-                  ),
                   const SizedBox(height: 16),
+                  LivingRadarOrbs(
+                    isActive: isActive,
+                    signals: radarSignals,
+                    onSignalTap: (sig) {
+                      if (!sig.hasPreview) return;
+                      final profile = UserProfile(
+                        id: peerIdOf(sig),
+                        displayName: sig.displayName.trim(),
+                        headline: sig.headline,
+                        bio: sig.bio,
+                        roleLabel: sig.roleLabel,
+                        statusLabel: sig.statusLabel,
+                        availabilityTag: sig.availabilityTag,
+                        handle: sig.handle,
+                        avatarUrl:
+                            sig.avatarPath.isNotEmpty ? sig.avatarPath : null,
+                        skills: sig.skills,
+                        interests: sig.interests,
+                      );
+                      _openPublicProfile(profile, _sharedInterestsFor(profile));
+                    },
+                  ),
+                  const SizedBox(height: 12),
                   const Text(
                     'Uses rotating temporary IDs. No personal info broadcast.',
                     textAlign: TextAlign.center,

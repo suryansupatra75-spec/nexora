@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../../core/storage/local_store.dart';
+import '../../../core/supabase/supabase_network_sync.dart';
 import '../domain/network_models.dart';
 
 /// Deterministic in-memory NetworkRepository for offline preview mode and tests.
@@ -11,13 +12,37 @@ class InMemoryNetworkRepository implements NetworkRepository {
     List<ConnectionMember>? initialMembers,
     List<DirectMessage>? initialMessages,
     LocalStore? localStore,
+    SupabaseNetworkSync? remoteSync,
+    String? Function()? remoteUserIdProvider,
   })  : _members = List<ConnectionMember>.from(initialMembers ?? const []),
         _messages = List<DirectMessage>.from(initialMessages ?? const []),
-        _localStore = localStore;
+        _localStore = localStore,
+        _remoteSync = remoteSync,
+        _remoteUserIdProvider = remoteUserIdProvider;
 
   static const String storageKey = 'network_state';
 
   final LocalStore? _localStore;
+  final SupabaseNetworkSync? _remoteSync;
+  final String? Function()? _remoteUserIdProvider;
+
+  String? get _remoteUid => _remoteUserIdProvider?.call();
+
+  Future<void> hydrateRemote() async {
+    final sync = _remoteSync;
+    final uid = _remoteUid;
+    if (sync == null || uid == null) return;
+    final remote = await sync.fetchConnections(uid);
+    if (remote.isEmpty) return;
+    var changed = false;
+    for (final member in remote) {
+      if (_blockedIds.contains(member.id)) continue;
+      if (_members.any((m) => m.id == member.id)) continue;
+      _members.add(member);
+      changed = true;
+    }
+    if (changed) _notify();
+  }
   final List<ConnectionMember> _members;
   final List<DirectMessage> _messages;
   final Set<String> _blockedIds = {};
@@ -443,8 +468,23 @@ class InMemoryNetworkRepository implements NetworkRepository {
           memberId: existing.id,
         );
         _notify();
+        final uid = _remoteUid;
+        if (uid != null) {
+          _remoteSync?.respondToRequest(
+            currentUserId: uid,
+            requesterId: existing.id,
+            accept: true,
+          );
+        }
       }
       return;
+    }
+    final uid = _remoteUid;
+    if (uid != null) {
+      _remoteSync?.sendConnectionRequest(
+        requesterId: uid,
+        addresseeId: member.id,
+      );
     }
     _members.add(
       ConnectionMember(
@@ -648,6 +688,14 @@ class InMemoryNetworkRepository implements NetworkRepository {
       memberId: memberId,
     );
     _notify();
+    final uid = _remoteUid;
+    if (uid != null) {
+      _remoteSync?.respondToRequest(
+        currentUserId: uid,
+        requesterId: memberId,
+        accept: true,
+      );
+    }
   }
 
   @override
@@ -672,6 +720,14 @@ class InMemoryNetworkRepository implements NetworkRepository {
       }
     }
     _notify();
+    final uid = _remoteUid;
+    if (uid != null) {
+      _remoteSync?.respondToRequest(
+        currentUserId: uid,
+        requesterId: memberId,
+        accept: false,
+      );
+    }
   }
 
   @override
@@ -695,6 +751,10 @@ class InMemoryNetworkRepository implements NetworkRepository {
     );
     _notifications.removeWhere((n) => n.memberId == cleanId);
     _notify();
+    final uid = _remoteUid;
+    if (uid != null) {
+      _remoteSync?.blockUser(blockerId: uid, blockedId: cleanId);
+    }
   }
 
   @override
@@ -707,6 +767,10 @@ class InMemoryNetworkRepository implements NetworkRepository {
     final removedName = _blockedNames.remove(cleanId) != null;
     if (removedId || removedName) {
       _notify();
+      final uid = _remoteUid;
+      if (uid != null) {
+        _remoteSync?.unblockUser(blockerId: uid, blockedId: cleanId);
+      }
     }
   }
 
@@ -840,6 +904,15 @@ class InMemoryNetworkRepository implements NetworkRepository {
       ),
     );
     _notify();
+    final uid = _remoteUid;
+    if (uid != null) {
+      _remoteSync?.reportUser(
+        reporterId: uid,
+        reportedUserId: cleanId,
+        reason: trimmedReason,
+        details: trimmedDetails,
+      );
+    }
   }
 
   @override
@@ -916,6 +989,11 @@ class InMemoryNetworkRepository implements NetworkRepository {
     );
     _messages.add(message);
     _notify();
+    _remoteSync?.sendMessage(
+      senderId: currentUserId,
+      recipientId: recipientId,
+      body: trimmed,
+    );
     return message;
   }
 

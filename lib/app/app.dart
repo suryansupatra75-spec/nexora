@@ -5,6 +5,8 @@ import '../core/ble/ble_service.dart';
 import '../core/config/supabase_config.dart';
 import '../core/media/media_picker_service.dart';
 import '../core/storage/local_store.dart';
+import '../core/supabase/supabase_explore_sync.dart';
+import '../core/supabase/supabase_network_sync.dart';
 import '../core/theme/nexora_colors.dart';
 import '../core/theme/nexora_theme.dart';
 import '../features/auth/data/in_memory_auth_repository.dart';
@@ -64,8 +66,24 @@ class _NexoraAppState extends State<NexoraApp> {
 
     final pendingRestores = <Future<void>>[];
 
+    final useSupabase =
+        SupabaseConfig.isConfigured && SupabaseConfig.isInitialized;
+    final networkSync = useSupabase
+        ? SupabaseNetworkSync(client: Supabase.instance.client)
+        : null;
+    final exploreSync = useSupabase
+        ? SupabaseExploreSync(client: Supabase.instance.client)
+        : null;
+
+    InMemoryNetworkRepository? localNetwork;
+    InMemoryExploreRepository? localExplore;
+
     if (_ownsNetworkRepository) {
-      final localNetwork = InMemoryNetworkRepository(localStore: _localStore);
+      localNetwork = InMemoryNetworkRepository(
+        localStore: _localStore,
+        remoteSync: networkSync,
+        remoteUserIdProvider: () => _authRepository.currentUser?.id,
+      );
       _networkRepository = localNetwork;
       pendingRestores.add(localNetwork.restore());
     } else {
@@ -73,7 +91,10 @@ class _NexoraAppState extends State<NexoraApp> {
     }
 
     if (_ownsExploreRepository) {
-      final localExplore = InMemoryExploreRepository(localStore: _localStore);
+      localExplore = InMemoryExploreRepository(
+        localStore: _localStore,
+        remoteSync: exploreSync,
+      );
       _exploreRepository = localExplore;
       pendingRestores.add(localExplore.restore());
     } else {
@@ -98,6 +119,15 @@ class _NexoraAppState extends State<NexoraApp> {
       }
     } else {
       _authRepository = widget.authRepository!;
+    }
+
+    if (useSupabase) {
+      if (localNetwork != null) {
+        pendingRestores.add(localNetwork.hydrateRemote());
+      }
+      if (localExplore != null) {
+        pendingRestores.add(localExplore.hydrateRemote());
+      }
     }
 
     if (_ownsAuthRepository && pendingRestores.isNotEmpty) {
