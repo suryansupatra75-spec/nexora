@@ -368,6 +368,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         networkRepository: widget.networkRepository,
         exploreRepository: widget.exploreRepository,
         onDiscoveryStateChanged: _handleDiscoveryStateChanged,
+        isTabVisible: _selectedIndex == 0,
       ),
       ExploreScreen(
         currentUserId: widget.user.id,

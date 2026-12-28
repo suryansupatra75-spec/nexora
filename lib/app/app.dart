@@ -121,12 +121,14 @@ class _NexoraAppState extends State<NexoraApp> {
       _authRepository = widget.authRepository!;
     }
 
+    // Keep app startup instant: only local storage blocks the splash spinner.
+    // Remote Supabase hydration runs silently in the background.
     if (useSupabase) {
       if (localNetwork != null) {
-        pendingRestores.add(localNetwork.hydrateRemote());
+        localNetwork.hydrateRemote();
       }
       if (localExplore != null) {
-        pendingRestores.add(localExplore.hydrateRemote());
+        localExplore.hydrateRemote();
       }
     }
 

@@ -42,6 +42,7 @@ class NearbyScreen extends StatefulWidget {
     this.exploreRepository,
     this.profileResolver,
     this.onDiscoveryStateChanged,
+    this.isTabVisible = true,
   });
 
   final BleService bleService;
@@ -51,6 +52,7 @@ class NearbyScreen extends StatefulWidget {
   final ExploreRepository? exploreRepository;
   final NearbyProfileResolver? profileResolver;
   final ValueChanged<bool>? onDiscoveryStateChanged;
+  final bool isTabVisible;
 
   @override
   State<NearbyScreen> createState() => _NearbyScreenState();
@@ -100,7 +102,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
           if (!_historyChangesController.isClosed) {
             _historyChangesController.add(null);
           }
-          _persistSignals();
+          _schedulePersistSignals();
           if (merged.hasPreview) {
             widget.networkRepository?.updateMemberEphemeralId(
               merged.displayName,
@@ -158,6 +160,16 @@ class _NearbyScreenState extends State<NearbyScreen> {
         )
         .toList();
     explore.syncPeerProfiles(peers);
+  }
+
+  Timer? _cacheWriteTimer;
+
+  void _schedulePersistSignals() {
+    _cacheWriteTimer?.cancel();
+    _cacheWriteTimer = Timer(
+      const Duration(milliseconds: 800),
+      () => _persistSignals(),
+    );
   }
 
   Future<void> _persistSignals() async {
@@ -219,6 +231,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
 
   @override
   void dispose() {
+    _cacheWriteTimer?.cancel();
     _signalSubscription?.cancel();
     _networkSub?.cancel();
     _historyChangesController.close();
@@ -911,6 +924,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
                   const SizedBox(height: 16),
                   LivingRadarOrbs(
                     isActive: isActive,
+                    isTabVisible: widget.isTabVisible,
                     signals: radarSignals,
                     onSignalTap: (sig) {
                       if (!sig.hasPreview) return;
