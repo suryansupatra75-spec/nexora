@@ -24,11 +24,8 @@ class SupabaseProfileSync {
   }) async {
     if (!isValidUuid(userId)) return null;
     try {
-      final row = await client
-          .from('profiles')
-          .select()
-          .eq('id', userId)
-          .maybeSingle();
+      final query = client.from('profiles').select().eq('id', userId);
+      final row = await query.maybeSingle();
       if (row == null) return null;
 
       String? pickHttps(Object? raw, String? local) {
@@ -46,6 +43,8 @@ class SupabaseProfileSync {
       }
 
       final remoteName = (row['display_name'] as String?)?.trim() ?? '';
+      final remoteExp = row['experience_summary'] as String?;
+      final remoteApprox = row['show_approx_presence'] as bool?;
       final remoteAutoPause = (row['auto_pause_hours'] as num?)?.toInt();
       return fallback.copyWith(
         id: userId,
@@ -56,15 +55,13 @@ class SupabaseProfileSync {
         coverUrl: pickHttps(row['cover_url'], fallback.coverUrl),
         roleLabel: (row['role_label'] as String?) ?? fallback.roleLabel,
         statusLabel: (row['status_label'] as String?) ?? fallback.statusLabel,
-        experienceSummary: (row['experience_summary'] as String?) ??
-            fallback.experienceSummary,
+        experienceSummary: remoteExp ?? fallback.experienceSummary,
         interests: strList(row['interests'], fallback.interests),
         networkingGoals:
             strList(row['networking_goals'], fallback.networkingGoals),
         discoveryEnabled:
             (row['discovery_enabled'] as bool?) ?? fallback.discoveryEnabled,
-        showApproxPresence: (row['show_approx_presence'] as bool?) ??
-            fallback.showApproxPresence,
+        showApproxPresence: remoteApprox ?? fallback.showApproxPresence,
         autoPauseHours: remoteAutoPause ?? fallback.autoPauseHours,
         isPublic: (row['is_public'] as bool?) ?? fallback.isPublic,
         showBio: (row['show_bio'] as bool?) ?? fallback.showBio,
