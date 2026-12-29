@@ -1111,7 +1111,7 @@ class BleBridge(
                         }
                         val avatarChar = gatt.getService(SERVICE_UUID)
                             ?.getCharacteristic(AVATAR_CHAR_UUID)
-                        if (avatarChar != null && negotiatedMtu >= 120) {
+                        if (avatarChar != null) {
                             readingAvatar = true
                             mainHandler.postDelayed({
                                 if (state != STATE_ACTIVE ||
@@ -1291,6 +1291,7 @@ class BleBridge(
                 BitmapFactory.Options().apply { inSampleSize = sample },
             ) ?: return ByteArray(0)
             val decoded = applyExifOrientation(file.absolutePath, rawDecoded)
+            val square = centerCropSquare(decoded)
 
             val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 Bitmap.CompressFormat.WEBP_LOSSY
@@ -1298,24 +1299,55 @@ class BleBridge(
                 Bitmap.CompressFormat.WEBP
             }
             val out = ByteArrayOutputStream()
-            // Ladder down size & quality until the WebP fits in ONE MTU=512 BLE read.
-            for (px in listOf(48, 40, 32, 28)) {
-                val scaled = Bitmap.createScaledBitmap(decoded, px, px, true)
-                for (quality in listOf(55, 38, 24, 14, 8)) {
+            // Center-crop square first, then ladder down size & quality so the
+            // thumbnail always fits in ONE single BLE GATT read (<= 508 bytes,
+            // never truncated by Android's single-call readCharacteristic limit).
+            for (px in listOf(48, 40, 32, 28, 24, 20)) {
+                val scaled = Bitmap.createScaledBitmap(square, px, px, true)
+                for (quality in listOf(55, 40, 28, 18, 10, 5, 1)) {
                     out.reset()
                     scaled.compress(format, quality, out)
                     if (out.size() in 24..MAX_AVATAR_BYTES) {
-                        if (scaled !== decoded) scaled.recycle()
+                        if (scaled !== square) scaled.recycle()
+                        if (square !== decoded) square.recycle()
                         decoded.recycle()
                         return out.toByteArray()
                     }
                 }
-                if (scaled !== decoded) scaled.recycle()
+                if (scaled !== square) scaled.recycle()
             }
+            // Fallback: compact JPEG thumbnail if WebP exceeded MAX_AVATAR_BYTES
+            for (px in listOf(24, 20, 16)) {
+                val scaled = Bitmap.createScaledBitmap(square, px, px, true)
+                for (quality in listOf(30, 18, 10)) {
+                    out.reset()
+                    scaled.compress(Bitmap.CompressFormat.JPEG, quality, out)
+                    if (out.size() in 24..MAX_AVATAR_BYTES) {
+                        if (scaled !== square) scaled.recycle()
+                        if (square !== decoded) square.recycle()
+                        decoded.recycle()
+                        return out.toByteArray()
+                    }
+                }
+                if (scaled !== square) scaled.recycle()
+            }
+            if (square !== decoded) square.recycle()
             decoded.recycle()
             ByteArray(0)
         } catch (_: Throwable) {
             ByteArray(0)
+        }
+    }
+
+    private fun centerCropSquare(bitmap: Bitmap): Bitmap {
+        val size = minOf(bitmap.width, bitmap.height)
+        if (size <= 0 || bitmap.width == bitmap.height) return bitmap
+        val x = (bitmap.width - size) / 2
+        val y = (bitmap.height - size) / 2
+        return try {
+            Bitmap.createBitmap(bitmap, x, y, size, size)
+        } catch (_: Throwable) {
+            bitmap
         }
     }
 
@@ -1394,16 +1426,23 @@ class BleBridge(
     }
 
     private fun savePeerAvatar(ephemeralId: String, bytes: ByteArray?): String? {
-        if (bytes == null || bytes.size < 12 || bytes.size > MAX_AVATAR_BYTES) return null
+        if (bytes == null || bytes.size < 12 || bytes.size > MAX_AVATAR_BYTES) {
+            Log.w(TAG, "Peer avatar rejected: size=${bytes?.size ?: -1}")
+            return null
+        }
         if (!HEX_TOKEN_REGEX.matches(ephemeralId)) return null
         val ext = when {
             isWebp(bytes) -> "webp"
             isJpeg(bytes) -> "jpg"
-            else -> return null
+            else -> {
+                Log.w(TAG, "Peer avatar rejected: unknown header (${bytes.size} bytes)")
+                return null
+            }
         }
         return try {
             val file = File(peerAvatarDir(), "$ephemeralId.$ext")
             file.writeBytes(bytes)
+            Log.i(TAG, "Saved peer avatar: ${file.name} (${bytes.size} bytes)")
             file.absolutePath
         } catch (_: Exception) {
             null
@@ -1631,7 +1670,7 @@ class BleBridge(
         const val TOKEN_BYTE_LENGTH = 8
         const val TOKEN_HEX_LENGTH = 16
         const val MAX_PREVIEW_BYTES = 480
-        const val MAX_AVATAR_BYTES = 496
+        const val MAX_AVATAR_BYTES = 508
         const val MAX_ACTION_BYTES = 480
         const val ROTATION_INTERVAL_MS = 15L * 60L * 1000L
         const val FETCH_SUCCESS_COOLDOWN_MS = 60_000L
