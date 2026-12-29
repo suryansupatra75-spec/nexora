@@ -193,6 +193,7 @@ class _NexoraAppState extends State<NexoraApp> {
                   return WelcomeScreen(authRepository: _authRepository);
                 }
                 return NexoraAppShell(
+                  key: ValueKey(user.id),
                   bleService: _bleService,
                   localStore: _localStore,
                   authRepository: _authRepository,

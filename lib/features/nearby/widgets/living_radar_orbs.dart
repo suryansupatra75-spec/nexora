@@ -95,7 +95,7 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
             source: signal.avatarPath,
             width: orbSize,
             height: orbSize,
-            cacheWidth: cacheWidth,
+            cacheWidth: cacheWidth > 0 ? cacheWidth : null,
             fallback: Container(
               color: NexoraColors.bgSurfaceElevated,
               alignment: Alignment.center,

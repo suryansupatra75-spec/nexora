@@ -111,6 +111,7 @@ class BleBridge(
     private val actionQueue = ArrayDeque<PendingActionWrite>()
     private val lastSuccessMs = ConcurrentHashMap<String, Long>()
     private val lastAttemptMs = ConcurrentHashMap<String, Long>()
+    private val localAvatarGen = AtomicInteger(0)
     private var isFetching = false
 
     private var pendingStartToken: String? = null
@@ -163,11 +164,14 @@ class BleBridge(
             }
             "updateLocalAvatar" -> {
                 val avatarPath = call.argument<String>("avatarPath")
+                val gen = localAvatarGen.incrementAndGet()
                 Thread {
                     val compressed = compressAvatarThumbnail(avatarPath)
                     mainHandler.post {
-                        localAvatarBytes = compressed
-                        Log.i(TAG, "Local BLE avatar ready: ${compressed.size} bytes")
+                        if (gen == localAvatarGen.get()) {
+                            localAvatarBytes = compressed
+                            Log.i(TAG, "Local BLE avatar ready: ${compressed.size} bytes")
+                        }
                         result.success(compressed.isNotEmpty())
                     }
                 }.start()
@@ -859,6 +863,7 @@ class BleBridge(
         lastAttemptMs[ephemeralId] = now
 
         mainHandler.post {
+            if (state != STATE_ACTIVE) return@post
             fetchQueue.addLast(Pair(device, ephemeralId))
             processNextWork()
         }
@@ -1106,7 +1111,6 @@ class BleBridge(
                     if (uuid == PREVIEW_CHAR_UUID) {
                         previewBytesRead = value
                         if (value != null && value.isNotEmpty()) {
-                            lastSuccessMs[ephemeralId] = System.currentTimeMillis()
                             emitPreviewFromBytes(ephemeralId, value, null)
                         }
                         val avatarChar = gatt.getService(SERVICE_UUID)
@@ -1130,11 +1134,17 @@ class BleBridge(
                             }, 60)
                             return
                         }
+                        if (value != null && value.isNotEmpty()) {
+                            lastSuccessMs[ephemeralId] = System.currentTimeMillis()
+                        }
                         finishGattWork(gatt)
                     } else if (uuid == AVATAR_CHAR_UUID && readingAvatar) {
                         val savedPath = savePeerAvatar(ephemeralId, value)
                         if (savedPath != null && previewBytesRead != null) {
                             emitPreviewFromBytes(ephemeralId, previewBytesRead, savedPath)
+                        }
+                        if (savedPath != null || (value != null && value.isEmpty())) {
+                            lastSuccessMs[ephemeralId] = System.currentTimeMillis()
                         }
                         finishGattWork(gatt)
                     } else {
@@ -1283,8 +1293,10 @@ class BleBridge(
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(file.absolutePath, bounds)
             var sample = 1
-            while (bounds.outWidth / sample > 128 && bounds.outHeight / sample > 128) {
-                sample *= 2
+            if (bounds.outWidth > 0 && bounds.outHeight > 0) {
+                while (bounds.outWidth / sample > 128 || bounds.outHeight / sample > 128) {
+                    sample *= 2
+                }
             }
             val rawDecoded = BitmapFactory.decodeFile(
                 file.absolutePath,
@@ -1440,7 +1452,16 @@ class BleBridge(
             }
         }
         return try {
-            val file = File(peerAvatarDir(), "$ephemeralId.$ext")
+            val dir = peerAvatarDir()
+            val otherExt = if (ext == "webp") "jpg" else "webp"
+            val staleFile = File(dir, "$ephemeralId.$otherExt")
+            if (staleFile.exists()) {
+                try {
+                    staleFile.delete()
+                } catch (_: Exception) {
+                }
+            }
+            val file = File(dir, "$ephemeralId.$ext")
             file.writeBytes(bytes)
             Log.i(TAG, "Saved peer avatar: ${file.name} (${bytes.size} bytes)")
             file.absolutePath

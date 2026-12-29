@@ -88,6 +88,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
     _loadStatus();
     _loadCachedSignals();
     _networkSub = widget.networkRepository?.changes.listen((_) {
+      _syncSkillPeers();
       if (mounted) setState(() {});
     });
     _signalSubscription = widget.bleService.nearbySignals.listen(
@@ -99,9 +100,11 @@ class _NearbyScreenState extends State<NearbyScreen> {
         final changed =
             existing != null && merged.isRicherOrUpdatedComparedTo(existing);
         _signalsByToken[signal.ephemeralId] = merged;
-        _liveTokens.add(signal.ephemeralId);
-        if (isNew || changed) {
+        final addedLive = _liveTokens.add(signal.ephemeralId);
+        if (isNew || changed || addedLive) {
           setState(() {});
+        }
+        if (isNew || changed) {
           if (!_historyChangesController.isClosed) {
             _historyChangesController.add(null);
           }
@@ -671,7 +674,6 @@ class _NearbyScreenState extends State<NearbyScreen> {
         next = await widget.bleService.pauseDiscovery();
         _liveTokens.clear();
       } else {
-        _liveTokens.clear();
         final token = SupabaseConfig.isInitialized
             ? (await SupabaseBleTokenService(client: Supabase.instance.client)
                     .issueEphemeralId() ??
@@ -681,6 +683,9 @@ class _NearbyScreenState extends State<NearbyScreen> {
           ephemeralId: token,
           publicPreview: preview,
         );
+        if (next == DiscoveryState.active) {
+          _liveTokens.clear();
+        }
       }
       if (next == DiscoveryState.active) {
         await widget.bleService.updateLocalAvatar(avatar);
@@ -704,6 +709,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
+      _cacheWriteTimer?.cancel();
       final next = await widget.bleService.stopDiscovery();
       if (mounted) {
         setState(() {
@@ -968,7 +974,11 @@ class _NearbyScreenState extends State<NearbyScreen> {
                         skills: sig.skills,
                         interests: sig.interests,
                       );
-                      _openPublicProfile(profile, _sharedInterestsFor(profile));
+                      _openPublicProfile(
+                        profile,
+                        _sharedInterestsFor(profile),
+                        ephemeralId: sig.ephemeralId,
+                      );
                     },
                   ),
                   const SizedBox(height: 12),

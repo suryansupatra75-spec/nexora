@@ -128,9 +128,12 @@ class SupabaseAuthRepository implements AuthRepository {
       if (response.status < 200 || response.status >= 300) {
         throw const AuthFailure('Failed to delete account. Please try again.');
       }
-      await onDeleteAccount?.call();
-      await client.auth.signOut(scope: SignOutScope.local);
-      if (!_controller.isClosed) _controller.add(null);
+      try {
+        await onDeleteAccount?.call();
+      } finally {
+        await client.auth.signOut(scope: SignOutScope.local);
+        if (!_controller.isClosed) _controller.add(null);
+      }
     } on AuthFailure {
       rethrow;
     } on FunctionException {

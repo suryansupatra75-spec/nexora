@@ -69,8 +69,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     if (SupabaseConfig.isInitialized && isValidUuid(widget.user.id)) {
       _profileSync = SupabaseProfileSync(client: Supabase.instance.client);
     }
-    _loadLocalProfile();
-    _loadRemoteProfile();
+    _initProfiles();
     _syncBlockedNames();
     _peerActionSub = widget.bleService.peerActions.listen(_handlePeerAction);
     _navSub = widget.bleService.navigationEvents.listen(_handleNavigateTab);
@@ -122,7 +121,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
 
   void _scheduleAutoPause() {
     _autoPauseTimer?.cancel();
-    final hours = _profile.autoPauseHours.clamp(1, 24).toInt();
+    final hours = _profile.autoPauseHours.clamp(1, 12).toInt();
     _autoPauseTimer = Timer(Duration(hours: hours), () {
       if (!mounted || !_profile.discoveryEnabled) return;
       try {
@@ -243,6 +242,11 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         // Ignore messages from blocked or unconnected peers.
       }
     }
+  }
+
+  Future<void> _initProfiles() async {
+    await _loadLocalProfile();
+    await _loadRemoteProfile();
   }
 
   Future<void> _loadLocalProfile() async {

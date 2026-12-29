@@ -89,10 +89,13 @@ class SupabaseExploreSync {
     if (!isValidUuid(currentUserId) || !isValidUuid(opportunityId)) return;
     try {
       if (interested) {
-        await client.from('opportunity_interests').upsert(<String, dynamic>{
-          'opportunity_id': opportunityId,
-          'user_id': currentUserId,
-        });
+        await client.from('opportunity_interests').upsert(
+          <String, dynamic>{
+            'opportunity_id': opportunityId,
+            'user_id': currentUserId,
+          },
+          ignoreDuplicates: true,
+        );
       } else {
         await client
             .from('opportunity_interests')

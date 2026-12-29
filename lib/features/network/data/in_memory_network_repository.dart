@@ -32,6 +32,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
     final sync = _remoteSync;
     final uid = _remoteUid;
     if (sync == null || uid == null) return;
+    await restore();
     final remote = await sync.fetchConnections(uid);
     if (remote.isEmpty) return;
     var changed = false;
@@ -868,8 +869,8 @@ class InMemoryNetworkRepository implements NetworkRepository {
         nextHeadline != m.headline ||
         nextBio != m.bio ||
         nextHandle != m.handle ||
-        nextSkills.join('|') != m.skills.join('|') ||
-        nextInterests.join('|') != m.interests.join('|');
+        !_listsEqual(nextSkills, m.skills) ||
+        !_listsEqual(nextInterests, m.interests);
     if (!changed) return;
 
     _members[idx] = m.copyWith(
@@ -882,6 +883,14 @@ class InMemoryNetworkRepository implements NetworkRepository {
       interests: nextInterests,
     );
     _notify();
+  }
+
+  bool _listsEqual(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 
   @override

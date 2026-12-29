@@ -51,10 +51,13 @@ class SupabaseNetworkSync {
   }) async {
     if (!isValidUuid(blockerId) || !isValidUuid(blockedId)) return;
     try {
-      await client.from('blocks').upsert(<String, dynamic>{
-        'blocker_id': blockerId,
-        'blocked_id': blockedId,
-      });
+      await client.from('blocks').upsert(
+        <String, dynamic>{
+          'blocker_id': blockerId,
+          'blocked_id': blockedId,
+        },
+        ignoreDuplicates: true,
+      );
     } catch (_) {}
   }
 

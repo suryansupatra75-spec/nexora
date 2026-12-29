@@ -214,7 +214,8 @@ Deno.serve(async (req: Request) => {
       .from("profiles")
       .select("id, display_name, headline, interests, show_approx_presence")
       .in("id", allowedIds)
-      .eq("discovery_enabled", true);
+      .eq("discovery_enabled", true)
+      .eq("is_public", true);
 
     if (profileError) return json({ error: "Failed to load profiles" }, 500);
 
