@@ -32,6 +32,7 @@ class NearbyUserCard extends StatelessWidget {
     final safeName = trimmedName.isEmpty ? 'NEXORA Member' : trimmedName;
     final topSkills = profile.skills.take(3).toList();
 
+    final isConnected = connectionState == NearbyConnectionState.connected;
     final connectLabel = switch (connectionState) {
       NearbyConnectionState.connected => 'Connected',
       NearbyConnectionState.pending => 'Pending',
@@ -244,7 +245,7 @@ class NearbyUserCard extends StatelessWidget {
                               child: Text(connectLabel),
                             )
                           : OutlinedButton(
-                              onPressed: null,
+                              onPressed: isConnected ? onViewProfile : null,
                               child: Text(connectLabel),
                             ),
                     ),

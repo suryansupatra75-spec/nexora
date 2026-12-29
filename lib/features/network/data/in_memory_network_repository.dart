@@ -828,6 +828,62 @@ class InMemoryNetworkRepository implements NetworkRepository {
     }
   }
 
+  /// Syncs richer live BLE preview details (photo, headline, bio, skills)
+  /// onto an existing matching member without overwriting non-empty fields.
+  void syncMemberPreview({
+    required String displayName,
+    required String ephemeralId,
+    String headline = '',
+    String bio = '',
+    String handle = '',
+    String? avatarUrl,
+    List<String> skills = const [],
+    List<String> interests = const [],
+  }) {
+    final targetName = displayName.trim().toLowerCase();
+    if (targetName.isEmpty) return;
+    final matchingIndices = <int>[];
+    for (var i = 0; i < _members.length; i++) {
+      if (_members[i].displayName.trim().toLowerCase() == targetName) {
+        matchingIndices.add(i);
+      }
+    }
+    if (matchingIndices.length != 1) return;
+    final idx = matchingIndices.first;
+    final m = _members[idx];
+    final nextToken = ephemeralId.trim().toLowerCase();
+    final nextAvatar = (avatarUrl != null && avatarUrl.trim().isNotEmpty)
+        ? avatarUrl.trim()
+        : m.avatarUrl;
+    final nextHeadline =
+        headline.trim().isNotEmpty ? headline.trim() : m.headline;
+    final nextBio = bio.trim().isNotEmpty ? bio.trim() : m.bio;
+    final nextHandle = handle.trim().isNotEmpty ? handle.trim() : m.handle;
+    final nextSkills = skills.isNotEmpty ? skills : m.skills;
+    final nextInterests = interests.isNotEmpty ? interests : m.interests;
+    final finalToken = nextToken.isNotEmpty ? nextToken : m.ephemeralId;
+
+    final changed = finalToken != m.ephemeralId ||
+        nextAvatar != m.avatarUrl ||
+        nextHeadline != m.headline ||
+        nextBio != m.bio ||
+        nextHandle != m.handle ||
+        nextSkills.join('|') != m.skills.join('|') ||
+        nextInterests.join('|') != m.interests.join('|');
+    if (!changed) return;
+
+    _members[idx] = m.copyWith(
+      ephemeralId: finalToken,
+      avatarUrl: nextAvatar,
+      headline: nextHeadline,
+      bio: nextBio,
+      handle: nextHandle,
+      skills: nextSkills,
+      interests: nextInterests,
+    );
+    _notify();
+  }
+
   @override
   Future<void> receiveIncomingMessage({
     required String memberId,

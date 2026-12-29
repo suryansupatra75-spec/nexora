@@ -14,6 +14,7 @@ import '../../core/widgets/nexora_logo.dart';
 import '../../core/widgets/state_cards.dart';
 import '../explore/domain/explore_models.dart';
 import '../messages/chat_screen.dart';
+import '../network/data/in_memory_network_repository.dart';
 import '../network/domain/network_models.dart';
 import '../network/presentation/connection_details_screen.dart';
 import '../network/presentation/safety_sheet.dart';
@@ -73,6 +74,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
   String? _error;
 
   final Map<String, NearbySignal> _signalsByToken = {};
+  final Set<String> _liveTokens = {};
   final Map<String, UserProfile> _resolvedById = {};
   final _historyChangesController = StreamController<void>.broadcast();
   bool _resolving = false;
@@ -97,6 +99,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
         final changed =
             existing != null && merged.isRicherOrUpdatedComparedTo(existing);
         _signalsByToken[signal.ephemeralId] = merged;
+        _liveTokens.add(signal.ephemeralId);
         if (isNew || changed) {
           setState(() {});
           if (!_historyChangesController.isClosed) {
@@ -104,10 +107,25 @@ class _NearbyScreenState extends State<NearbyScreen> {
           }
           _schedulePersistSignals();
           if (merged.hasPreview) {
-            widget.networkRepository?.updateMemberEphemeralId(
-              merged.displayName,
-              merged.ephemeralId,
-            );
+            final repo = widget.networkRepository;
+            if (repo is InMemoryNetworkRepository) {
+              repo.syncMemberPreview(
+                displayName: merged.displayName,
+                ephemeralId: merged.ephemeralId,
+                headline: merged.headline,
+                bio: merged.bio,
+                handle: merged.handle,
+                avatarUrl:
+                    merged.avatarPath.isNotEmpty ? merged.avatarPath : null,
+                skills: merged.skills,
+                interests: merged.interests,
+              );
+            } else {
+              repo?.updateMemberEphemeralId(
+                merged.displayName,
+                merged.ephemeralId,
+              );
+            }
             _syncSkillPeers();
           } else {
             _resolveNearbyProfiles();
@@ -651,7 +669,9 @@ class _NearbyScreenState extends State<NearbyScreen> {
       DiscoveryState next;
       if (_state == DiscoveryState.active) {
         next = await widget.bleService.pauseDiscovery();
+        _liveTokens.clear();
       } else {
+        _liveTokens.clear();
         final token = SupabaseConfig.isInitialized
             ? (await SupabaseBleTokenService(client: Supabase.instance.client)
                     .issueEphemeralId() ??
@@ -689,6 +709,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
         setState(() {
           _state = next;
           _signalsByToken.clear();
+          _liveTokens.clear();
           _resolvedById.clear();
           _resolveMessage = null;
         });
@@ -727,7 +748,12 @@ class _NearbyScreenState extends State<NearbyScreen> {
       return 'peer_$slug';
     }
 
-    final radarSignals = signals
+    final liveSignals = isActive
+        ? signals
+            .where((s) => _liveTokens.contains(s.ephemeralId))
+            .toList(growable: false)
+        : const <NearbySignal>[];
+    final radarSignals = _dedupeByPerson(liveSignals)
         .where((s) => !blockedIds.contains(peerIdOf(s)))
         .toList(growable: false);
 
