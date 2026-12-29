@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../../core/ble/ble_service.dart';
+import '../../core/config/supabase_config.dart';
+import '../../core/supabase/supabase_profile_sync.dart';
 import '../../core/theme/nexora_colors.dart';
 import '../../core/widgets/state_cards.dart';
 import '../network/domain/network_models.dart';
@@ -110,6 +112,11 @@ class _ChatScreenState extends State<ChatScreen> {
       final ble = widget.bleService;
       final me = widget.currentProfile;
       final token = _liveMember.ephemeralId;
+      final useRealtime =
+          SupabaseConfig.isInitialized && isValidUuid(_liveMember.id);
+      if (useRealtime && (ble == null || me == null || token.isEmpty)) {
+        return;
+      }
       if (ble == null || me == null || token.isEmpty) {
         _showSnack('Saved locally. Peer offline nearby.');
         return;

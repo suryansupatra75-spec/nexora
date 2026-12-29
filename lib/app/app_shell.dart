@@ -14,6 +14,7 @@ import '../features/explore/domain/explore_models.dart';
 import '../features/explore/explore_screen.dart';
 import '../features/messages/messages_screen.dart';
 import '../features/nearby/nearby_screen.dart';
+import '../features/network/data/in_memory_network_repository.dart';
 import '../features/network/domain/network_models.dart';
 import '../features/network/network_screen.dart';
 import '../features/profile/domain/user_profile.dart';
@@ -70,6 +71,10 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
       _profileSync = SupabaseProfileSync(client: Supabase.instance.client);
     }
     _initProfiles();
+    final netRepo = widget.networkRepository;
+    if (netRepo is InMemoryNetworkRepository) {
+      netRepo.hydrateRemote();
+    }
     _syncBlockedNames();
     _peerActionSub = widget.bleService.peerActions.listen(_handlePeerAction);
     _navSub = widget.bleService.navigationEvents.listen(_handleNavigateTab);

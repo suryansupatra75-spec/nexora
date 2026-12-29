@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:supabase_flutter/supabase_flutter.dart' show RealtimeChannel;
+
 import '../../../core/storage/local_store.dart';
 import '../../../core/supabase/supabase_network_sync.dart';
 import '../domain/network_models.dart';
@@ -25,6 +27,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
   final LocalStore? _localStore;
   final SupabaseNetworkSync? _remoteSync;
   final String? Function()? _remoteUserIdProvider;
+  RealtimeChannel? _messagesChannel;
 
   String? get _remoteUid => _remoteUserIdProvider?.call();
 
@@ -33,16 +36,49 @@ class InMemoryNetworkRepository implements NetworkRepository {
     final uid = _remoteUid;
     if (sync == null || uid == null) return;
     await restore();
-    final remote = await sync.fetchConnections(uid);
-    if (remote.isEmpty) return;
     var changed = false;
+    final remote = await sync.fetchConnections(uid);
     for (final member in remote) {
       if (_blockedIds.contains(member.id)) continue;
       if (_members.any((m) => m.id == member.id)) continue;
       _members.add(member);
       changed = true;
     }
+    final remoteMessages = await sync.fetchMessagesForUser(uid);
+    for (final msg in remoteMessages) {
+      if (_blockedIds.contains(msg.senderId) ||
+          _blockedIds.contains(msg.recipientId)) {
+        continue;
+      }
+      if (_messages.any((m) => m.id == msg.id)) continue;
+      _messages.add(msg);
+      changed = true;
+    }
     if (changed) _notify();
+    _ensureRealtimeMessages(sync, uid);
+  }
+
+  void _ensureRealtimeMessages(SupabaseNetworkSync sync, String uid) {
+    if (_messagesChannel != null) return;
+    _messagesChannel = sync.subscribeIncomingMessages(
+      currentUserId: uid,
+      onMessage: _handleRealtimeMessage,
+    );
+  }
+
+  void _handleRealtimeMessage(DirectMessage msg) {
+    if (_blockedIds.contains(msg.senderId)) return;
+    if (_messages.any((m) => m.id == msg.id)) return;
+    _messages.add(msg);
+    final sender = memberById(msg.senderId);
+    final name = sender?.displayName ?? 'NEXORA Member';
+    _addNotification(
+      NetworkNotificationKind.message,
+      'Message from $name',
+      msg.body,
+      memberId: msg.senderId,
+    );
+    _notify();
   }
 
   final List<ConnectionMember> _members;
@@ -779,6 +815,8 @@ class InMemoryNetworkRepository implements NetworkRepository {
   @override
   Future<void> reset() async {
     _generation++;
+    _remoteSync?.unsubscribeChannel(_messagesChannel);
+    _messagesChannel = null;
     _restoreFuture = null;
     _restored = true;
     _mutatedBeforeRestore = false;
@@ -1074,10 +1112,19 @@ class InMemoryNetworkRepository implements NetworkRepository {
       }
     }
     if (updated) _notify();
+    final uid = _remoteUid;
+    if (uid != null) {
+      _remoteSync?.markMessagesRead(
+        currentUserId: uid,
+        senderId: memberId,
+      );
+    }
   }
 
   @override
   void dispose() {
+    _remoteSync?.unsubscribeChannel(_messagesChannel);
+    _messagesChannel = null;
     _changesController.close();
   }
 }
