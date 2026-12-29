@@ -76,8 +76,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   'Welcome back',
                   style: TextStyle(
                     color: NexoraColors.textPrimary,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w600,
+                    height: 1.2,
                     letterSpacing: -0.5,
                   ),
                 ),
@@ -164,7 +165,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 16),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(50),
+                    minimumSize: const Size.fromHeight(48),
                   ),
                   onPressed: _submitting ? null : _submit,
                   child: _submitting
@@ -225,7 +226,7 @@ class _InlineErrorBanner extends StatelessWidget {
         color: NexoraColors.error.withOpacity(0.10),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: NexoraColors.error.withOpacity(0.30),
+          color: NexoraColors.error.withOpacity(0.28),
         ),
       ),
       child: Row(

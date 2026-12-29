@@ -94,8 +94,9 @@ class _SignupScreenState extends State<SignupScreen> {
                   'Create account',
                   style: TextStyle(
                     color: NexoraColors.textPrimary,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w600,
+                    height: 1.2,
                     letterSpacing: -0.5,
                   ),
                 ),
@@ -183,11 +184,15 @@ class _SignupScreenState extends State<SignupScreen> {
                     border: Border.all(color: NexoraColors.borderSubtle),
                   ),
                   child: const Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
-                        Icons.shield_outlined,
-                        size: 16,
-                        color: NexoraColors.textSecondary,
+                      Padding(
+                        padding: EdgeInsets.only(top: 1),
+                        child: Icon(
+                          Icons.shield_outlined,
+                          size: 16,
+                          color: NexoraColors.textSecondary,
+                        ),
                       ),
                       SizedBox(width: 8),
                       Expanded(
@@ -214,7 +219,7 @@ class _SignupScreenState extends State<SignupScreen> {
                       color: NexoraColors.error.withOpacity(0.10),
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
-                        color: NexoraColors.error.withOpacity(0.30),
+                        color: NexoraColors.error.withOpacity(0.28),
                       ),
                     ),
                     child: Row(
@@ -246,7 +251,7 @@ class _SignupScreenState extends State<SignupScreen> {
                 const SizedBox(height: 20),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(50),
+                    minimumSize: const Size.fromHeight(48),
                   ),
                   onPressed: _submitting ? null : _submit,
                   child: _submitting
@@ -340,6 +345,7 @@ class _PasswordStrengthBar extends StatelessWidget {
             color: strength == 0 ? NexoraColors.textMuted : activeColor,
             fontSize: 11,
             fontWeight: FontWeight.w500,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
       ],

@@ -14,6 +14,7 @@ class NearbyUserCard extends StatelessWidget {
     required this.profile,
     this.sharedInterests = const [],
     this.connectionState = NearbyConnectionState.none,
+    this.seenLabel,
     required this.onViewProfile,
     this.onConnect,
     this.onDecline,
@@ -22,6 +23,7 @@ class NearbyUserCard extends StatelessWidget {
   final UserProfile profile;
   final List<String> sharedInterests;
   final NearbyConnectionState connectionState;
+  final String? seenLabel;
   final VoidCallback onViewProfile;
   final VoidCallback? onConnect;
   final VoidCallback? onDecline;
@@ -40,18 +42,17 @@ class NearbyUserCard extends StatelessWidget {
       NearbyConnectionState.none => 'Connect',
     };
 
+    final effectiveSeenLabel =
+        (seenLabel != null && seenLabel!.trim().isNotEmpty)
+            ? seenLabel!.trim()
+            : 'Seen recently · Nearby';
+
     return Card(
-      color: NexoraColors.bgSurface,
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: NexoraColors.borderSubtle),
-      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: onViewProfile,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -75,8 +76,10 @@ class NearbyUserCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: NexoraColors.textPrimary,
-                            fontSize: 16,
+                            fontSize: 15,
                             fontWeight: FontWeight.w600,
+                            height: 1.25,
+                            letterSpacing: -0.15,
                           ),
                         ),
                         if (profile.headline.isNotEmpty) ...[
@@ -104,12 +107,19 @@ class NearbyUserCard extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 6),
-                            const Text(
-                              'Seen recently · Nearby',
-                              style: TextStyle(
-                                color: NexoraColors.textMuted,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
+                            Expanded(
+                              child: Text(
+                                effectiveSeenLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: NexoraColors.textMuted,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                  fontFeatures: [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
                               ),
                             ),
                           ],
@@ -183,10 +193,10 @@ class NearbyUserCard extends StatelessWidget {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: NexoraColors.primary.withOpacity(0.12),
+                    color: NexoraColors.primary.withOpacity(0.10),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: NexoraColors.primary.withOpacity(0.35),
+                      color: NexoraColors.primary.withOpacity(0.24),
                     ),
                   ),
                   child: const Text(

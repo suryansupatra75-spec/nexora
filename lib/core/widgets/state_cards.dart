@@ -25,18 +25,23 @@ class NexoraStateCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 48,
-              height: 48,
+              width: 44,
+              height: 44,
               decoration: BoxDecoration(
-                color: accentColor.withOpacity(0.14),
-                borderRadius: BorderRadius.circular(14),
+                color: NexoraColors.bgSurfaceElevated,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: NexoraColors.borderSubtle),
               ),
-              child: Icon(icon, color: accentColor, size: 24),
+              child: Icon(
+                icon,
+                color: accentColor.withOpacity(0.9),
+                size: 20,
+              ),
             ),
             const SizedBox(height: 14),
             Text(
@@ -44,23 +49,29 @@ class NexoraStateCard extends StatelessWidget {
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: NexoraColors.textPrimary,
-                fontSize: 16,
+                fontSize: 15,
                 fontWeight: FontWeight.w600,
+                letterSpacing: -0.2,
+                height: 1.25,
               ),
             ),
             const SizedBox(height: 6),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: NexoraColors.textSecondary,
-                fontSize: 13,
-                height: 1.4,
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 280),
+              child: Text(
+                message,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: NexoraColors.textSecondary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w400,
+                  height: 1.45,
+                ),
               ),
             ),
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: 16),
-              ElevatedButton(
+              OutlinedButton(
                 onPressed: onAction,
                 child: Text(actionLabel!),
               ),

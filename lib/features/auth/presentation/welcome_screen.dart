@@ -52,8 +52,8 @@ class WelcomeScreen extends StatelessWidget {
                             style: TextStyle(
                               color: NexoraColors.textPrimary,
                               fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 2.0,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 1.8,
                             ),
                           ),
                         ],
@@ -64,9 +64,9 @@ class WelcomeScreen extends StatelessWidget {
                         style: TextStyle(
                           color: NexoraColors.textPrimary,
                           fontSize: 24,
-                          fontWeight: FontWeight.w700,
-                          height: 1.22,
-                          letterSpacing: -0.4,
+                          fontWeight: FontWeight.w600,
+                          height: 1.18,
+                          letterSpacing: -0.5,
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -101,7 +101,7 @@ class WelcomeScreen extends StatelessWidget {
                       const SizedBox(height: 20),
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(46),
+                          minimumSize: const Size.fromHeight(48),
                         ),
                         onPressed: () {
                           Navigator.of(context).push(
@@ -116,7 +116,7 @@ class WelcomeScreen extends StatelessWidget {
                       const SizedBox(height: 10),
                       OutlinedButton(
                         style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(46),
+                          minimumSize: const Size.fromHeight(48),
                         ),
                         onPressed: () {
                           Navigator.of(context).push(
@@ -173,9 +173,12 @@ class _FeatureRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: NexoraColors.textSecondary, size: 18),
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(icon, color: NexoraColors.textSecondary, size: 18),
+        ),
         const SizedBox(width: 14),
         Expanded(
           child: Column(

@@ -596,43 +596,29 @@ class _NearbyScreenState extends State<NearbyScreen> {
         final connState = _connectionStateFor(profile.id);
         return Padding(
           padding: const EdgeInsets.only(bottom: 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              NearbyUserCard(
-                profile: profile,
-                sharedInterests: shared,
-                connectionState: connState,
-                onViewProfile: () => _openPublicProfile(
-                  profile,
-                  shared,
-                  ephemeralId: sig.ephemeralId,
-                ),
-                onConnect: (connState == NearbyConnectionState.none ||
-                            connState == NearbyConnectionState.incoming) &&
-                        widget.networkRepository != null
-                    ? () => _sendConnect(
-                          profile,
-                          shared,
-                          ephemeralId: sig.ephemeralId,
-                        )
-                    : null,
-                onDecline: connState == NearbyConnectionState.incoming &&
-                        widget.networkRepository != null
-                    ? () => _sendDecline(profile, ephemeralId: sig.ephemeralId)
-                    : null,
-              ),
-              Padding(
-                padding: const EdgeInsets.only(left: 8, top: 4),
-                child: Text(
-                  _formatSeenDate(sig.seenAt),
-                  style: const TextStyle(
-                    color: NexoraColors.textMuted,
-                    fontSize: 11,
-                  ),
-                ),
-              ),
-            ],
+          child: NearbyUserCard(
+            profile: profile,
+            sharedInterests: shared,
+            connectionState: connState,
+            seenLabel: _formatSeenDate(sig.seenAt),
+            onViewProfile: () => _openPublicProfile(
+              profile,
+              shared,
+              ephemeralId: sig.ephemeralId,
+            ),
+            onConnect: (connState == NearbyConnectionState.none ||
+                        connState == NearbyConnectionState.incoming) &&
+                    widget.networkRepository != null
+                ? () => _sendConnect(
+                      profile,
+                      shared,
+                      ephemeralId: sig.ephemeralId,
+                    )
+                : null,
+            onDecline: connState == NearbyConnectionState.incoming &&
+                    widget.networkRepository != null
+                ? () => _sendDecline(profile, ephemeralId: sig.ephemeralId)
+                : null,
           ),
         );
       }).toList(),
@@ -922,32 +908,31 @@ class _NearbyScreenState extends State<NearbyScreen> {
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
+                      horizontal: 10,
+                      vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: statusColor.withOpacity(0.14),
+                      color: statusColor.withOpacity(0.10),
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: statusColor.withOpacity(0.35)),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Container(
-                          width: 8,
-                          height: 8,
+                          width: 6,
+                          height: 6,
                           decoration: BoxDecoration(
                             color: statusColor,
                             shape: BoxShape.circle,
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 7),
                         Text(
                           statusLabel,
                           style: TextStyle(
                             color: statusColor,
                             fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ],
@@ -1057,7 +1042,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
           ],
           const SizedBox(height: 20),
           SizedBox(
-            height: 40,
+            height: 36,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: _filters.length,
@@ -1067,8 +1052,9 @@ class _NearbyScreenState extends State<NearbyScreen> {
                 final selected = filter == _selectedFilter;
                 return ChoiceChip(
                   label: Text(filter),
+                  showCheckmark: false,
                   selected: selected,
-                  selectedColor: NexoraColors.primary.withOpacity(0.22),
+                  selectedColor: NexoraColors.primary.withOpacity(0.16),
                   onSelected: (_) => setState(() => _selectedFilter = filter),
                 );
               },
@@ -1078,9 +1064,10 @@ class _NearbyScreenState extends State<NearbyScreen> {
           const Text(
             'Nearby People',
             style: TextStyle(
-              color: NexoraColors.textPrimary,
-              fontSize: 16,
+              color: NexoraColors.textSecondary,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
+              letterSpacing: 0.1,
             ),
           ),
           const SizedBox(height: 12),

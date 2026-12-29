@@ -513,9 +513,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 const Text(
                   'Photos',
                   style: TextStyle(
-                    color: NexoraColors.textPrimary,
-                    fontSize: 15,
+                    color: NexoraColors.textSecondary,
+                    fontSize: 13,
                     fontWeight: FontWeight.w600,
+                    letterSpacing: 0.1,
                   ),
                 ),
                 const Spacer(),
@@ -621,9 +622,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const Text(
                     'Skills & Interests',
                     style: TextStyle(
-                      color: NexoraColors.textPrimary,
-                      fontSize: 15,
+                      color: NexoraColors.textSecondary,
+                      fontSize: 13,
                       fontWeight: FontWeight.w600,
+                      letterSpacing: 0.1,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -666,7 +668,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             onTap: () => _openPrivacySettings(context),
           ),
-          const Divider(height: 1),
+          const Divider(height: 1, indent: 56),
           ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 16),
             leading: const Icon(
@@ -1001,6 +1003,7 @@ class _CompletionMeter extends StatelessWidget {
                         color: NexoraColors.textPrimary,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
+                        fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
                   ),

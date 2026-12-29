@@ -295,24 +295,32 @@ class _NetworkScreenState extends State<NetworkScreen> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _SegmentButton(
-                    label: 'Requests (${requests.length})',
-                    selected: _showRequests,
-                    onTap: () => setState(() => _showRequests = true),
+            child: Container(
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: NexoraColors.bgSurface,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: NexoraColors.borderSubtle),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _SegmentButton(
+                      label: 'Requests (${requests.length})',
+                      selected: _showRequests,
+                      onTap: () => setState(() => _showRequests = true),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _SegmentButton(
-                    label: 'Connections (${connections.length})',
-                    selected: !_showRequests,
-                    onTap: () => setState(() => _showRequests = false),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: _SegmentButton(
+                      label: 'Connections (${connections.length})',
+                      selected: !_showRequests,
+                      onTap: () => setState(() => _showRequests = false),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -456,87 +464,99 @@ class _NetworkScreenState extends State<NetworkScreen> {
     }
 
     return ListView.separated(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.only(bottom: 16),
       itemCount: connections.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      separatorBuilder: (_, __) => const Divider(height: 1, indent: 68),
       itemBuilder: (context, index) {
         final member = connections[index];
-        return Card(
-          child: ListTile(
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => ConnectionDetailsScreen(
-                    member: member,
-                    currentUserId: widget.currentUserId,
-                    networkRepository: widget.networkRepository,
-                    bleService: widget.bleService,
-                    currentProfile: widget.currentProfile,
-                  ),
+        return ListTile(
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 2,
+          ),
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => ConnectionDetailsScreen(
+                  member: member,
+                  currentUserId: widget.currentUserId,
+                  networkRepository: widget.networkRepository,
+                  bleService: widget.bleService,
+                  currentProfile: widget.currentProfile,
                 ),
-              );
-            },
-            leading: ProfileAvatar(
-              name: member.displayName,
-              source: member.avatarUrl,
-              size: 40,
-              fontSize: 15,
-            ),
-            title: Text(
-              member.displayName,
-              style: const TextStyle(
-                color: NexoraColors.textPrimary,
-                fontWeight: FontWeight.w600,
               ),
+            );
+          },
+          leading: ProfileAvatar(
+            name: member.displayName,
+            source: member.avatarUrl,
+            size: 40,
+            fontSize: 15,
+          ),
+          title: Text(
+            member.displayName,
+            style: const TextStyle(
+              color: NexoraColors.textPrimary,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.15,
             ),
-            subtitle: Text(
-              member.headline,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: NexoraColors.textSecondary),
+          ),
+          subtitle: Text(
+            member.headline,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: NexoraColors.textSecondary,
+              fontSize: 13,
             ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  tooltip: 'Message',
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => ChatScreen(
-                          member: member,
-                          currentUserId: widget.currentUserId,
-                          networkRepository: widget.networkRepository,
-                          bleService: widget.bleService,
-                          currentProfile: widget.currentProfile,
-                        ),
-                      ),
-                    );
-                  },
-                  icon: const Icon(
-                    Icons.chat_bubble_outline_rounded,
-                    color: NexoraColors.primary,
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'More options',
-                  onPressed: () async {
-                    try {
-                      await showSafetyActionSheet(
-                        context: context,
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: 'Message',
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ChatScreen(
                         member: member,
-                        repository: widget.networkRepository,
-                      );
-                    } on NetworkFailure catch (e) {
-                      _showSnack(e.message);
-                    } catch (_) {
-                      _showSnack('Action could not be completed.');
-                    }
-                  },
-                  icon: const Icon(Icons.more_vert_rounded),
+                        currentUserId: widget.currentUserId,
+                        networkRepository: widget.networkRepository,
+                        bleService: widget.bleService,
+                        currentProfile: widget.currentProfile,
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(
+                  Icons.chat_bubble_outline_rounded,
+                  size: 20,
+                  color: NexoraColors.primary,
                 ),
-              ],
-            ),
+              ),
+              IconButton(
+                tooltip: 'More options',
+                onPressed: () async {
+                  try {
+                    await showSafetyActionSheet(
+                      context: context,
+                      member: member,
+                      repository: widget.networkRepository,
+                    );
+                  } on NetworkFailure catch (e) {
+                    _showSnack(e.message);
+                  } catch (_) {
+                    _showSnack('Action could not be completed.');
+                  }
+                },
+                icon: const Icon(
+                  Icons.more_vert_rounded,
+                  size: 20,
+                  color: NexoraColors.textSecondary,
+                ),
+              ),
+            ],
           ),
         );
       },
@@ -558,30 +578,29 @@ class _SegmentButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected
-          ? NexoraColors.primary.withOpacity(0.18)
-          : NexoraColors.bgSurface,
-      borderRadius: BorderRadius.circular(12),
+      color: selected ? NexoraColors.bgSurfaceElevated : Colors.transparent,
+      borderRadius: BorderRadius.circular(8),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         onTap: onTap,
         child: Container(
-          height: 44,
+          height: 38,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color:
-                  selected ? NexoraColors.primary : NexoraColors.borderSubtle,
-            ),
+            borderRadius: BorderRadius.circular(8),
+            border: selected
+                ? Border.all(color: NexoraColors.primary.withOpacity(0.42))
+                : null,
           ),
           child: Text(
             label,
             style: TextStyle(
-              color:
-                  selected ? NexoraColors.primary : NexoraColors.textSecondary,
+              color: selected
+                  ? NexoraColors.textPrimary
+                  : NexoraColors.textSecondary,
               fontSize: 13,
-              fontWeight: FontWeight.w600,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ),

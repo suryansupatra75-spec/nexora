@@ -96,7 +96,8 @@ class _MessagesScreenState extends State<MessagesScreen> {
                   )
                 : ListView.separated(
                     itemCount: connections.length,
-                    separatorBuilder: (_, __) => const Divider(),
+                    separatorBuilder: (_, __) =>
+                        const Divider(height: 1, indent: 70),
                     itemBuilder: (context, index) {
                       final member = connections[index];
                       final thread = widget.networkRepository.messagesWith(
@@ -109,6 +110,9 @@ class _MessagesScreenState extends State<MessagesScreen> {
                         member.id,
                       );
                       return ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                        ),
                         minVerticalPadding: 14,
                         leading: ProfileAvatar(
                           name: member.displayName,
@@ -134,10 +138,14 @@ class _MessagesScreenState extends State<MessagesScreen> {
                         ),
                         trailing: unread > 0
                             ? Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
+                                constraints: const BoxConstraints(
+                                  minWidth: 20,
                                 ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 3,
+                                ),
+                                alignment: Alignment.center,
                                 decoration: BoxDecoration(
                                   color: NexoraColors.primary,
                                   borderRadius: BorderRadius.circular(999),
@@ -147,7 +155,10 @@ class _MessagesScreenState extends State<MessagesScreen> {
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 11,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w600,
+                                    fontFeatures: [
+                                      FontFeature.tabularFigures(),
+                                    ],
                                   ),
                                 ),
                               )

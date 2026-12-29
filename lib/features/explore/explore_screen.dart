@@ -285,7 +285,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
           ),
           const SizedBox(height: 10),
           SizedBox(
-            height: 38,
+            height: 36,
             child: ListView.separated(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               scrollDirection: Axis.horizontal,
@@ -488,6 +488,8 @@ class _OpportunityCard extends StatelessWidget {
                   color: NexoraColors.textPrimary,
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
+                  height: 1.25,
+                  letterSpacing: -0.15,
                 ),
               ),
               const SizedBox(height: 5),
@@ -585,14 +587,17 @@ class _OpportunityCard extends StatelessWidget {
                               minimumSize: const Size(0, 36),
                               elevation: 0,
                               backgroundColor:
-                                  NexoraColors.primary.withOpacity(0.16),
+                                  NexoraColors.primary.withOpacity(0.12),
                               foregroundColor: NexoraColors.primaryHover,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 14,
                               ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
                               textStyle: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                             onPressed: onToggleInterest,

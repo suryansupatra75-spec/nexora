@@ -7,11 +7,15 @@ abstract final class NexoraColors {
   static const Color bgSurfaceElevated = Color(0xFF121C32);
 
   static const Color borderSubtle = Color(0xFF1E293B);
+  static const Color borderHairline = Color(0x14FFFFFF);
   static const Color borderFocus = Color(0xFF3B82F6);
+  static const Color surfaceOverlay = Color(0x0AFFFFFF);
 
   static const Color primary = Color(0xFF3B82F6);
   static const Color primaryHover = Color(0xFF60A5FA);
+  static const Color primarySoft = Color(0x1F3B82F6);
   static const Color secondary = Color(0xFF8B5CF6);
+  static const Color secondarySoft = Color(0x248B5CF6);
   static const Color accent = Color(0xFF38BDF8);
 
   static const Color textPrimary = Color(0xFFF1F5F9);
