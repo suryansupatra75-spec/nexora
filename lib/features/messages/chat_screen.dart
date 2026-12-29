@@ -292,9 +292,8 @@ class _ChatScreenState extends State<ChatScreen> {
                         itemBuilder: (context, index) {
                           final msg = messages[index];
                           final isMine = msg.senderId == widget.currentUserId;
-                          final statusKey = isMine
-                              ? (_deliveryStatus[msg.id] ?? '')
-                              : '';
+                          final statusKey =
+                              isMine ? (_deliveryStatus[msg.id] ?? '') : '';
                           final statusLabel = _statusLabelFor(statusKey);
                           return Align(
                             alignment: isMine
