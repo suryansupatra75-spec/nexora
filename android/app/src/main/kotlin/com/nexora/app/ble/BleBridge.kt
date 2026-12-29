@@ -322,8 +322,12 @@ class BleBridge(
             result.success("invalid_args")
             return
         }
+        if (state != STATE_ACTIVE) {
+            result.success("discovery_paused")
+            return
+        }
         val device = deviceByToken[targetToken]
-        if (device == null || state != STATE_ACTIVE || !hasRequiredPermissions()) {
+        if (device == null || !hasRequiredPermissions()) {
             result.success("peer_not_live")
             return
         }

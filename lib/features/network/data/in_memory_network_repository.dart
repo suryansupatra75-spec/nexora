@@ -943,11 +943,44 @@ class InMemoryNetworkRepository implements NetworkRepository {
     if (_blockedIds.contains(memberId)) return;
     final trimmed = body.trim();
     if (trimmed.isEmpty || trimmed.length > 2000) return;
-    final idx = _members.indexWhere(
+    var idx = _members.indexWhere(
       (m) => m.id == memberId && m.status == ConnectionStatus.accepted,
     );
+    final normalizedName = displayName.trim().toLowerCase();
+    // Fallback 1: match accepted connection by unique normalized display name
+    // (handles minor case/space shifts in peer_<name> IDs).
+    if (idx == -1 && normalizedName.isNotEmpty) {
+      final matches = <int>[];
+      for (var i = 0; i < _members.length; i++) {
+        final m = _members[i];
+        if (m.status == ConnectionStatus.accepted &&
+            m.displayName.trim().toLowerCase() == normalizedName) {
+          matches.add(i);
+        }
+      }
+      if (matches.length == 1) idx = matches.first;
+    }
+    // Fallback 2: if WE already sent them an outgoing request and their `acc`
+    // packet was dropped over BLE, an incoming message confirms acceptance.
+    if (idx == -1) {
+      final outIdx = _members.indexWhere(
+        (m) =>
+            (m.id == memberId ||
+                (normalizedName.isNotEmpty &&
+                    m.displayName.trim().toLowerCase() == normalizedName)) &&
+            m.status == ConnectionStatus.pending &&
+            !m.isIncoming,
+      );
+      if (outIdx != -1) {
+        _members[outIdx] = _members[outIdx].copyWith(
+          status: ConnectionStatus.accepted,
+        );
+        idx = outIdx;
+      }
+    }
     if (idx == -1) return;
     final existing = _members[idx];
+    final effectiveSenderId = existing.id;
     final cleanHeadline = headline.trim();
     final cleanHandle = handle.trim();
     final cleanAvatar = (avatarUrl ?? '').trim();
@@ -965,7 +998,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
     _messages.add(
       DirectMessage(
         id: 'msg-${_nextMessageId++}',
-        senderId: memberId,
+        senderId: effectiveSenderId,
         recipientId: 'me',
         body: trimmed,
         createdAt: DateTime.now().toUtc(),

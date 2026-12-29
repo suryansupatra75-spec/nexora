@@ -37,6 +37,7 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   final _composerController = TextEditingController();
+  final Map<String, String> _deliveryStatus = {};
   StreamSubscription<void>? _sub;
   String? _error;
   bool _sending = false;
@@ -79,11 +80,22 @@ class _ChatScreenState extends State<ChatScreen> {
 
   static String _deliveryMessageFor(String outcome) {
     return switch (outcome) {
+      'discovery_paused' => 'Turn on Discovery to send over Bluetooth.',
       'payload_too_large' => 'Message too long for Bluetooth (saved locally).',
       'peer_outdated' => 'Peer needs latest APK for live chat.',
       'peer_not_live' => 'Saved locally. Peer offline nearby.',
       'gatt_error' || 'timeout' => 'Bluetooth delivery failed (saved locally).',
       _ => 'Saved locally. Delivery unconfirmed.',
+    };
+  }
+
+  static String _statusLabelFor(String status) {
+    return switch (status) {
+      'delivered' => 'Sent',
+      'paused' => 'Turn on Discovery to send',
+      'offline' => 'Saved locally · Peer offline',
+      'failed' => 'Saved locally · Failed',
+      _ => '',
     };
   }
 
@@ -102,7 +114,7 @@ class _ChatScreenState extends State<ChatScreen> {
       _error = null;
     });
     try {
-      await widget.networkRepository.sendMessage(
+      final sent = await widget.networkRepository.sendMessage(
         currentUserId: widget.currentUserId,
         recipientId: widget.member.id,
         body: text,
@@ -115,9 +127,11 @@ class _ChatScreenState extends State<ChatScreen> {
       final useRealtime =
           SupabaseConfig.isInitialized && isValidUuid(_liveMember.id);
       if (useRealtime && (ble == null || me == null || token.isEmpty)) {
+        setState(() => _deliveryStatus[sent.id] = 'delivered');
         return;
       }
       if (ble == null || me == null || token.isEmpty) {
+        setState(() => _deliveryStatus[sent.id] = 'offline');
         _showSnack('Saved locally. Peer offline nearby.');
         return;
       }
@@ -132,12 +146,26 @@ class _ChatScreenState extends State<ChatScreen> {
           handle: me.effectiveHandle,
           body: clip,
         );
-        if (outcome != 'delivered') {
+        if (!mounted) return;
+        if (outcome == 'delivered') {
+          setState(() => _deliveryStatus[sent.id] = 'delivered');
+          if (wasClipped) {
+            _showSnack('Sent shortened copy over Bluetooth (220B max).');
+          }
+        } else if (outcome == 'discovery_paused') {
+          setState(() => _deliveryStatus[sent.id] = 'paused');
           _showSnack(_deliveryMessageFor(outcome));
-        } else if (wasClipped) {
-          _showSnack('Sent shortened copy over Bluetooth (220B max).');
+        } else if (outcome == 'peer_not_live') {
+          setState(() => _deliveryStatus[sent.id] = 'offline');
+          _showSnack(_deliveryMessageFor(outcome));
+        } else {
+          setState(() => _deliveryStatus[sent.id] = 'failed');
+          _showSnack(_deliveryMessageFor(outcome));
         }
       } catch (_) {
+        if (mounted) {
+          setState(() => _deliveryStatus[sent.id] = 'failed');
+        }
         _showSnack('Bluetooth delivery failed (saved locally).');
       }
     } on NetworkFailure catch (e) {
@@ -213,6 +241,23 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
       body: Column(
         children: [
+          if (!isBlocked &&
+              !isValidUuid(member.id) &&
+              member.ephemeralId.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              color: NexoraColors.warning.withOpacity(0.12),
+              child: const Text(
+                'Turn on Discovery on both phones for nearby Bluetooth chat.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: NexoraColors.warning,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
           Expanded(
             child: isBlocked
                 ? const Center(
@@ -247,36 +292,65 @@ class _ChatScreenState extends State<ChatScreen> {
                         itemBuilder: (context, index) {
                           final msg = messages[index];
                           final isMine = msg.senderId == widget.currentUserId;
+                          final statusKey = isMine
+                              ? (_deliveryStatus[msg.id] ?? '')
+                              : '';
+                          final statusLabel = _statusLabelFor(statusKey);
                           return Align(
                             alignment: isMine
                                 ? Alignment.centerRight
                                 : Alignment.centerLeft,
-                            child: Container(
-                              margin: const EdgeInsets.only(bottom: 10),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 10,
-                              ),
-                              constraints: const BoxConstraints(maxWidth: 280),
-                              decoration: BoxDecoration(
-                                color: isMine
-                                    ? NexoraColors.primary
-                                    : NexoraColors.bgSurfaceElevated,
-                                borderRadius: BorderRadius.circular(16),
-                                border: isMine
-                                    ? null
-                                    : Border.all(
-                                        color: NexoraColors.borderSubtle,
-                                      ),
-                              ),
-                              child: Text(
-                                msg.body,
-                                style: const TextStyle(
-                                  color: NexoraColors.textPrimary,
-                                  fontSize: 14,
-                                  height: 1.35,
+                            child: Column(
+                              crossAxisAlignment: isMine
+                                  ? CrossAxisAlignment.end
+                                  : CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  margin: EdgeInsets.only(
+                                    bottom: statusLabel.isNotEmpty ? 2 : 10,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 10,
+                                  ),
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 280,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isMine
+                                        ? NexoraColors.primary
+                                        : NexoraColors.bgSurfaceElevated,
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: isMine
+                                        ? null
+                                        : Border.all(
+                                            color: NexoraColors.borderSubtle,
+                                          ),
+                                  ),
+                                  child: Text(
+                                    msg.body,
+                                    style: const TextStyle(
+                                      color: NexoraColors.textPrimary,
+                                      fontSize: 14,
+                                      height: 1.35,
+                                    ),
+                                  ),
                                 ),
-                              ),
+                                if (statusLabel.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 10),
+                                    child: Text(
+                                      statusLabel,
+                                      style: TextStyle(
+                                        color: statusKey == 'delivered'
+                                            ? NexoraColors.textMuted
+                                            : NexoraColors.warning,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ),
                           );
                         },

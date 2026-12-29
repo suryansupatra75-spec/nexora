@@ -162,4 +162,36 @@ void main() {
     );
     expect(repo.notifications.first.memberId, 'peer_maya');
   });
+
+  test('incoming message reconciles dropped acc on outgoing request', () async {
+    final repo = InMemoryNetworkRepository();
+    addTearDown(repo.dispose);
+
+    // Side A sent Connect to Side B, but `acc` packet was lost over BLE.
+    await repo.sendConnectionRequest(
+      const ConnectionMember(
+        id: 'peer_sonam',
+        displayName: 'Sonam',
+        headline: 'Flutter Dev',
+      ),
+    );
+    expect(repo.statusForMember('peer_sonam'), ConnectionStatus.pending);
+
+    await repo.receiveIncomingMessage(
+      memberId: 'peer_sonam',
+      displayName: 'Sonam',
+      body: 'Hey, I accepted!',
+    );
+    expect(repo.statusForMember('peer_sonam'), ConnectionStatus.accepted);
+    expect(repo.messagesWith('peer_sonam').length, 1);
+    expect(repo.messagesWith('peer_sonam').first.body, 'Hey, I accepted!');
+
+    // Unknown strangers remain strictly rejected.
+    await repo.receiveIncomingMessage(
+      memberId: 'peer_stranger',
+      displayName: 'Stranger',
+      body: 'Spam',
+    );
+    expect(repo.messagesWith('peer_stranger'), isEmpty);
+  });
 }
