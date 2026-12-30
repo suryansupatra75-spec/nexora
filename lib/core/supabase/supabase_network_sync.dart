@@ -215,7 +215,9 @@ class SupabaseNetworkSync {
     if (channel == null) return;
     try {
       await client.removeChannel(channel);
-    } catch (_) {}
+    } catch (error) {
+      debugPrint('Supabase unsubscribeChannel failed: $error');
+    }
   }
 
   DirectMessage? _parseMessageRow(

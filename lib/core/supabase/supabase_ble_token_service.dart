@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Minimal public profile returned by the `ble-ephemeral-token` Edge Function.
@@ -55,7 +56,8 @@ class SupabaseBleTokenService {
         }
       }
       return null;
-    } catch (_) {
+    } catch (error) {
+      debugPrint('Supabase issueEphemeralId failed: $error');
       return null;
     }
   }
@@ -93,7 +95,8 @@ class SupabaseBleTokenService {
             .toList(growable: false);
       }
       return const <ResolvedBleProfile>[];
-    } catch (_) {
+    } catch (error) {
+      debugPrint('Supabase resolveTokens failed: $error');
       return const <ResolvedBleProfile>[];
     }
   }

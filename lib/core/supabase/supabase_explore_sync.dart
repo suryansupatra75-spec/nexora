@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/explore/domain/explore_models.dart';
@@ -45,7 +46,8 @@ class SupabaseExploreSync {
         );
       }
       return list;
-    } catch (_) {
+    } catch (error) {
+      debugPrint('Supabase fetchActiveOpportunities failed: $error');
       return const <Opportunity>[];
     }
   }
@@ -71,14 +73,18 @@ class SupabaseExploreSync {
         'visible_nearby': visibleNearby,
         'is_active': true,
       });
-    } catch (_) {}
+    } catch (error) {
+      debugPrint('Supabase createOpportunity failed: $error');
+    }
   }
 
   Future<void> deleteOpportunity(String opportunityId) async {
     if (!isValidUuid(opportunityId)) return;
     try {
       await client.from('opportunities').delete().eq('id', opportunityId);
-    } catch (_) {}
+    } catch (error) {
+      debugPrint('Supabase deleteOpportunity failed: $error');
+    }
   }
 
   Future<void> setInterest({
@@ -103,6 +109,8 @@ class SupabaseExploreSync {
             .eq('opportunity_id', opportunityId)
             .eq('user_id', currentUserId);
       }
-    } catch (_) {}
+    } catch (error) {
+      debugPrint('Supabase setInterest failed: $error');
+    }
   }
 }
