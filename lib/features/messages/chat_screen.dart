@@ -2,9 +2,11 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/ble/ble_service.dart';
 import '../../core/config/supabase_config.dart';
+import '../../core/supabase/supabase_network_sync.dart';
 import '../../core/supabase/supabase_profile_sync.dart';
 import '../../core/theme/nexora_colors.dart';
 import '../../core/widgets/state_cards.dart';
@@ -78,32 +80,42 @@ class _ChatScreenState extends State<ChatScreen> {
     return out.toString();
   }
 
-  static String _deliveryMessageFor(String outcome) {
-    return switch (outcome) {
-      'discovery_paused' => 'Turn on Discovery to send over Bluetooth.',
-      'payload_too_large' => 'Message too long for Bluetooth (saved locally).',
-      'peer_outdated' => 'Peer needs latest APK for live chat.',
-      'peer_not_live' => 'Saved locally. Peer offline nearby.',
-      'gatt_error' || 'timeout' => 'Bluetooth delivery failed (saved locally).',
-      _ => 'Saved locally. Delivery unconfirmed.',
-    };
-  }
-
   static String _statusLabelFor(String status) {
     return switch (status) {
-      'delivered' => 'Sent',
-      'paused' => 'Turn on Discovery to send',
-      'offline' => 'Saved locally · Peer offline',
+      'delivered' => 'Sent · Bluetooth',
+      'delivered_online' => 'Sent · Online',
+      'paused' => 'Turn on Discovery or connect online',
+      'offline' => 'Saved locally · Offline',
       'failed' => 'Saved locally · Failed',
       _ => '',
     };
   }
 
-  void _showSnack(String message) {
-    if (!mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(SnackBar(content: Text(message)));
+  Future<bool> _trySendViaSupabase({
+    required ConnectionMember target,
+    required String body,
+  }) async {
+    if (!SupabaseConfig.isInitialized) return false;
+    final client = Supabase.instance.client;
+    String targetId = target.id.trim();
+    if (!isValidUuid(targetId)) {
+      final profileSync = SupabaseProfileSync(client: client);
+      final resolved = await profileSync.fetchPeerProfile(
+        fallback: UserProfile(
+          id: target.id,
+          displayName: target.displayName,
+        ),
+      );
+      if (resolved == null || !isValidUuid(resolved.id)) return false;
+      targetId = resolved.id;
+    }
+    final netSync = SupabaseNetworkSync(client: client);
+    final insertedId = await netSync.sendMessage(
+      senderId: widget.currentUserId,
+      recipientId: targetId,
+      body: body,
+    );
+    return insertedId != null;
   }
 
   Future<void> _send() async {
@@ -123,50 +135,51 @@ class _ChatScreenState extends State<ChatScreen> {
       _composerController.clear();
       final ble = widget.bleService;
       final me = widget.currentProfile;
-      final token = _liveMember.ephemeralId;
-      final useRealtime =
-          SupabaseConfig.isInitialized && isValidUuid(_liveMember.id);
-      if (useRealtime && (ble == null || me == null || token.isEmpty)) {
-        setState(() => _deliveryStatus[sent.id] = 'delivered');
-        return;
-      }
-      if (ble == null || me == null || token.isEmpty) {
-        setState(() => _deliveryStatus[sent.id] = 'offline');
-        _showSnack('Saved locally. Peer offline nearby.');
-        return;
-      }
-      final fullBytes = utf8.encode(text).length;
-      final clip = _trimUtf8Bytes(text, 220);
-      final wasClipped = fullBytes > 220;
-      try {
-        final outcome = await ble.sendPeerAction(
-          targetEphemeralId: token,
-          type: 'msg',
-          displayName: me.displayName,
-          handle: me.effectiveHandle,
-          body: clip,
-        );
+      final live = _liveMember;
+      final token = live.ephemeralId;
+      final canTryBle = ble != null && me != null && token.isNotEmpty;
+
+      // 1. Try Bluetooth first when peer token is live (works 100% offline).
+      String? bleOutcome;
+      if (canTryBle) {
+        final clip = _trimUtf8Bytes(text, 220);
+        try {
+          bleOutcome = await ble.sendPeerAction(
+            targetEphemeralId: token,
+            type: 'msg',
+            displayName: me.displayName,
+            handle: me.effectiveHandle,
+            body: clip,
+          );
+        } catch (_) {
+          bleOutcome = 'gatt_error';
+        }
         if (!mounted) return;
-        if (outcome == 'delivered') {
+        if (bleOutcome == 'delivered') {
           setState(() => _deliveryStatus[sent.id] = 'delivered');
-          if (wasClipped) {
-            _showSnack('Sent shortened copy over Bluetooth (220B max).');
-          }
-        } else if (outcome == 'discovery_paused') {
-          setState(() => _deliveryStatus[sent.id] = 'paused');
-          _showSnack(_deliveryMessageFor(outcome));
-        } else if (outcome == 'peer_not_live') {
-          setState(() => _deliveryStatus[sent.id] = 'offline');
-          _showSnack(_deliveryMessageFor(outcome));
-        } else {
-          setState(() => _deliveryStatus[sent.id] = 'failed');
-          _showSnack(_deliveryMessageFor(outcome));
+          return;
         }
-      } catch (_) {
-        if (mounted) {
-          setState(() => _deliveryStatus[sent.id] = 'failed');
-        }
-        _showSnack('Bluetooth delivery failed (saved locally).');
+      }
+
+      // 2. Automatically fall back to Supabase online messaging when Bluetooth
+      // is turned off, paused, or the peer is out of BLE range.
+      final sentOnline = await _trySendViaSupabase(
+        target: live,
+        body: text,
+      );
+      if (!mounted) return;
+      if (sentOnline) {
+        setState(() => _deliveryStatus[sent.id] = 'delivered_online');
+        return;
+      }
+
+      // 3. Both offline: show crisp inline status without blocking composer.
+      if (bleOutcome == 'discovery_paused') {
+        setState(() => _deliveryStatus[sent.id] = 'paused');
+      } else if (bleOutcome == 'peer_not_live' || !canTryBle) {
+        setState(() => _deliveryStatus[sent.id] = 'offline');
+      } else {
+        setState(() => _deliveryStatus[sent.id] = 'failed');
       }
     } on NetworkFailure catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -341,7 +354,8 @@ class _ChatScreenState extends State<ChatScreen> {
                                     child: Text(
                                       statusLabel,
                                       style: TextStyle(
-                                        color: statusKey == 'delivered'
+                                        color: (statusKey == 'delivered' ||
+                                                statusKey == 'delivered_online')
                                             ? NexoraColors.textMuted
                                             : NexoraColors.warning,
                                         fontSize: 10,

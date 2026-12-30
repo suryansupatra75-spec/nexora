@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/config/supabase_config.dart';
+import '../../../core/supabase/supabase_profile_sync.dart';
 import '../../../core/theme/nexora_colors.dart';
 import '../../nearby/widgets/nearby_user_card.dart';
 import '../domain/profile_sections.dart';
@@ -10,7 +13,7 @@ import 'profile_photo_view.dart';
 
 /// Screen 07 — Public User Profile.
 /// Never exposes private emails, phone numbers, hidden links, or location.
-class PublicProfileScreen extends StatelessWidget {
+class PublicProfileScreen extends StatefulWidget {
   const PublicProfileScreen({
     super.key,
     required this.profile,
@@ -27,6 +30,45 @@ class PublicProfileScreen extends StatelessWidget {
   final VoidCallback? onDecline;
   final VoidCallback? onMessage;
   final VoidCallback? onSafetyMenu;
+
+  @override
+  State<PublicProfileScreen> createState() => _PublicProfileScreenState();
+}
+
+class _PublicProfileScreenState extends State<PublicProfileScreen> {
+  UserProfile? _hydrated;
+
+  UserProfile get profile => _hydrated ?? widget.profile;
+  NearbyConnectionState get connectionState => widget.connectionState;
+  VoidCallback? get onConnect => widget.onConnect;
+  VoidCallback? get onDecline => widget.onDecline;
+  VoidCallback? get onMessage => widget.onMessage;
+  VoidCallback? get onSafetyMenu => widget.onSafetyMenu;
+
+  @override
+  void initState() {
+    super.initState();
+    _hydrateFromSupabase();
+  }
+
+  @override
+  void didUpdateWidget(covariant PublicProfileScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.profile.id != widget.profile.id) {
+      _hydrated = null;
+      _hydrateFromSupabase();
+    }
+  }
+
+  Future<void> _hydrateFromSupabase() async {
+    if (!SupabaseConfig.isInitialized) return;
+    final current = widget.profile;
+    final sync = SupabaseProfileSync(client: Supabase.instance.client);
+    final remote = await sync.fetchPeerProfile(fallback: current);
+    if (remote != null && mounted) {
+      setState(() => _hydrated = remote);
+    }
+  }
 
   void _openReadOnlyLightbox(BuildContext context, int index) {
     Navigator.of(context).push(

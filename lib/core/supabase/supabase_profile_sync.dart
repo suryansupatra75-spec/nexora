@@ -116,4 +116,77 @@ class SupabaseProfileSync {
       // Keep local edits intact when offline.
     }
   }
+
+  /// Resolves a peer's public profile from Supabase by UUID or display name.
+  ///
+  /// Used to hydrate rich profile details after connecting and to resolve a
+  /// peer's real UUID when switching chat from Bluetooth to internet fallback.
+  Future<UserProfile?> fetchPeerProfile({
+    required UserProfile fallback,
+  }) async {
+    try {
+      Map<String, dynamic>? row;
+      final id = fallback.id.trim();
+      if (isValidUuid(id)) {
+        final query = client.from('profiles').select().eq('id', id);
+        row = await query.maybeSingle();
+      } else {
+        final name = fallback.displayName.trim();
+        if (name.isEmpty) return null;
+        final rows = await client
+            .from('profiles')
+            .select()
+            .ilike('display_name', name)
+            .limit(2);
+        if (rows.length == 1) {
+          row = rows.first;
+        }
+      }
+      if (row == null) return null;
+
+      String? pickHttps(Object? raw, String? local) {
+        if (raw is String && raw.toLowerCase().startsWith('https://')) {
+          return raw;
+        }
+        return local;
+      }
+
+      List<String> strList(Object? raw, List<String> local) {
+        if (raw is List) {
+          final parsed = raw.whereType<String>().toList(growable: false);
+          if (parsed.isNotEmpty) return parsed;
+        }
+        return local;
+      }
+
+      final remoteId = (row['id'] as String?)?.trim() ?? '';
+      final remoteName = (row['display_name'] as String?)?.trim() ?? '';
+      final remoteHeadline = (row['headline'] as String?)?.trim() ?? '';
+      final remoteBio = (row['bio'] as String?)?.trim() ?? '';
+      final remoteRole = (row['role_label'] as String?)?.trim() ?? '';
+      final remoteStatus = (row['status_label'] as String?)?.trim() ?? '';
+      final remoteExp = (row['experience_summary'] as String?)?.trim() ?? '';
+      final nextHeadline =
+          remoteHeadline.isNotEmpty ? remoteHeadline : fallback.headline;
+
+      return fallback.copyWith(
+        id: isValidUuid(remoteId) ? remoteId : fallback.id,
+        displayName: remoteName.isNotEmpty ? remoteName : fallback.displayName,
+        headline: nextHeadline,
+        bio: remoteBio.isNotEmpty ? remoteBio : fallback.bio,
+        avatarUrl: pickHttps(row['avatar_url'], fallback.avatarUrl),
+        coverUrl: pickHttps(row['cover_url'], fallback.coverUrl),
+        roleLabel: remoteRole.isNotEmpty ? remoteRole : fallback.roleLabel,
+        statusLabel:
+            remoteStatus.isNotEmpty ? remoteStatus : fallback.statusLabel,
+        experienceSummary:
+            remoteExp.isNotEmpty ? remoteExp : fallback.experienceSummary,
+        interests: strList(row['interests'], fallback.interests),
+        networkingGoals:
+            strList(row['networking_goals'], fallback.networkingGoals),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
 }

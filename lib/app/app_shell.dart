@@ -9,6 +9,7 @@ import '../core/config/supabase_config.dart';
 import '../core/media/media_picker_service.dart';
 import '../core/storage/local_store.dart';
 import '../core/supabase/supabase_profile_sync.dart';
+import '../core/widgets/top_notification_orb.dart';
 import '../features/auth/domain/auth_models.dart';
 import '../features/explore/domain/explore_models.dart';
 import '../features/explore/explore_screen.dart';
@@ -171,25 +172,23 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
           );
         }
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('You and $name are now connected!'),
-              action: SnackBarAction(
-                label: 'View',
-                onPressed: () => _handleNavigateTab('connections'),
-              ),
-            ),
+          TopNotificationOrb.show(
+            context,
+            title: 'Connected with $name',
+            body: 'Tap to view profile or start chatting.',
+            avatarUrl: avatar,
+            actionLabel: 'View',
+            onTap: () => _handleNavigateTab('connections'),
           );
         }
       } else if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('$name sent you a connection request'),
-            action: SnackBarAction(
-              label: 'View',
-              onPressed: () => _handleNavigateTab('requests'),
-            ),
-          ),
+        TopNotificationOrb.show(
+          context,
+          title: name,
+          body: 'Sent you a connection request',
+          avatarUrl: avatar,
+          actionLabel: 'View',
+          onTap: () => _handleNavigateTab('requests'),
         );
       }
     } else if (action.type == 'acc') {
@@ -201,21 +200,23 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         ephemeralId: action.senderEphemeralId,
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('$name accepted your connection request!'),
-            action: SnackBarAction(
-              label: 'View',
-              onPressed: () => _handleNavigateTab('connections'),
-            ),
-          ),
+        TopNotificationOrb.show(
+          context,
+          title: name,
+          body: 'Accepted your connection request!',
+          avatarUrl: avatar,
+          actionLabel: 'View',
+          onTap: () => _handleNavigateTab('connections'),
         );
       }
     } else if (action.type == 'dec') {
       await widget.networkRepository.receiveRequestDeclined(memberId);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$name declined your connection request')),
+        TopNotificationOrb.show(
+          context,
+          title: name,
+          body: 'Declined your connection request',
+          avatarUrl: avatar,
         );
       }
     } else if (action.type == 'msg') {
@@ -231,16 +232,15 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
           avatarUrl: avatar,
         );
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('$name sent you a message'),
-              action: SnackBarAction(
-                label: 'View',
-                onPressed: () {
-                  if (mounted) setState(() => _selectedIndex = 3);
-                },
-              ),
-            ),
+          TopNotificationOrb.show(
+            context,
+            title: name,
+            body: msgBody,
+            avatarUrl: avatar,
+            actionLabel: 'Reply',
+            onTap: () {
+              if (mounted) setState(() => _selectedIndex = 3);
+            },
           );
         }
       } on NetworkFailure {
