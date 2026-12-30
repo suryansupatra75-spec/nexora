@@ -516,37 +516,53 @@ class _NearbyScreenState extends State<NearbyScreen> {
     }
   }
 
+  NearbySignal _withRemoteAvatar(NearbySignal s) {
+    final key = s.displayName.trim().toLowerCase();
+    final remoteUrl = _remotePeerCache[key]?.avatarUrl;
+    if (remoteUrl != null && remoteUrl.toLowerCase().startsWith('https://')) {
+      return s.mergeWith(
+        NearbySignal(
+          ephemeralId: s.ephemeralId,
+          seenAt: s.seenAt,
+          avatarPath: remoteUrl,
+        ),
+      );
+    }
+    return s;
+  }
+
   UserProfile _profileFromSignal(NearbySignal sig) {
     final name = sig.displayName.trim();
     final stableId = 'peer_${name.toLowerCase().replaceAll(' ', '_')}';
     final remote = _remotePeerCache[name.toLowerCase()];
     final localAvatar = sig.avatarPath.isNotEmpty ? sig.avatarPath : null;
     final remoteAvatar = remote?.avatarUrl;
-    final resolvedAvatar = (remoteAvatar != null &&
-            remoteAvatar.toLowerCase().startsWith('https://'))
-        ? remoteAvatar
-        : localAvatar;
+    final hasRemoteHttps = remoteAvatar != null &&
+        remoteAvatar.toLowerCase().startsWith('https://');
+    final resolvedAvatar = hasRemoteHttps ? remoteAvatar : localAvatar;
+    final fallbackHeadline = remote?.headline ?? '';
+    final fallbackBio = remote?.bio ?? '';
+    final fallbackRole = remote?.roleLabel ?? '';
+    final fallbackStatus = remote?.statusLabel ?? '';
+    final fallbackAvail = remote?.availabilityTag ?? '';
+    final fallbackHandle = remote?.handle ?? '';
+    final fallbackSkills = remote?.skills ?? const <String>[];
+    final fallbackInterests = remote?.interests ?? const <String>[];
     return UserProfile(
       id: stableId,
       displayName: sig.displayName,
-      headline:
-          sig.headline.isNotEmpty ? sig.headline : (remote?.headline ?? ''),
-      bio: sig.bio.isNotEmpty ? sig.bio : (remote?.bio ?? ''),
+      headline: sig.headline.isNotEmpty ? sig.headline : fallbackHeadline,
+      bio: sig.bio.isNotEmpty ? sig.bio : fallbackBio,
       avatarUrl: resolvedAvatar,
       coverUrl: remote?.coverUrl,
-      roleLabel:
-          sig.roleLabel.isNotEmpty ? sig.roleLabel : (remote?.roleLabel ?? ''),
-      statusLabel: sig.statusLabel.isNotEmpty
-          ? sig.statusLabel
-          : (remote?.statusLabel ?? ''),
-      availabilityTag: sig.availabilityTag.isNotEmpty
-          ? sig.availabilityTag
-          : (remote?.availabilityTag ?? ''),
-      handle: sig.handle.isNotEmpty ? sig.handle : (remote?.handle ?? ''),
-      skills: sig.skills.isNotEmpty ? sig.skills : (remote?.skills ?? const []),
-      interests: sig.interests.isNotEmpty
-          ? sig.interests
-          : (remote?.interests ?? const []),
+      roleLabel: sig.roleLabel.isNotEmpty ? sig.roleLabel : fallbackRole,
+      statusLabel:
+          sig.statusLabel.isNotEmpty ? sig.statusLabel : fallbackStatus,
+      availabilityTag:
+          sig.availabilityTag.isNotEmpty ? sig.availabilityTag : fallbackAvail,
+      handle: sig.handle.isNotEmpty ? sig.handle : fallbackHandle,
+      skills: sig.skills.isNotEmpty ? sig.skills : fallbackSkills,
+      interests: sig.interests.isNotEmpty ? sig.interests : fallbackInterests,
     );
   }
 
@@ -800,24 +816,10 @@ class _NearbyScreenState extends State<NearbyScreen> {
             .where((s) => _liveTokens.contains(s.ephemeralId))
             .toList(growable: false)
         : const <NearbySignal>[];
-    final radarSignals = _dedupeByPerson(liveSignals)
-        .where((s) => !blockedIds.contains(peerIdOf(s)))
-        .map((s) {
-          final key = s.displayName.trim().toLowerCase();
-          final remoteUrl = _remotePeerCache[key]?.avatarUrl;
-          if (remoteUrl != null &&
-              remoteUrl.toLowerCase().startsWith('https://')) {
-            return s.mergeWith(
-              NearbySignal(
-                ephemeralId: s.ephemeralId,
-                seenAt: s.seenAt,
-                avatarPath: remoteUrl,
-              ),
-            );
-          }
-          return s;
-        })
-        .toList(growable: false);
+    final radarSignals = <NearbySignal>[
+      for (final s in _dedupeByPerson(liveSignals))
+        if (!blockedIds.contains(peerIdOf(s))) _withRemoteAvatar(s),
+    ];
 
     return Scaffold(
       appBar: AppBar(

@@ -54,12 +54,18 @@ class SupabaseProfileSync {
       if (bytes.isEmpty || bytes.length > maxUploadBytes) return null;
 
       final lower = cleanPath.toLowerCase();
-      final ext = lower.endsWith('.png')
-          ? 'png'
-          : (lower.endsWith('.webp') ? 'webp' : 'jpg');
-      final mime = ext == 'png'
-          ? 'image/png'
-          : (ext == 'webp' ? 'image/webp' : 'image/jpeg');
+      final String ext;
+      final String mime;
+      if (lower.endsWith('.png')) {
+        ext = 'png';
+        mime = 'image/png';
+      } else if (lower.endsWith('.webp')) {
+        ext = 'webp';
+        mime = 'image/webp';
+      } else {
+        ext = 'jpg';
+        mime = 'image/jpeg';
+      }
       final objectPath = '$uid/$kind.$ext';
 
       await client.storage.from(mediaBucket).uploadBinary(
