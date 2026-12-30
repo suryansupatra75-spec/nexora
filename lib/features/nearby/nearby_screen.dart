@@ -9,6 +9,7 @@ import '../../core/config/app_config.dart';
 import '../../core/config/supabase_config.dart';
 import '../../core/storage/local_store.dart';
 import '../../core/supabase/supabase_ble_token_service.dart';
+import '../../core/supabase/supabase_profile_sync.dart';
 import '../../core/theme/nexora_colors.dart';
 import '../../core/widgets/nexora_logo.dart';
 import '../../core/widgets/state_cards.dart';
@@ -76,6 +77,8 @@ class _NearbyScreenState extends State<NearbyScreen> {
   final Map<String, NearbySignal> _signalsByToken = {};
   final Set<String> _liveTokens = {};
   final Map<String, UserProfile> _resolvedById = {};
+  final Map<String, UserProfile> _remotePeerCache = {};
+  final Set<String> _fetchingPeerKeys = {};
   final _historyChangesController = StreamController<void>.broadcast();
   bool _resolving = false;
   String? _resolveMessage;
@@ -110,6 +113,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
           }
           _schedulePersistSignals();
           if (merged.hasPreview) {
+            _hydratePeerFromSupabase(merged);
             final repo = widget.networkRepository;
             if (repo is InMemoryNetworkRepository) {
               repo.syncMemberPreview(
@@ -477,21 +481,72 @@ class _NearbyScreenState extends State<NearbyScreen> {
     };
   }
 
+  Future<void> _hydratePeerFromSupabase(NearbySignal sig) async {
+    if (!SupabaseConfig.isInitialized) return;
+    final key = sig.displayName.trim().toLowerCase();
+    if (key.isEmpty ||
+        _remotePeerCache.containsKey(key) ||
+        _fetchingPeerKeys.contains(key)) {
+      return;
+    }
+    _fetchingPeerKeys.add(key);
+    try {
+      final sync = SupabaseProfileSync(client: Supabase.instance.client);
+      final remote = await sync.fetchPeerProfile(
+        fallback: _profileFromSignal(sig),
+      );
+      if (remote == null || !mounted) return;
+      _remotePeerCache[key] = remote;
+      setState(() {});
+      final repo = widget.networkRepository;
+      if (repo is InMemoryNetworkRepository) {
+        repo.syncMemberPreview(
+          displayName: remote.displayName,
+          ephemeralId: sig.ephemeralId,
+          headline: remote.headline,
+          bio: remote.bio,
+          handle: remote.handle,
+          avatarUrl: remote.avatarUrl,
+          skills: remote.skills,
+          interests: remote.interests,
+        );
+      }
+    } finally {
+      _fetchingPeerKeys.remove(key);
+    }
+  }
+
   UserProfile _profileFromSignal(NearbySignal sig) {
-    final stableId =
-        'peer_${sig.displayName.trim().toLowerCase().replaceAll(' ', '_')}';
+    final name = sig.displayName.trim();
+    final stableId = 'peer_${name.toLowerCase().replaceAll(' ', '_')}';
+    final remote = _remotePeerCache[name.toLowerCase()];
+    final localAvatar = sig.avatarPath.isNotEmpty ? sig.avatarPath : null;
+    final remoteAvatar = remote?.avatarUrl;
+    final resolvedAvatar = (remoteAvatar != null &&
+            remoteAvatar.toLowerCase().startsWith('https://'))
+        ? remoteAvatar
+        : localAvatar;
     return UserProfile(
       id: stableId,
       displayName: sig.displayName,
-      headline: sig.headline,
-      bio: sig.bio,
-      avatarUrl: sig.avatarPath.isNotEmpty ? sig.avatarPath : null,
-      roleLabel: sig.roleLabel,
-      statusLabel: sig.statusLabel,
-      availabilityTag: sig.availabilityTag,
-      handle: sig.handle,
-      skills: sig.skills,
-      interests: sig.interests,
+      headline:
+          sig.headline.isNotEmpty ? sig.headline : (remote?.headline ?? ''),
+      bio: sig.bio.isNotEmpty ? sig.bio : (remote?.bio ?? ''),
+      avatarUrl: resolvedAvatar,
+      coverUrl: remote?.coverUrl,
+      roleLabel:
+          sig.roleLabel.isNotEmpty ? sig.roleLabel : (remote?.roleLabel ?? ''),
+      statusLabel: sig.statusLabel.isNotEmpty
+          ? sig.statusLabel
+          : (remote?.statusLabel ?? ''),
+      availabilityTag: sig.availabilityTag.isNotEmpty
+          ? sig.availabilityTag
+          : (remote?.availabilityTag ?? ''),
+      handle: sig.handle.isNotEmpty ? sig.handle : (remote?.handle ?? ''),
+      skills: sig.skills.isNotEmpty ? sig.skills : (remote?.skills ?? const []),
+      interests: sig.interests.isNotEmpty
+          ? sig.interests
+          : (remote?.interests ?? const []),
     );
   }
 
@@ -747,6 +802,21 @@ class _NearbyScreenState extends State<NearbyScreen> {
         : const <NearbySignal>[];
     final radarSignals = _dedupeByPerson(liveSignals)
         .where((s) => !blockedIds.contains(peerIdOf(s)))
+        .map((s) {
+          final key = s.displayName.trim().toLowerCase();
+          final remoteUrl = _remotePeerCache[key]?.avatarUrl;
+          if (remoteUrl != null &&
+              remoteUrl.toLowerCase().startsWith('https://')) {
+            return s.mergeWith(
+              NearbySignal(
+                ephemeralId: s.ephemeralId,
+                seenAt: s.seenAt,
+                avatarPath: remoteUrl,
+              ),
+            );
+          }
+          return s;
+        })
         .toList(growable: false);
 
     return Scaffold(

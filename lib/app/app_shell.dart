@@ -293,10 +293,50 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     if (remote == null || !mounted) return;
     setState(() => _profile = remote);
     widget.localStore.writeJson('my_profile', remote.toLocalJson());
+    try {
+      await widget.bleService.updatePublicPreview(
+        remote.isPublic ? remote.toBlePreview() : const {},
+      );
+    } catch (_) {}
     await widget.exploreRepository.updateMySkills(
       canTeach: remote.skills,
       wantToLearn: remote.wantedSkills,
     );
+  }
+
+  Future<void> _uploadAndSyncProfile(UserProfile next) async {
+    final sync = _profileSync;
+    if (sync == null) return;
+    var resolved = next;
+    final localAvatar = next.avatarUrl;
+    if (localAvatar != null &&
+        localAvatar.trim().isNotEmpty &&
+        !localAvatar.toLowerCase().startsWith('https://')) {
+      final url = await sync.uploadProfileImage(
+        userId: next.id,
+        localPath: localAvatar,
+        kind: 'avatar',
+      );
+      if (url != null) resolved = resolved.copyWith(avatarUrl: url);
+    }
+    final localCover = next.coverUrl;
+    if (localCover != null &&
+        localCover.trim().isNotEmpty &&
+        !localCover.toLowerCase().startsWith('https://')) {
+      final url = await sync.uploadProfileImage(
+        userId: next.id,
+        localPath: localCover,
+        kind: 'cover',
+      );
+      if (url != null) resolved = resolved.copyWith(coverUrl: url);
+    }
+    await sync.pushOwnProfile(resolved);
+    if (mounted &&
+        (resolved.avatarUrl != _profile.avatarUrl ||
+            resolved.coverUrl != _profile.coverUrl)) {
+      setState(() => _profile = resolved);
+      widget.localStore.writeJson('my_profile', resolved.toLocalJson());
+    }
   }
 
   void _updateProfile(UserProfile next) {
@@ -304,7 +344,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     final prevAutoPauseHours = _profile.autoPauseHours;
     setState(() => _profile = next);
     widget.localStore.writeJson('my_profile', next.toLocalJson());
-    _profileSync?.pushOwnProfile(next);
+    _uploadAndSyncProfile(next);
     try {
       widget.bleService.updatePublicPreview(
         next.isPublic ? next.toBlePreview() : const {},
