@@ -4,6 +4,8 @@ import '../../../core/theme/nexora_colors.dart';
 import '../../auth/domain/auth_models.dart';
 import '../../network/domain/network_models.dart';
 import '../domain/user_profile.dart';
+import 'about_nexora_screen.dart';
+import 'help_support_screen.dart';
 import 'privacy_settings_screen.dart';
 
 /// Screen 18 — Settings & Account Management.
@@ -241,10 +243,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Card(
             child: Column(
               children: [
-                const ListTile(
-                  leading: Icon(Icons.info_outline_rounded),
-                  title: Text('About NEXORA'),
-                  subtitle: Text('Version 0.1.0 · Privacy-first networking'),
+                ListTile(
+                  leading: const Icon(Icons.help_outline_rounded),
+                  title: const Text('Help & Support'),
+                  subtitle: const Text('FAQs, discovery & privacy guide'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const HelpSupportScreen(),
+                      ),
+                    );
+                  },
+                ),
+                const Divider(),
+                ListTile(
+                  leading: const Icon(Icons.info_outline_rounded),
+                  title: const Text('About NEXORA'),
+                  subtitle: const Text('Version 1.0.0 · Privacy-first'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const AboutNexoraScreen(),
+                      ),
+                    );
+                  },
                 ),
                 const Divider(),
                 ListTile(

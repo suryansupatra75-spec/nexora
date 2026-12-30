@@ -7,11 +7,12 @@ import '../core/media/media_picker_service.dart';
 import '../core/storage/local_store.dart';
 import '../core/supabase/supabase_explore_sync.dart';
 import '../core/supabase/supabase_network_sync.dart';
-import '../core/theme/nexora_colors.dart';
 import '../core/theme/nexora_theme.dart';
 import '../features/auth/data/in_memory_auth_repository.dart';
 import '../features/auth/data/supabase_auth_repository.dart';
 import '../features/auth/domain/auth_models.dart';
+import '../features/auth/presentation/onboarding_flow_screen.dart';
+import '../features/auth/presentation/splash_screen.dart';
 import '../features/auth/presentation/welcome_screen.dart';
 import '../features/explore/data/in_memory_explore_repository.dart';
 import '../features/explore/domain/explore_models.dart';
@@ -52,6 +53,7 @@ class _NexoraAppState extends State<NexoraApp> {
   late final bool _ownsNetworkRepository;
   late final bool _ownsExploreRepository;
   bool _restoring = false;
+  bool _onboardingSeen = true;
 
   @override
   void initState() {
@@ -134,10 +136,30 @@ class _NexoraAppState extends State<NexoraApp> {
 
     if (_ownsAuthRepository && pendingRestores.isNotEmpty) {
       _restoring = true;
+      _onboardingSeen = false;
+      pendingRestores.add(_loadOnboardingSeen());
       Future.wait(pendingRestores).whenComplete(() {
         if (mounted) setState(() => _restoring = false);
       });
     }
+  }
+
+  Future<void> _loadOnboardingSeen() async {
+    try {
+      final json = await _localStore.readJson('onboarding_state');
+      if (json != null && json['seen'] == true) {
+        _onboardingSeen = true;
+      }
+    } catch (_) {
+      _onboardingSeen = true;
+    }
+  }
+
+  Future<void> _completeOnboarding() async {
+    setState(() => _onboardingSeen = true);
+    try {
+      await _localStore.writeJson('onboarding_state', {'seen': true});
+    } catch (_) {}
   }
 
   Future<void> _handleSignOutCleanup() async {
@@ -180,16 +202,18 @@ class _NexoraAppState extends State<NexoraApp> {
       debugShowCheckedModeBanner: false,
       theme: NexoraTheme.dark(),
       home: _restoring
-          ? const Scaffold(
-              backgroundColor: NexoraColors.bgCanvas,
-              body: Center(child: CircularProgressIndicator()),
-            )
+          ? const SplashScreen()
           : StreamBuilder<AuthUser?>(
               stream: _authRepository.authStateChanges,
               initialData: _authRepository.currentUser,
               builder: (context, snapshot) {
                 final user = snapshot.data;
                 if (user == null) {
+                  if (!_onboardingSeen) {
+                    return OnboardingFlowScreen(
+                      onComplete: _completeOnboarding,
+                    );
+                  }
                   return WelcomeScreen(authRepository: _authRepository);
                 }
                 return NexoraAppShell(
