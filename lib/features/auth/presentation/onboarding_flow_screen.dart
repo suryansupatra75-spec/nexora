@@ -24,8 +24,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
       icon: Icons.radar_rounded,
       accent: NexoraColors.primary,
       title: 'Discover People',
-      subtitle:
-          'Opt-in BLE proximity radar surfaces relevant people nearby '
+      subtitle: 'Opt-in BLE proximity radar surfaces relevant people nearby '
           'using rotating temporary IDs—privacy first.',
       highlights: [
         _StepHighlight(
@@ -42,8 +41,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
       icon: Icons.explore_outlined,
       accent: NexoraColors.accent,
       title: 'Discover Opportunities',
-      subtitle:
-          'Post concise I NEED and I OFFER cards to find collaborators, '
+      subtitle: 'Post concise I NEED and I OFFER cards to find collaborators, '
           'mentors, and projects right around you.',
       highlights: [
         _StepHighlight(
@@ -60,8 +58,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
       icon: Icons.swap_horiz_rounded,
       accent: NexoraColors.secondary,
       title: 'Exchange Skills',
-      subtitle:
-          'Share what you can teach and what you want to learn so '
+      subtitle: 'Share what you can teach and what you want to learn so '
           'smart matches surface complementary peers.',
       highlights: [
         _StepHighlight(
