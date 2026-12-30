@@ -92,8 +92,7 @@ class AboutNexoraScreen extends StatelessWidget {
                 _PrincipleTile(
                   icon: Icons.lock_outline_rounded,
                   title: 'No private contact leaks',
-                  subtitle:
-                      'Email and phone numbers are never shared over BLE.',
+                  subtitle: 'Email and phone are never shared over BLE.',
                 ),
                 Divider(height: 1, indent: 56),
                 _PrincipleTile(
