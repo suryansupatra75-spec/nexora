@@ -125,20 +125,34 @@ class _SkillExchangeScreenState extends State<SkillExchangeScreen> {
             ),
             child: Row(
               children: [
-                const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Give a skill. Get a skill.', style: TextStyle(
-                    fontFamily: 'NexoraPoster', fontSize: 30, color: NexoraColors.bgSurface,
-                    fontWeight: FontWeight.w700, height: 1.05,
-                  )),
-                  SizedBox(height: 6),
-                  Text('Match what you know with what you want to learn.', style: TextStyle(
-                    color: NexoraColors.bgSurface, fontSize: 12, height: 1.35,
-                  )),
-                ])),
+                const Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                      Text('Give a skill. Get a skill.',
+                          style: TextStyle(
+                            fontFamily: 'NexoraPoster',
+                            fontSize: 30,
+                            color: NexoraColors.bgSurface,
+                            fontWeight: FontWeight.w700,
+                            height: 1.05,
+                          )),
+                      SizedBox(height: 6),
+                      Text('Match what you know with what you want to learn.',
+                          style: TextStyle(
+                            color: NexoraColors.bgSurface,
+                            fontSize: 12,
+                            height: 1.35,
+                          )),
+                    ])),
                 const SizedBox(width: 12),
-                Container(width: 54, height: 54,
-                  decoration: const BoxDecoration(color: NexoraColors.accent, shape: BoxShape.circle),
-                  child: const Icon(Icons.swap_horiz_rounded, color: NexoraColors.textPrimary, size: 32)),
+                Container(
+                    width: 54,
+                    height: 54,
+                    decoration: const BoxDecoration(
+                        color: NexoraColors.accent, shape: BoxShape.circle),
+                    child: const Icon(Icons.swap_horiz_rounded,
+                        color: NexoraColors.textPrimary, size: 32)),
               ],
             ),
           ),

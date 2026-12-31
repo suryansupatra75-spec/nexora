@@ -201,7 +201,13 @@ class _OnboardingPage extends StatelessWidget {
           const SizedBox(height: 10),
           EditorialHero(
             height: 200,
-            alignment: Alignment(index == 0 ? -0.7 : index == 1 ? 0.0 : 0.7, 0.0),
+            alignment: Alignment(
+                index == 0
+                    ? -0.7
+                    : index == 1
+                        ? 0.0
+                        : 0.7,
+                0.0),
           ),
           const SizedBox(height: 22),
           Align(
@@ -298,7 +304,9 @@ class _StepIcon extends StatelessWidget {
       width: 44,
       height: 44,
       decoration: BoxDecoration(
-        color: accent == NexoraColors.primary ? NexoraColors.primarySoft : accent.withOpacity(.25),
+        color: accent == NexoraColors.primary
+            ? NexoraColors.primarySoft
+            : accent.withOpacity(.25),
         border: Border.all(color: NexoraColors.textPrimary),
         borderRadius: BorderRadius.circular(12),
       ),

@@ -1,6 +1,6 @@
 # NEXORA
 
-A futuristic, privacy-first, real-world social networking app (**Android first**, iOS-ready) that helps people discover relevant people, skills, and opportunities nearby.
+An editorial, privacy-first, real-world social networking app (**Android first**, iOS-ready) that helps people discover relevant people, skills, and opportunities nearby.
 
 ## MVP Scope (P0)
 - **Authentication & Profile:** Auth flows, profiles, interests, privacy controls, account deletion

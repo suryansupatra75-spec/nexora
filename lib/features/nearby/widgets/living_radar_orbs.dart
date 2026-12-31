@@ -140,9 +140,8 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
             for (var i = 0; i < total; i++)
               _buildOrbAvatar(
                 signal: visibleSignals[i],
-                accent: i.isEven
-                    ? NexoraColors.secondary
-                    : NexoraColors.bgSurface,
+                accent:
+                    i.isEven ? NexoraColors.secondary : NexoraColors.bgSurface,
                 orbSize: orbSize,
                 cacheWidth: cacheWidth,
               ),

@@ -202,7 +202,8 @@ class _ChatScreenState extends State<ChatScreen> {
       appBar: AppBar(
         backgroundColor: NexoraColors.bgSurface,
         elevation: 0,
-        shape: const Border(bottom: BorderSide(color: NexoraColors.borderSubtle)),
+        shape:
+            const Border(bottom: BorderSide(color: NexoraColors.borderSubtle)),
         title: Row(
           children: [
             ProfileAvatar(
@@ -294,7 +295,8 @@ class _ChatScreenState extends State<ChatScreen> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.chat_bubble_outline_rounded, size: 40, color: NexoraColors.primary),
+                              Icon(Icons.chat_bubble_outline_rounded,
+                                  size: 40, color: NexoraColors.primary),
                               SizedBox(height: 12),
                               Text(
                                 'Say hello and start a meaningful conversation.',
@@ -347,8 +349,10 @@ class _ChatScreenState extends State<ChatScreen> {
                                     borderRadius: BorderRadius.only(
                                       topLeft: const Radius.circular(16),
                                       topRight: const Radius.circular(16),
-                                      bottomLeft: Radius.circular(isMine ? 16 : 4),
-                                      bottomRight: Radius.circular(isMine ? 4 : 16),
+                                      bottomLeft:
+                                          Radius.circular(isMine ? 16 : 4),
+                                      bottomRight:
+                                          Radius.circular(isMine ? 4 : 16),
                                     ),
                                     border: isMine
                                         ? null
@@ -359,7 +363,9 @@ class _ChatScreenState extends State<ChatScreen> {
                                   child: Text(
                                     msg.body,
                                     style: TextStyle(
-                                      color: isMine ? NexoraColors.bgSurface : NexoraColors.textPrimary,
+                                      color: isMine
+                                          ? NexoraColors.bgSurface
+                                          : NexoraColors.textPrimary,
                                       fontSize: 15,
                                       height: 1.42,
                                     ),

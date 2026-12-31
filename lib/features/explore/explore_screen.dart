@@ -215,17 +215,21 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Opportunity Radar', style: TextStyle(
-                          color: NexoraColors.textPrimary,
-                          fontSize: 31,
-                          fontFamily: 'NexoraPoster',
-                          fontWeight: FontWeight.w700,
-                          height: 1.04,
-                          letterSpacing: -1.1,
-                        )),
+                        Text('Opportunity Radar',
+                            style: TextStyle(
+                              color: NexoraColors.textPrimary,
+                              fontSize: 31,
+                              fontFamily: 'NexoraPoster',
+                              fontWeight: FontWeight.w700,
+                              height: 1.04,
+                              letterSpacing: -1.1,
+                            )),
                         SizedBox(height: 7),
                         Text('Find a collaborator or offer what you do best.',
-                          style: TextStyle(color: NexoraColors.textPrimary, fontSize: 12, height: 1.35)),
+                            style: TextStyle(
+                                color: NexoraColors.textPrimary,
+                                fontSize: 12,
+                                height: 1.35)),
                       ],
                     ),
                   ),
@@ -364,78 +368,77 @@ class _ExploreScreenState extends State<ExploreScreen> {
           const SizedBox(height: 12),
           if (filtered.isEmpty)
             Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: _savedOnly
-                        ? NexoraStateCard(
-                            icon: Icons.bookmark_outline_rounded,
-                            title: 'No saved opportunities',
-                            message:
-                                'Bookmark posts you want to revisit later.',
-                            accentColor: NexoraColors.primary,
-                            actionLabel: 'Browse All',
-                            onAction: () => setState(() {
-                              _savedOnly = false;
-                              _kindFilter = null;
-                            }),
-                          )
-                        : NexoraStateCard(
-                            icon: Icons.explore_outlined,
-                            title: 'No opportunities yet',
-                            message: 'Share what you need or offer to connect '
-                                'with people nearby.',
-                            accentColor: NexoraColors.primary,
-                            actionLabel: 'Create Opportunity',
-                            onAction: _openCreate,
-                          ),
-                  )
-                else ListView.separated(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-                    itemCount: filtered.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
-                    itemBuilder: (context, index) {
-                      final opp = filtered[index];
-                      final isNeed = opp.kind == OpportunityKind.need;
-                      final badgeBg = isNeed
-                          ? NexoraColors.accent
-                          : NexoraColors.primary.withOpacity(0.12);
-                      final badgeFg = isNeed
-                          ? NexoraColors.textPrimary
-                          : NexoraColors.primary;
-                      final isMine = opp.authorId == widget.currentUserId;
-                      final hasInterest = interested.contains(opp.id);
-                      final isSaved = saved.contains(opp.id);
-                      final visibleTags = opp.tags.take(3).toList();
+              padding: const EdgeInsets.all(16),
+              child: _savedOnly
+                  ? NexoraStateCard(
+                      icon: Icons.bookmark_outline_rounded,
+                      title: 'No saved opportunities',
+                      message: 'Bookmark posts you want to revisit later.',
+                      accentColor: NexoraColors.primary,
+                      actionLabel: 'Browse All',
+                      onAction: () => setState(() {
+                        _savedOnly = false;
+                        _kindFilter = null;
+                      }),
+                    )
+                  : NexoraStateCard(
+                      icon: Icons.explore_outlined,
+                      title: 'No opportunities yet',
+                      message: 'Share what you need or offer to connect '
+                          'with people nearby.',
+                      accentColor: NexoraColors.primary,
+                      actionLabel: 'Create Opportunity',
+                      onAction: _openCreate,
+                    ),
+            )
+          else
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+              itemCount: filtered.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              itemBuilder: (context, index) {
+                final opp = filtered[index];
+                final isNeed = opp.kind == OpportunityKind.need;
+                final badgeBg = isNeed
+                    ? NexoraColors.accent
+                    : NexoraColors.primary.withOpacity(0.12);
+                final badgeFg =
+                    isNeed ? NexoraColors.textPrimary : NexoraColors.primary;
+                final isMine = opp.authorId == widget.currentUserId;
+                final hasInterest = interested.contains(opp.id);
+                final isSaved = saved.contains(opp.id);
+                final visibleTags = opp.tags.take(3).toList();
 
-                      return _OpportunityCard(
-                        opp: opp,
-                        badgeBg: badgeBg,
-                        badgeFg: badgeFg,
-                        isNeed: isNeed,
-                        isMine: isMine,
-                        hasInterest: hasInterest,
-                        isSaved: isSaved,
-                        visibleTags: visibleTags,
-                        timeAgo: _formatTimeAgo(opp.createdAt),
-                        authorInitial: _initialOf(opp.authorName),
-                        onOpenDetail: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => OpportunityDetailScreen(
-                                opportunity: opp,
-                                currentUserId: widget.currentUserId,
-                                repository: widget.exploreRepository,
-                                onAuthorTap: widget.onAuthorTap,
-                              ),
-                            ),
-                          );
-                        },
-                        onToggleSaved: () => _toggleSaved(opp, isSaved),
-                        onToggleInterest: () => _toggleInterest(opp),
-                      );
-                    },
-                  ),
+                return _OpportunityCard(
+                  opp: opp,
+                  badgeBg: badgeBg,
+                  badgeFg: badgeFg,
+                  isNeed: isNeed,
+                  isMine: isMine,
+                  hasInterest: hasInterest,
+                  isSaved: isSaved,
+                  visibleTags: visibleTags,
+                  timeAgo: _formatTimeAgo(opp.createdAt),
+                  authorInitial: _initialOf(opp.authorName),
+                  onOpenDetail: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => OpportunityDetailScreen(
+                          opportunity: opp,
+                          currentUserId: widget.currentUserId,
+                          repository: widget.exploreRepository,
+                          onAuthorTap: widget.onAuthorTap,
+                        ),
+                      ),
+                    );
+                  },
+                  onToggleSaved: () => _toggleSaved(opp, isSaved),
+                  onToggleInterest: () => _toggleInterest(opp),
+                );
+              },
+            ),
         ],
       ),
     );

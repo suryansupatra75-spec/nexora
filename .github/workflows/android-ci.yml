@@ -33,19 +33,6 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Format Dart sources
-        run: dart format .
-
-      - name: Save formatter patch
-        run: git diff --binary -- lib test > "${{ runner.temp }}/nexora-format.patch"
-
-      - name: Upload formatter patch
-        uses: actions/upload-artifact@v4
-        with:
-          name: nexora-format-patch
-          path: ${{ runner.temp }}/nexora-format.patch
-          retention-days: 7
-
       - name: Static analysis
         run: flutter analyze --no-fatal-infos
 

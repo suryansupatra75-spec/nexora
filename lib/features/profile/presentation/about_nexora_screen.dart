@@ -89,7 +89,8 @@ class AboutNexoraScreen extends StatelessWidget {
                 _PrincipleTile(
                   icon: Icons.autorenew_rounded,
                   title: 'Rotating temporary IDs',
-                  subtitle: 'Broadcast tokens rotate to reduce persistent tracking.',
+                  subtitle:
+                      'Broadcast tokens rotate to reduce persistent tracking.',
                 ),
                 Divider(height: 1, indent: 56),
                 _PrincipleTile(

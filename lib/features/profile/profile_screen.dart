@@ -609,7 +609,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                   ),
-
                 ],
               ),
             ),
@@ -724,49 +723,49 @@ class _ProfileHeroHeader extends StatelessWidget {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(16),
               child: Stack(
-              fit: StackFit.expand,
-              children: [
-                ProfilePhotoView(
-                  source: profile.coverUrl,
-                  fit: BoxFit.cover,
-                  cacheWidth: coverCacheWidth,
-                  fallback: const ProfileCoverFallback(),
-                ),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.transparent,
-                        NexoraColors.bgCanvas.withOpacity(0.2),
-                      ],
-                    ),
+                fit: StackFit.expand,
+                children: [
+                  ProfilePhotoView(
+                    source: profile.coverUrl,
+                    fit: BoxFit.cover,
+                    cacheWidth: coverCacheWidth,
+                    fallback: const ProfileCoverFallback(),
                   ),
-                ),
-                Positioned(
-                  right: 12,
-                  bottom: 12,
-                  child: Material(
-                    color: NexoraColors.bgSurface,
-                    shape: const CircleBorder(),
-                    child: IconButton(
-                      constraints: const BoxConstraints.tightFor(
-                        width: 44,
-                        height: 44,
-                      ),
-                      padding: EdgeInsets.zero,
-                      tooltip: 'Manage photos',
-                      onPressed: onManageMedia,
-                      icon: const Icon(
-                        Icons.camera_alt_outlined,
-                        size: 20,
-                        color: NexoraColors.textPrimary,
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.transparent,
+                          NexoraColors.bgCanvas.withOpacity(0.2),
+                        ],
                       ),
                     ),
                   ),
-                ),
-              ],
+                  Positioned(
+                    right: 12,
+                    bottom: 12,
+                    child: Material(
+                      color: NexoraColors.bgSurface,
+                      shape: const CircleBorder(),
+                      child: IconButton(
+                        constraints: const BoxConstraints.tightFor(
+                          width: 44,
+                          height: 44,
+                        ),
+                        padding: EdgeInsets.zero,
+                        tooltip: 'Manage photos',
+                        onPressed: onManageMedia,
+                        icon: const Icon(
+                          Icons.camera_alt_outlined,
+                          size: 20,
+                          color: NexoraColors.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -1082,4 +1081,3 @@ class _QuietTag extends StatelessWidget {
     );
   }
 }
-

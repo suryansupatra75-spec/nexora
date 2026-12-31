@@ -179,7 +179,8 @@ abstract final class NexoraTheme {
         filled: true,
         fillColor: NexoraColors.bgSurface,
         hintStyle: const TextStyle(color: NexoraColors.textMuted, fontSize: 14),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         border: inputShape,
         enabledBorder: inputShape,
         focusedBorder: inputShape.copyWith(

@@ -1058,7 +1058,8 @@ class _NearbyScreenState extends State<NearbyScreen> {
                       const SizedBox(height: 14),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 11, vertical: 8,
+                          horizontal: 11,
+                          vertical: 8,
                         ),
                         decoration: BoxDecoration(
                           color: NexoraColors.bgSurface,
@@ -1111,9 +1112,8 @@ class _NearbyScreenState extends State<NearbyScreen> {
                           statusLabel: sig.statusLabel,
                           availabilityTag: sig.availabilityTag,
                           handle: sig.handle,
-                          avatarUrl: sig.avatarPath.isNotEmpty
-                              ? sig.avatarPath
-                              : null,
+                          avatarUrl:
+                              sig.avatarPath.isNotEmpty ? sig.avatarPath : null,
                           skills: sig.skills,
                           interests: sig.interests,
                         );
@@ -1161,14 +1161,14 @@ class _NearbyScreenState extends State<NearbyScreen> {
                                 foregroundColor: NexoraColors.bgSurface,
                                 disabledBackgroundColor:
                                     NexoraColors.bgSurfaceElevated,
-                                disabledForegroundColor:
-                                    NexoraColors.textMuted,
+                                disabledForegroundColor: NexoraColors.textMuted,
                                 minimumSize: const Size(48, 52),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(11),
                                 ),
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 12,
+                                  horizontal: 12,
+                                  vertical: 12,
                                 ),
                               ),
                               onPressed: _busy ? null : _toggleDiscovery,
@@ -1206,7 +1206,8 @@ class _NearbyScreenState extends State<NearbyScreen> {
                                 foregroundColor: NexoraColors.primary,
                                 minimumSize: const Size(66, 52),
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 12,
+                                  horizontal: 14,
+                                  vertical: 12,
                                 ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(11),

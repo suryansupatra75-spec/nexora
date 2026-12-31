@@ -58,7 +58,9 @@ class _MessagesScreenState extends State<MessagesScreen> {
         .toList();
 
     final unreadTotal = widget.networkRepository.acceptedConnections.fold<int>(
-      0, (total, member) => total + widget.networkRepository.unreadCountFrom(member.id),
+      0,
+      (total, member) =>
+          total + widget.networkRepository.unreadCountFrom(member.id),
     );
     return Scaffold(
       appBar: AppBar(title: const Text('Messages')),
@@ -70,21 +72,31 @@ class _MessagesScreenState extends State<MessagesScreen> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Expanded(child: Column(
+                Expanded(
+                    child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(children: [
-                      Container(width: 18, height: 5, color: NexoraColors.secondary),
+                      Container(
+                          width: 18, height: 5, color: NexoraColors.secondary),
                       const SizedBox(width: 6),
-                      Text('${connections.length} conversations', style: const TextStyle(
-                        color: NexoraColors.textSecondary, fontWeight: FontWeight.w600, fontSize: 12,
-                      )),
+                      Text('${connections.length} conversations',
+                          style: const TextStyle(
+                            color: NexoraColors.textSecondary,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12,
+                          )),
                     ]),
                     const SizedBox(height: 5),
-                    const Text('The inbox.', style: TextStyle(
-                      color: NexoraColors.textPrimary, fontFamily: 'NexoraEditorial', fontSize: 31, height: 1.08,
-                      fontWeight: FontWeight.w700, letterSpacing: -1.5,
-                    )),
+                    const Text('The inbox.',
+                        style: TextStyle(
+                          color: NexoraColors.textPrimary,
+                          fontFamily: 'NexoraEditorial',
+                          fontSize: 31,
+                          height: 1.08,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -1.5,
+                        )),
                   ],
                 )),
                 Container(
@@ -93,10 +105,14 @@ class _MessagesScreenState extends State<MessagesScreen> {
                     borderRadius: BorderRadius.circular(99),
                     border: Border.all(color: NexoraColors.borderSubtle),
                   ),
-                  padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
-                  child: Text('$unreadTotal unread', style: const TextStyle(
-                    color: NexoraColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w700,
-                  )),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+                  child: Text('$unreadTotal unread',
+                      style: const TextStyle(
+                        color: NexoraColors.textPrimary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      )),
                 ),
               ],
             ),
@@ -123,104 +139,103 @@ class _MessagesScreenState extends State<MessagesScreen> {
             ),
           ),
           if (connections.isEmpty)
-             const Padding(
-                    padding: EdgeInsets.all(16),
-                    child: NexoraStateCard(
-                      icon: Icons.chat_bubble_outline_rounded,
-                      title: 'No conversations yet',
-                      message:
-                          'Accept a connection request in Network to start a private conversation.',
-                      accentColor: NexoraColors.primary,
-                    ),
-                  )
-                else ListView.separated(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-                    itemCount: connections.length,
-                    separatorBuilder: (_, __) =>
-                        const Divider(height: 1),
-                    itemBuilder: (context, index) {
-                      final member = connections[index];
-                      final thread = widget.networkRepository.messagesWith(
-                        member.id,
-                      );
-                      final lastMessage = thread.isNotEmpty
-                          ? thread.last.body
-                          : member.headline;
-                      final unread = widget.networkRepository.unreadCountFrom(
-                        member.id,
-                      );
-                      return ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                        ),
-                        minVerticalPadding: 14,
-                        leading: ProfileAvatar(
-                          name: member.displayName,
-                          source: member.avatarUrl,
-                          size: 42,
-                          fontSize: 16,
-                        ),
-                        title: Text(
-                          member.displayName,
-                          style: const TextStyle(
-                            color: NexoraColors.textPrimary,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 16,
-                          ),
-                        ),
-                        subtitle: Text(
-                          lastMessage,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: NexoraColors.textSecondary,
-                            fontSize: 13,
-                          ),
-                        ),
-                        trailing: unread > 0
-                            ? Container(
-                                constraints: const BoxConstraints(
-                                  minWidth: 20,
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: NexoraColors.primary,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text(
-                                  '$unread',
-                                  style: const TextStyle(
-                                    color: NexoraColors.bgSurface,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    fontFeatures: [
-                                      FontFeature.tabularFigures(),
-                                    ],
-                                  ),
-                                ),
-                              )
-                            : null,
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => ChatScreen(
-                                member: member,
-                                currentUserId: widget.currentUserId,
-                                networkRepository: widget.networkRepository,
-                                bleService: widget.bleService,
-                                currentProfile: widget.currentProfile,
-                              ),
-                            ),
-                          );
-                        },
-                      );
-                    },
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: NexoraStateCard(
+                icon: Icons.chat_bubble_outline_rounded,
+                title: 'No conversations yet',
+                message:
+                    'Accept a connection request in Network to start a private conversation.',
+                accentColor: NexoraColors.primary,
+              ),
+            )
+          else
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+              itemCount: connections.length,
+              separatorBuilder: (_, __) => const Divider(height: 1),
+              itemBuilder: (context, index) {
+                final member = connections[index];
+                final thread = widget.networkRepository.messagesWith(
+                  member.id,
+                );
+                final lastMessage =
+                    thread.isNotEmpty ? thread.last.body : member.headline;
+                final unread = widget.networkRepository.unreadCountFrom(
+                  member.id,
+                );
+                return ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 4,
                   ),
+                  minVerticalPadding: 14,
+                  leading: ProfileAvatar(
+                    name: member.displayName,
+                    source: member.avatarUrl,
+                    size: 42,
+                    fontSize: 16,
+                  ),
+                  title: Text(
+                    member.displayName,
+                    style: const TextStyle(
+                      color: NexoraColors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                    ),
+                  ),
+                  subtitle: Text(
+                    lastMessage,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: NexoraColors.textSecondary,
+                      fontSize: 13,
+                    ),
+                  ),
+                  trailing: unread > 0
+                      ? Container(
+                          constraints: const BoxConstraints(
+                            minWidth: 20,
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: NexoraColors.primary,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '$unread',
+                            style: const TextStyle(
+                              color: NexoraColors.bgSurface,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        )
+                      : null,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ChatScreen(
+                          member: member,
+                          currentUserId: widget.currentUserId,
+                          networkRepository: widget.networkRepository,
+                          bleService: widget.bleService,
+                          currentProfile: widget.currentProfile,
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
         ],
       ),
     );

@@ -237,7 +237,9 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: isNeed ? NexoraColors.accent : badgeColor.withOpacity(0.14),
+                  color: isNeed
+                      ? NexoraColors.accent
+                      : badgeColor.withOpacity(0.14),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -270,7 +272,11 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(width: 36, height: 5, color: isNeed ? NexoraColors.secondary : NexoraColors.primary),
+                Container(
+                    width: 36,
+                    height: 5,
+                    color:
+                        isNeed ? NexoraColors.secondary : NexoraColors.primary),
                 const SizedBox(height: 12),
                 Text(
                   opp.title,

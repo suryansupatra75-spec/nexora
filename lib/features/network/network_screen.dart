@@ -283,23 +283,33 @@ class _NetworkScreenState extends State<NetworkScreen> {
               ),
               child: Row(
                 children: [
-                  const Expanded(child: Column(
+                  const Expanded(
+                      child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Your circle', style: TextStyle(
-                        color: NexoraColors.bgSurface, fontFamily: 'NexoraPoster', fontSize: 30,
-                        fontWeight: FontWeight.w700, height: 1.05, letterSpacing: -.9,
-                      )),
+                      Text('Your circle',
+                          style: TextStyle(
+                            color: NexoraColors.bgSurface,
+                            fontFamily: 'NexoraPoster',
+                            fontSize: 30,
+                            fontWeight: FontWeight.w700,
+                            height: 1.05,
+                            letterSpacing: -.9,
+                          )),
                       SizedBox(height: 6),
-                      Text('People you meet. Connections you keep.', style: TextStyle(
-                        color: NexoraColors.bgSurface, fontSize: 12, height: 1.3,
-                      )),
+                      Text('People you meet. Connections you keep.',
+                          style: TextStyle(
+                            color: NexoraColors.bgSurface,
+                            fontSize: 12,
+                            height: 1.3,
+                          )),
                     ],
                   )),
                   const SizedBox(width: 12),
                   Container(
                     constraints: const BoxConstraints(minWidth: 68),
-                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 12, horizontal: 10),
                     decoration: BoxDecoration(
                       color: NexoraColors.accent,
                       borderRadius: BorderRadius.circular(12),
@@ -307,12 +317,22 @@ class _NetworkScreenState extends State<NetworkScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text('${widget.networkRepository.acceptedConnections.length}', style: const TextStyle(
-                          color: NexoraColors.textPrimary, fontFamily: 'NexoraPoster', fontSize: 32,
-                          fontWeight: FontWeight.w700, height: 1, letterSpacing: -.8,
-                        )),
+                        Text(
+                            '${widget.networkRepository.acceptedConnections.length}',
+                            style: const TextStyle(
+                              color: NexoraColors.textPrimary,
+                              fontFamily: 'NexoraPoster',
+                              fontSize: 32,
+                              fontWeight: FontWeight.w700,
+                              height: 1,
+                              letterSpacing: -.8,
+                            )),
                         const SizedBox(height: 4),
-                        const Text('Connected', style: TextStyle(color: NexoraColors.textPrimary, fontSize: 10, fontWeight: FontWeight.w600)),
+                        const Text('Connected',
+                            style: TextStyle(
+                                color: NexoraColors.textPrimary,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600)),
                       ],
                     ),
                   ),
@@ -373,8 +393,8 @@ class _NetworkScreenState extends State<NetworkScreen> {
           ),
           const SizedBox(height: 12),
           _showRequests
-            ? _buildRequests(requests)
-            : _buildConnections(connections),
+              ? _buildRequests(requests)
+              : _buildConnections(connections),
         ],
       ),
     );
@@ -405,7 +425,10 @@ class _NetworkScreenState extends State<NetworkScreen> {
           color: NexoraColors.bgSurface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: member.isIncoming ? NexoraColors.primary.withOpacity(.36) : NexoraColors.borderSubtle),
+            side: BorderSide(
+                color: member.isIncoming
+                    ? NexoraColors.primary.withOpacity(.36)
+                    : NexoraColors.borderSubtle),
           ),
           child: InkWell(
             borderRadius: BorderRadius.circular(12),

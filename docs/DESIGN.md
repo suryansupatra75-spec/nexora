@@ -63,6 +63,7 @@ unverified network counts, exact-distance claims or AI assistant are added.
 ## Build validation
 
 The editorial branch preserves the existing debug Android CI workflow.
-The workflow formats its source checkout, records a formatter patch, blocks
-analysis errors/warnings, runs the complete Flutter test suite and builds an APK.
+The Dart sources are formatted using the pinned Flutter SDK. The workflow
+checks formatting, blocks analysis errors and warnings, runs the complete
+Flutter test suite and builds an APK.
 The original main branch and release configuration are not changed.

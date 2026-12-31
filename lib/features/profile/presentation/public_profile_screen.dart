@@ -149,27 +149,27 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(16),
                     child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      ProfilePhotoView(
-                        source: profile.coverUrl,
-                        fit: BoxFit.cover,
-                        cacheWidth: coverCacheWidth,
-                        fallback: const ProfileCoverFallback(),
-                      ),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Colors.transparent,
-                              NexoraColors.bgCanvas.withOpacity(0.2),
-                            ],
+                      fit: StackFit.expand,
+                      children: [
+                        ProfilePhotoView(
+                          source: profile.coverUrl,
+                          fit: BoxFit.cover,
+                          cacheWidth: coverCacheWidth,
+                          fallback: const ProfileCoverFallback(),
+                        ),
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.transparent,
+                                NexoraColors.bgCanvas.withOpacity(0.2),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
                     ),
                   ),
                 ),

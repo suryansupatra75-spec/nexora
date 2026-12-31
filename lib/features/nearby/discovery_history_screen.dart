@@ -263,7 +263,8 @@ class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
                               children: [
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 9, vertical: 5,
+                                    horizontal: 9,
+                                    vertical: 5,
                                   ),
                                   decoration: BoxDecoration(
                                     color: NexoraColors.accent,
@@ -284,7 +285,8 @@ class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Divider(
-                                    color: NexoraColors.primary.withOpacity(0.3),
+                                    color:
+                                        NexoraColors.primary.withOpacity(0.3),
                                   ),
                                 ),
                               ],

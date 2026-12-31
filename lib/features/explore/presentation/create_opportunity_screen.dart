@@ -162,23 +162,31 @@ class _CreateOpportunityScreenState extends State<CreateOpportunityScreen> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.edit_note_rounded, color: NexoraColors.textPrimary, size: 38),
+                      const Icon(Icons.edit_note_rounded,
+                          color: NexoraColors.textPrimary, size: 38),
                       const SizedBox(width: 14),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              _isEditing ? 'Refine your post' : 'Put your idea out there',
+                              _isEditing
+                                  ? 'Refine your post'
+                                  : 'Put your idea out there',
                               style: const TextStyle(
-                                fontFamily: 'NexoraPoster', fontSize: 26, fontWeight: FontWeight.w700,
-                                color: NexoraColors.textPrimary, height: 1.06,
+                                fontFamily: 'NexoraPoster',
+                                fontSize: 26,
+                                fontWeight: FontWeight.w700,
+                                color: NexoraColors.textPrimary,
+                                height: 1.06,
                               ),
                             ),
                             const SizedBox(height: 4),
-                            const Text('Explain what you need or can offer.', style: TextStyle(
-                              color: NexoraColors.textPrimary, fontSize: 12,
-                            )),
+                            const Text('Explain what you need or can offer.',
+                                style: TextStyle(
+                                  color: NexoraColors.textPrimary,
+                                  fontSize: 12,
+                                )),
                           ],
                         ),
                       ),

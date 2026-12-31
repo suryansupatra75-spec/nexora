@@ -246,13 +246,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.notifications_active_outlined, color: NexoraColors.textPrimary, size: 28),
+                  const Icon(Icons.notifications_active_outlined,
+                      color: NexoraColors.textPrimary, size: 28),
                   const SizedBox(width: 12),
-                  const Expanded(child: Text('Your activity', style: TextStyle(
-                    fontFamily: 'NexoraPoster', fontSize: 27, fontWeight: FontWeight.w700, color: NexoraColors.textPrimary,
-                  ))),
+                  const Expanded(
+                      child: Text('Your activity',
+                          style: TextStyle(
+                            fontFamily: 'NexoraPoster',
+                            fontSize: 27,
+                            fontWeight: FontWeight.w700,
+                            color: NexoraColors.textPrimary,
+                          ))),
                   Text('${items.where((item) => !item.isRead).length} unread',
-                    style: const TextStyle(color: NexoraColors.textPrimary, fontWeight: FontWeight.w700)),
+                      style: const TextStyle(
+                          color: NexoraColors.textPrimary,
+                          fontWeight: FontWeight.w700)),
                 ],
               ),
             ),
@@ -267,7 +275,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     'Connection requests, messages, opportunity interests, and skill swaps will appear here.',
               ),
             )
-          else ListView.separated(
+          else
+            ListView.separated(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),
@@ -291,7 +300,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 final busy = _busyIds.contains(item.id);
 
                 return Card(
-                  color: item.isRead ? NexoraColors.bgSurface : NexoraColors.accent.withOpacity(.17),
+                  color: item.isRead
+                      ? NexoraColors.bgSurface
+                      : NexoraColors.accent.withOpacity(.17),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                     side: BorderSide(
