@@ -14,7 +14,7 @@ class WelcomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    final heroHeight = (size.height * 0.56).clamp(360.0, 520.0);
+    final heroHeight = (size.height * 0.56).clamp(360.0, 520.0).toDouble();
 
     return Scaffold(
       backgroundColor: NexoraColors.bgCanvas,
@@ -22,7 +22,8 @@ class WelcomeScreen extends StatelessWidget {
         child: SingleChildScrollView(
           child: SizedBox(
             height: (size.height - MediaQuery.paddingOf(context).vertical)
-                .clamp(680.0, double.infinity),
+                .clamp(680.0, double.infinity)
+                .toDouble(),
             child: Stack(
               children: [
                 // Subtle outlined background poster watermark behind controls.
