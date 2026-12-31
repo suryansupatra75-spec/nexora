@@ -461,55 +461,76 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     final unreadMessages = widget.networkRepository.totalUnreadMessages;
 
     return Scaffold(
+      extendBody: false,
       body: IndexedStack(index: _selectedIndex, children: screens),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: (index) {
-          setState(() => _selectedIndex = index);
-        },
-        destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.radar_outlined),
-            selectedIcon: Icon(Icons.radar_rounded),
-            label: 'Nearby',
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0C1322),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: const Color(0xFF1E293B)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.45),
+                blurRadius: 18,
+                offset: const Offset(0, 6),
+              ),
+            ],
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.explore_outlined),
-            selectedIcon: Icon(Icons.explore_rounded),
-            label: 'Explore',
+          clipBehavior: Clip.antiAlias,
+          child: NavigationBar(
+            backgroundColor: Colors.transparent,
+            selectedIndex: _selectedIndex,
+            onDestinationSelected: (index) {
+              setState(() => _selectedIndex = index);
+            },
+            destinations: [
+              const NavigationDestination(
+                icon: Icon(Icons.radar_outlined),
+                selectedIcon: Icon(Icons.radar_rounded),
+                label: 'Nearby',
+              ),
+              const NavigationDestination(
+                icon: Icon(Icons.explore_outlined),
+                selectedIcon: Icon(Icons.explore_rounded),
+                label: 'Explore',
+              ),
+              NavigationDestination(
+                icon: Badge(
+                  isLabelVisible: incomingCount > 0,
+                  label: Text('$incomingCount'),
+                  child: const Icon(Icons.hub_outlined),
+                ),
+                selectedIcon: Badge(
+                  isLabelVisible: incomingCount > 0,
+                  label: Text('$incomingCount'),
+                  child: const Icon(Icons.hub_rounded),
+                ),
+                label: 'Network',
+              ),
+              NavigationDestination(
+                icon: Badge(
+                  isLabelVisible: unreadMessages > 0,
+                  label: Text('$unreadMessages'),
+                  child: const Icon(Icons.chat_bubble_outline_rounded),
+                ),
+                selectedIcon: Badge(
+                  isLabelVisible: unreadMessages > 0,
+                  label: Text('$unreadMessages'),
+                  child: const Icon(Icons.chat_bubble_rounded),
+                ),
+                label: 'Messages',
+              ),
+              const NavigationDestination(
+                icon: Icon(Icons.person_outline_rounded),
+                selectedIcon: Icon(Icons.person_rounded),
+                label: 'Profile',
+              ),
+            ],
           ),
-          NavigationDestination(
-            icon: Badge(
-              isLabelVisible: incomingCount > 0,
-              label: Text('$incomingCount'),
-              child: const Icon(Icons.hub_outlined),
-            ),
-            selectedIcon: Badge(
-              isLabelVisible: incomingCount > 0,
-              label: Text('$incomingCount'),
-              child: const Icon(Icons.hub_rounded),
-            ),
-            label: 'Network',
-          ),
-          NavigationDestination(
-            icon: Badge(
-              isLabelVisible: unreadMessages > 0,
-              label: Text('$unreadMessages'),
-              child: const Icon(Icons.chat_bubble_outline_rounded),
-            ),
-            selectedIcon: Badge(
-              isLabelVisible: unreadMessages > 0,
-              label: Text('$unreadMessages'),
-              child: const Icon(Icons.chat_bubble_rounded),
-            ),
-            label: 'Messages',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.person_outline_rounded),
-            selectedIcon: Icon(Icons.person_rounded),
-            label: 'Profile',
-          ),
-        ],
+        ),
       ),
     );
   }

@@ -973,108 +973,223 @@ class _NearbyScreenState extends State<NearbyScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFF0E1B3B),
+                  NexoraColors.bgSurface,
+                  Color(0xFF141132),
+                ],
+              ),
+              border: Border.all(
+                color: isActive
+                    ? NexoraColors.primary.withOpacity(0.45)
+                    : NexoraColors.borderSubtle,
+              ),
+            ),
+            child: Stack(
+              children: [
+                const Positioned(
+                  left: -6,
+                  top: 38,
+                  child: IgnorePointer(
+                    child: Text(
+                      'NEARBY',
+                      style: TextStyle(
+                        color: Color(0x0DFFFFFF),
+                        fontSize: 72,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -3.0,
+                        height: 0.9,
+                      ),
                     ),
-                    decoration: BoxDecoration(
-                      color: statusColor.withOpacity(0.10),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: statusColor,
-                            shape: BoxShape.circle,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+                  child: Column(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: statusColor.withOpacity(0.14),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: statusColor,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 7),
+                            Text(
+                              statusLabel,
+                              style: TextStyle(
+                                color: statusColor,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      LivingRadarOrbs(
+                        isActive: isActive,
+                        isTabVisible: widget.isTabVisible,
+                        signals: radarSignals,
+                        onSignalTap: (sig) {
+                          if (!sig.hasPreview) return;
+                          final profile = UserProfile(
+                            id: peerIdOf(sig),
+                            displayName: sig.displayName.trim(),
+                            headline: sig.headline,
+                            bio: sig.bio,
+                            roleLabel: sig.roleLabel,
+                            statusLabel: sig.statusLabel,
+                            availabilityTag: sig.availabilityTag,
+                            handle: sig.handle,
+                            avatarUrl: sig.avatarPath.isNotEmpty
+                                ? sig.avatarPath
+                                : null,
+                            skills: sig.skills,
+                            interests: sig.interests,
+                          );
+                          _openPublicProfile(
+                            profile,
+                            _sharedInterestsFor(profile),
+                            ephemeralId: sig.ephemeralId,
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: NexoraColors.bgCanvas.withOpacity(0.55),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: NexoraColors.borderSubtle,
                           ),
                         ),
-                        const SizedBox(width: 7),
-                        Text(
-                          statusLabel,
+                        child: const Text(
+                          'Uses rotating temporary IDs. '
+                          'No personal info broadcast.',
+                          textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: statusColor,
-                            fontSize: 12,
+                            color: NexoraColors.textSecondary,
+                            fontSize: 11,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  LivingRadarOrbs(
-                    isActive: isActive,
-                    isTabVisible: widget.isTabVisible,
-                    signals: radarSignals,
-                    onSignalTap: (sig) {
-                      if (!sig.hasPreview) return;
-                      final profile = UserProfile(
-                        id: peerIdOf(sig),
-                        displayName: sig.displayName.trim(),
-                        headline: sig.headline,
-                        bio: sig.bio,
-                        roleLabel: sig.roleLabel,
-                        statusLabel: sig.statusLabel,
-                        availabilityTag: sig.availabilityTag,
-                        handle: sig.handle,
-                        avatarUrl:
-                            sig.avatarPath.isNotEmpty ? sig.avatarPath : null,
-                        skills: sig.skills,
-                        interests: sig.interests,
-                      );
-                      _openPublicProfile(
-                        profile,
-                        _sharedInterestsFor(profile),
-                        ephemeralId: sig.ephemeralId,
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Uses rotating temporary IDs. No personal info broadcast.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: NexoraColors.textSecondary,
-                      fontSize: 12,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: _busy ? null : _toggleDiscovery,
-                          icon: Icon(
-                            isActive
-                                ? Icons.pause_rounded
-                                : Icons.radar_rounded,
-                          ),
-                          label: Text(
-                            isActive ? 'Pause Discovery' : 'Start Discovery',
-                          ),
-                        ),
                       ),
-                      if (_state == DiscoveryState.active ||
-                          _state == DiscoveryState.paused) ...[
-                        const SizedBox(width: 10),
-                        OutlinedButton(
-                          onPressed: _busy ? null : _stopDiscovery,
-                          child: const Text('Stop'),
-                        ),
-                      ],
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Material(
+                              color: isActive
+                                  ? NexoraColors.bgSurfaceElevated
+                                  : NexoraColors.primary,
+                              borderRadius: BorderRadius.circular(999),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(999),
+                                onTap: _busy ? null : _toggleDiscovery,
+                                child: Container(
+                                  height: 54,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: isActive
+                                        ? Border.all(
+                                            color: NexoraColors.primary
+                                                .withOpacity(0.5),
+                                          )
+                                        : null,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 38,
+                                        height: 38,
+                                        decoration: const BoxDecoration(
+                                          color: NexoraColors.bgCanvas,
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: Icon(
+                                          isActive
+                                              ? Icons.pause_rounded
+                                              : Icons.radar_rounded,
+                                          color: NexoraColors.accent,
+                                          size: 19,
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: Text(
+                                          isActive
+                                              ? 'Pause Discovery'
+                                              : 'Start Discovery',
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(
+                                        width: 34,
+                                        child: Icon(
+                                          Icons.arrow_forward_rounded,
+                                          color: Colors.white,
+                                          size: 18,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (_state == DiscoveryState.active ||
+                              _state == DiscoveryState.paused) ...[
+                            const SizedBox(width: 8),
+                            OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(64, 54),
+                                shape: const StadiumBorder(),
+                                side: const BorderSide(
+                                  color: NexoraColors.borderSubtle,
+                                ),
+                              ),
+                              onPressed: _busy ? null : _stopDiscovery,
+                              child: const Text('Stop'),
+                            ),
+                          ],
+                        ],
+                      ),
                     ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
           if (_state == DiscoveryState.permissionDenied) ...[
