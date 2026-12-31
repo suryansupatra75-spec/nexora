@@ -102,8 +102,9 @@ class _ExperienceEducationScreenState extends State<ExperienceEducationScreen> {
                   'Experience',
                   style: TextStyle(
                     color: NexoraColors.textPrimary,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
+                    fontFamily: 'NexoraEditorial',
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -160,8 +161,9 @@ class _ExperienceEducationScreenState extends State<ExperienceEducationScreen> {
                   'Education',
                   style: TextStyle(
                     color: NexoraColors.textPrimary,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
+                    fontFamily: 'NexoraEditorial',
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),

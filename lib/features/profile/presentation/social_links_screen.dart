@@ -101,15 +101,26 @@ class _SocialLinksScreenState extends State<SocialLinksScreen> {
                 final link = _links[index];
                 return Card(
                   child: ListTile(
-                    leading: Icon(
-                      link.isVisible
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined,
-                      color: link.isVisible
-                          ? NexoraColors.primary
-                          : NexoraColors.textMuted,
+                    leading: CircleAvatar(
+                      backgroundColor: link.isVisible
+                          ? NexoraColors.primarySoft
+                          : NexoraColors.bgSurfaceElevated,
+                      child: Icon(
+                        link.isVisible
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                        color: link.isVisible
+                            ? NexoraColors.primary
+                            : NexoraColors.textMuted,
+                      ),
                     ),
-                    title: Text(link.label),
+                    title: Text(
+                      link.label,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: NexoraColors.textPrimary,
+                      ),
+                    ),
                     subtitle: Text(
                       '${link.platform.label} · ${link.url}',
                       maxLines: 1,

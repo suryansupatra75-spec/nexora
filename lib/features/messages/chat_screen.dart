@@ -201,6 +201,8 @@ class _ChatScreenState extends State<ChatScreen> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: NexoraColors.bgSurface,
+        elevation: 0,
+        shape: const Border(bottom: BorderSide(color: NexoraColors.borderSubtle)),
         title: Row(
           children: [
             ProfileAvatar(
@@ -219,8 +221,8 @@ class _ChatScreenState extends State<ChatScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const Text(
@@ -289,13 +291,23 @@ class _ChatScreenState extends State<ChatScreen> {
                     ? const Center(
                         child: Padding(
                           padding: EdgeInsets.all(24),
-                          child: Text(
-                            'Say hello and start a meaningful conversation.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: NexoraColors.textSecondary,
-                              fontSize: 14,
-                            ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.chat_bubble_outline_rounded, size: 40, color: NexoraColors.primary),
+                              SizedBox(height: 12),
+                              Text(
+                                'Say hello and start a meaningful conversation.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: 'NexoraEditorial',
+                                  color: NexoraColors.textPrimary,
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.w700,
+                                  height: 1.25,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       )
@@ -331,8 +343,13 @@ class _ChatScreenState extends State<ChatScreen> {
                                   decoration: BoxDecoration(
                                     color: isMine
                                         ? NexoraColors.primary
-                                        : NexoraColors.bgSurfaceElevated,
-                                    borderRadius: BorderRadius.circular(16),
+                                        : NexoraColors.bgSurface,
+                                    borderRadius: BorderRadius.only(
+                                      topLeft: const Radius.circular(16),
+                                      topRight: const Radius.circular(16),
+                                      bottomLeft: Radius.circular(isMine ? 16 : 4),
+                                      bottomRight: Radius.circular(isMine ? 4 : 16),
+                                    ),
                                     border: isMine
                                         ? null
                                         : Border.all(
@@ -341,10 +358,10 @@ class _ChatScreenState extends State<ChatScreen> {
                                   ),
                                   child: Text(
                                     msg.body,
-                                    style: const TextStyle(
-                                      color: NexoraColors.textPrimary,
-                                      fontSize: 14,
-                                      height: 1.35,
+                                    style: TextStyle(
+                                      color: isMine ? NexoraColors.bgSurface : NexoraColors.textPrimary,
+                                      fontSize: 15,
+                                      height: 1.42,
                                     ),
                                   ),
                                 ),
@@ -407,7 +424,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       onPressed: _sending ? null : _send,
                       style: IconButton.styleFrom(
                         backgroundColor: NexoraColors.primary,
-                        foregroundColor: Colors.white,
+                        foregroundColor: NexoraColors.bgSurface,
                         minimumSize: const Size(48, 48),
                       ),
                       icon: const Icon(Icons.send_rounded),

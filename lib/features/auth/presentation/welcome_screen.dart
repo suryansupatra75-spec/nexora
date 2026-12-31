@@ -1,355 +1,226 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/nexora_colors.dart';
+import '../../../core/widgets/nexora_logo.dart';
 import '../domain/auth_models.dart';
+import 'editorial_hero.dart';
 import 'login_screen.dart';
 import 'signup_screen.dart';
 
-/// Bold yellow & black editorial poster Welcome screen with layered characters.
+/// Editorial welcome page with a real-world illustration and opt-in discovery.
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key, required this.authRepository});
 
   final AuthRepository authRepository;
 
+  void _join(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SignupScreen(authRepository: authRepository),
+      ),
+    );
+  }
+
+  void _login(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => LoginScreen(authRepository: authRepository),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
-    final heroHeight = (size.height * 0.56).clamp(360.0, 520.0).toDouble();
-
+    final heroHeight = (MediaQuery.sizeOf(context).height * .31)
+        .clamp(175.0, 280.0)
+        .toDouble();
     return Scaffold(
       backgroundColor: NexoraColors.bgCanvas,
       body: SafeArea(
         child: SingleChildScrollView(
-          child: SizedBox(
-            height: (size.height - MediaQuery.paddingOf(context).vertical)
-                .clamp(680.0, double.infinity)
-                .toDouble(),
-            child: Stack(
-              children: [
-                // Subtle outlined background poster watermark behind controls.
-                const Positioned(
-                  left: -10,
-                  right: -10,
-                  bottom: 16,
-                  child: IgnorePointer(
-                    child: Opacity(
-                      opacity: 0.09,
-                      child: Column(
-                        children: [
-                          Text(
-                            'NEARBY?',
-                            style: TextStyle(
-                              color: NexoraColors.textPrimary,
-                              fontSize: 82,
-                              fontWeight: FontWeight.w900,
-                              height: 0.86,
-                              letterSpacing: -3,
-                            ),
-                          ),
-                          Text(
-                            'NEXORA',
-                            style: TextStyle(
-                              color: NexoraColors.textPrimary,
-                              fontSize: 82,
-                              fontWeight: FontWeight.w900,
-                              height: 0.86,
-                              letterSpacing: -3,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                // Main poster composition.
-                Column(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 540),
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Top bar: location/BLE pill + bold NEXORA. wordmark.
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 10, 18, 0),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: NexoraColors.bgSurfaceElevated,
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
-                                color: NexoraColors.borderSubtle,
-                              ),
-                            ),
-                            child: const Text(
-                              'NEARBY · BLE OFF ▾',
-                              style: TextStyle(
-                                color: NexoraColors.textPrimary,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ),
-                          const Text(
+                    Row(
+                      children: [
+                        const NexoraLogo(size: 32),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text(
                             'NEXORA.',
                             style: TextStyle(
                               color: NexoraColors.textPrimary,
-                              fontSize: 28,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: -1.2,
+                              fontFamily: 'NexoraPoster',
+                              fontSize: 26,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -1.4,
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                    // Layered headline + streetwear anime character cutout.
-                    SizedBox(
-                      height: heroHeight,
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          const Positioned(
-                            left: 16,
-                            right: 16,
-                            top: 8,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'NEARBY?',
-                                  style: TextStyle(
-                                    color: NexoraColors.textPrimary,
-                                    fontSize: 66,
-                                    fontWeight: FontWeight.w900,
-                                    height: 0.88,
-                                    letterSpacing: -2.8,
-                                  ),
-                                ),
-                                Text(
-                                  'MEET',
-                                  style: TextStyle(
-                                    color: NexoraColors.textPrimary,
-                                    fontSize: 68,
-                                    fontWeight: FontWeight.w900,
-                                    height: 0.88,
-                                    letterSpacing: -2.8,
-                                  ),
-                                ),
-                              ],
-                            ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 7,
                           ),
-                          // Giant bottom word peeking behind characters.
-                          const Positioned(
-                            left: 16,
-                            right: 16,
-                            bottom: 0,
-                            child: Text(
-                              'REAL.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: Color(0xFFFFE54C),
-                                fontSize: 82,
-                                fontWeight: FontWeight.w900,
-                                height: 0.85,
-                                letterSpacing: -3.2,
+                          decoration: BoxDecoration(
+                            color: NexoraColors.bgSurface,
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(color: NexoraColors.borderSubtle),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.bluetooth_disabled_rounded, size: 14),
+                              SizedBox(width: 5),
+                              Text(
+                                'Discovery off',
+                                style: TextStyle(
+                                  color: NexoraColors.textSecondary,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
-                            ),
+                            ],
                           ),
-                          // Custom editorial character illustration cutout.
-                          Positioned.fill(
-                            top: 44,
-                            child: Image.asset(
-                              'assets/images/nexora_creators.png',
-                              fit: BoxFit.contain,
-                              alignment: Alignment.bottomCenter,
-                            ),
-                          ),
-                        ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 26),
+                    const Text(
+                      'NEARBY?',
+                      style: TextStyle(
+                        color: NexoraColors.primary,
+                        fontFamily: 'NexoraHand',
+                        fontSize: 26,
+                        height: 1,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const Spacer(),
-                    // Bottom translucent yellow info pill card.
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 14,
-                        ),
-                        decoration: BoxDecoration(
-                          color: NexoraColors.bgSurface.withOpacity(0.92),
-                          borderRadius: BorderRadius.circular(28),
-                          border: Border.all(
-                            color: Colors.white.withOpacity(0.45),
-                          ),
-                        ),
-                        child: const Text(
-                          'IN-ROOM RADAR · ROTATING IDS ·\n'
-                          'OFFLINE BLE · ONLINE SYNC',
-                          style: TextStyle(
-                            color: NexoraColors.textPrimary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                            height: 1.35,
-                            letterSpacing: 0.3,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    // Dual split pill buttons.
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                    const SizedBox(height: 2),
+                    const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
                       child: Row(
                         children: [
-                          Expanded(
-                            child: GestureDetector(
-                              onTap: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => SignupScreen(
-                                      authRepository: authRepository,
-                                    ),
-                                  ),
-                                );
-                              },
-                              child: Container(
-                                height: 42,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: NexoraColors.primary,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: const Text(
-                                  'JOIN NOW',
-                                  style: TextStyle(
-                                    color: NexoraColors.bgCanvas,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 0.6,
-                                  ),
-                                ),
-                              ),
+                          Text(
+                            'MEET',
+                            style: TextStyle(
+                              color: NexoraColors.textPrimary,
+                              fontFamily: 'NexoraPoster',
+                              fontSize: 86,
+                              height: .92,
+                              letterSpacing: -1.4,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: GestureDetector(
-                              onTap: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => LoginScreen(
-                                      authRepository: authRepository,
-                                    ),
-                                  ),
-                                );
-                              },
-                              child: Container(
-                                height: 42,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: NexoraColors.bgSurfaceElevated,
-                                  borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(
-                                    color: Colors.white.withOpacity(0.55),
-                                  ),
-                                ),
-                                child: const Text(
-                                  'LOG IN',
-                                  style: TextStyle(
-                                    color: NexoraColors.textPrimary,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 0.6,
-                                  ),
-                                ),
-                              ),
+                          SizedBox(width: 13),
+                          Text(
+                            'REAL.',
+                            style: TextStyle(
+                              color: NexoraColors.primary,
+                              fontFamily: 'NexoraPoster',
+                              fontSize: 86,
+                              height: .92,
+                              letterSpacing: -1.4,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    // Signature dark oversized action pill CTA.
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Material(
-                        color: NexoraColors.primary,
-                        borderRadius: BorderRadius.circular(999),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(999),
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => SignupScreen(
-                                  authRepository: authRepository,
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Meet people, share skills and find opportunities in the places you already go.',
+                      style: TextStyle(
+                        color: NexoraColors.textSecondary,
+                        fontSize: 15,
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    EditorialHero(height: heroHeight),
+                    const SizedBox(height: 18),
+                    SizedBox(
+                      height: 56,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: NexoraColors.primary,
+                          foregroundColor: NexoraColors.bgSurface,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                        ),
+                        onPressed: () => _join(context),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 32,
+                              height: 32,
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: NexoraColors.accent,
+                              ),
+                              child: const Icon(
+                                Icons.radar_rounded,
+                                color: NexoraColors.textPrimary,
+                                size: 19,
+                              ),
+                            ),
+                            const Expanded(
+                              child: Text(
+                                'Get Started',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
-                            );
-                          },
-                          child: Container(
-                            height: 58,
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 40,
-                                  height: 40,
-                                  decoration: const BoxDecoration(
-                                    color: NexoraColors.bgCanvas,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(
-                                    Icons.radar_rounded,
-                                    color: NexoraColors.primary,
-                                    size: 20,
-                                  ),
-                                ),
-                                const Expanded(
-                                  child: Text(
-                                    'Get Started',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      color: NexoraColors.bgCanvas,
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w900,
-                                      letterSpacing: 0.4,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(
-                                  width: 40,
-                                  child: Icon(
-                                    Icons.arrow_forward_rounded,
-                                    color: NexoraColors.bgCanvas,
-                                    size: 22,
-                                  ),
-                                ),
-                              ],
                             ),
-                          ),
+                            const Icon(Icons.arrow_forward_rounded, size: 22),
+                          ],
                         ),
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Discovery is always OFF by default.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: NexoraColors.textSecondary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
+                    OutlinedButton(
+                      onPressed: () => _login(context),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(50),
+                        side: const BorderSide(color: NexoraColors.textPrimary),
                       ),
+                      child: const Text('LOG IN'),
                     ),
                     const SizedBox(height: 12),
+                    const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.shield_outlined,
+                          color: NexoraColors.textSecondary,
+                          size: 15,
+                        ),
+                        SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            'Discovery is always OFF by default.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: NexoraColors.textSecondary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
-              ],
+              ),
             ),
-          ),
         ),
       ),
     );

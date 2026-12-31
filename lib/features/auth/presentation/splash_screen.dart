@@ -70,9 +70,10 @@ class _SplashScreenState extends State<SplashScreen>
                       'NEXORA',
                       style: TextStyle(
                         color: NexoraColors.textPrimary,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 3.2,
+                        fontFamily: 'NexoraPoster',
+                        fontSize: 58,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.0,
                         height: 1.2,
                       ),
                     ),

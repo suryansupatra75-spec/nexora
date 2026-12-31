@@ -9,7 +9,7 @@ import 'presentation/create_opportunity_screen.dart';
 import 'presentation/opportunity_detail_screen.dart';
 import 'presentation/skill_exchange_screen.dart';
 
-/// Tab 2: Explore — calm Opportunity Radar with bookmarking and filters.
+/// Tab 2: Opportunity Radar — editorial browsable feed with bookmarks and filters.
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({
     super.key,
@@ -194,8 +194,67 @@ class _ExploreScreenState extends State<ExploreScreen> {
           ),
         ],
       ),
-      body: Column(
+      body: ListView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: NexoraColors.accent,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: NexoraColors.textPrimary),
+                boxShadow: const [
+                  BoxShadow(color: NexoraColors.primary, offset: Offset(3, 3)),
+                ],
+              ),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Opportunity Radar', style: TextStyle(
+                          color: NexoraColors.textPrimary,
+                          fontSize: 31,
+                          fontFamily: 'NexoraPoster',
+                          fontWeight: FontWeight.w700,
+                          height: 1.04,
+                          letterSpacing: -1.1,
+                        )),
+                        SizedBox(height: 7),
+                        Text('Find a collaborator or offer what you do best.',
+                          style: TextStyle(color: NexoraColors.textPrimary, fontSize: 12, height: 1.35)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.asset(
+                      'assets/images/nexora_editorial_exchange.jpg',
+                      width: 104,
+                      height: 92,
+                      fit: BoxFit.cover,
+                      alignment: Alignment.center,
+                      excludeFromSemantics: true,
+                      errorBuilder: (_, __, ___) => Container(
+                        width: 104,
+                        height: 92,
+                        color: NexoraColors.primary,
+                        child: const Icon(
+                          Icons.campaign_outlined,
+                          color: NexoraColors.bgSurface,
+                          size: 33,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
             child: TextField(
@@ -243,7 +302,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   label: const Text('I NEED'),
                   showCheckmark: false,
                   selected: !_savedOnly && _kindFilter == OpportunityKind.need,
-                  selectedColor: NexoraColors.secondary.withOpacity(0.18),
+                  selectedColor: NexoraColors.accent,
                   onSelected: (_) => setState(() {
                     _savedOnly = false;
                     _kindFilter = OpportunityKind.need;
@@ -303,9 +362,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          Expanded(
-            child: filtered.isEmpty
-                ? Padding(
+          if (filtered.isEmpty)
+            Padding(
                     padding: const EdgeInsets.all(16),
                     child: _savedOnly
                         ? NexoraStateCard(
@@ -330,7 +388,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
                             onAction: _openCreate,
                           ),
                   )
-                : ListView.separated(
+                else ListView.separated(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                     itemCount: filtered.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 10),
@@ -338,11 +398,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       final opp = filtered[index];
                       final isNeed = opp.kind == OpportunityKind.need;
                       final badgeBg = isNeed
-                          ? NexoraColors.secondary.withOpacity(0.14)
-                          : NexoraColors.primary.withOpacity(0.14);
+                          ? NexoraColors.accent
+                          : NexoraColors.primary.withOpacity(0.12);
                       final badgeFg = isNeed
-                          ? const Color(0xFFA78BFA)
-                          : NexoraColors.primaryHover;
+                          ? NexoraColors.textPrimary
+                          : NexoraColors.primary;
                       final isMine = opp.authorId == widget.currentUserId;
                       final hasInterest = interested.contains(opp.id);
                       final isSaved = saved.contains(opp.id);
@@ -376,7 +436,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       );
                     },
                   ),
-          ),
         ],
       ),
     );
@@ -486,10 +545,11 @@ class _OpportunityCard extends StatelessWidget {
                 opp.title,
                 style: const TextStyle(
                   color: NexoraColors.textPrimary,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  height: 1.25,
-                  letterSpacing: -0.15,
+                  fontFamily: 'NexoraEditorial',
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  height: 1.15,
+                  letterSpacing: -.45,
                 ),
               ),
               const SizedBox(height: 5),
@@ -597,7 +657,7 @@ class _OpportunityCard extends StatelessWidget {
                               ),
                               textStyle: const TextStyle(
                                 fontSize: 12,
-                                fontWeight: FontWeight.w500,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                             onPressed: onToggleInterest,

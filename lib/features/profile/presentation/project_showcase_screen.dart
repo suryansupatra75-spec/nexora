@@ -111,8 +111,10 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
                                 p.title,
                                 style: const TextStyle(
                                   color: NexoraColors.textPrimary,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
+                                  fontFamily: 'NexoraEditorial',
+                                  fontSize: 23,
+                                  height: 1.15,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
@@ -169,7 +171,7 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      color: NexoraColors.accent,
+                                      color: NexoraColors.primary,
                                       fontSize: 12,
                                     ),
                                   ),

@@ -418,8 +418,9 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
                 'Gallery',
                 style: TextStyle(
                   color: NexoraColors.textPrimary,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
+                  fontFamily: 'NexoraEditorial',
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(width: 8),
@@ -547,7 +548,7 @@ class _LivePreviewCard extends StatelessWidget {
                               end: Alignment.bottomCenter,
                               colors: [
                                 Colors.transparent,
-                                NexoraColors.bgCanvas.withOpacity(0.55),
+                                NexoraColors.bgCanvas.withOpacity(0.16),
                               ],
                             ),
                           ),
@@ -641,8 +642,9 @@ class _LivePreviewCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: NexoraColors.textPrimary,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
+                          fontFamily: 'NexoraEditorial',
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -692,13 +694,13 @@ class _SmallOverlayPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: NexoraColors.bgCanvas.withOpacity(0.72),
+      color: NexoraColors.bgSurface,
       borderRadius: BorderRadius.circular(999),
       child: InkWell(
         borderRadius: BorderRadius.circular(999),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -776,7 +778,7 @@ class _GalleryTile extends StatelessWidget {
                   width: 24,
                   height: 24,
                   decoration: BoxDecoration(
-                    color: NexoraColors.bgCanvas.withOpacity(0.72),
+                    color: NexoraColors.bgSurface,
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(

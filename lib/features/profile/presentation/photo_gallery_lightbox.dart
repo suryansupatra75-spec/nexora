@@ -108,9 +108,10 @@ class _PhotoGalleryLightboxState extends State<PhotoGalleryLightbox> {
     }
 
     return Scaffold(
-      backgroundColor: NexoraColors.bgCanvas,
+      backgroundColor: NexoraColors.primary,
       appBar: AppBar(
-        backgroundColor: NexoraColors.bgCanvas,
+        backgroundColor: NexoraColors.primary,
+        foregroundColor: NexoraColors.bgSurface,
         leading: IconButton(
           tooltip: 'Close',
           onPressed: () => Navigator.of(context).pop(),
@@ -119,7 +120,7 @@ class _PhotoGalleryLightboxState extends State<PhotoGalleryLightbox> {
         title: Text(
           '${_currentIndex + 1} / ${_photos.length}',
           style: const TextStyle(
-            color: NexoraColors.textSecondary,
+            color: NexoraColors.bgSurface,
             fontSize: 15,
             fontWeight: FontWeight.w500,
           ),
@@ -246,13 +247,13 @@ class _MissingPhotoState extends StatelessWidget {
       children: [
         Icon(
           Icons.broken_image_outlined,
-          color: NexoraColors.textMuted,
+          color: NexoraColors.bgSurface,
           size: 40,
         ),
         SizedBox(height: 8),
         Text(
           'Photo unavailable',
-          style: TextStyle(color: NexoraColors.textMuted, fontSize: 13),
+          style: TextStyle(color: NexoraColors.bgSurface, fontSize: 13),
         ),
       ],
     );

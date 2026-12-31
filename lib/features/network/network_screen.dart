@@ -270,8 +270,56 @@ class _NetworkScreenState extends State<NetworkScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Network')),
-      body: Column(
+      body: ListView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+              decoration: BoxDecoration(
+                color: NexoraColors.primary,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Row(
+                children: [
+                  const Expanded(child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Your circle', style: TextStyle(
+                        color: NexoraColors.bgSurface, fontFamily: 'NexoraPoster', fontSize: 30,
+                        fontWeight: FontWeight.w700, height: 1.05, letterSpacing: -.9,
+                      )),
+                      SizedBox(height: 6),
+                      Text('People you meet. Connections you keep.', style: TextStyle(
+                        color: NexoraColors.bgSurface, fontSize: 12, height: 1.3,
+                      )),
+                    ],
+                  )),
+                  const SizedBox(width: 12),
+                  Container(
+                    constraints: const BoxConstraints(minWidth: 68),
+                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+                    decoration: BoxDecoration(
+                      color: NexoraColors.accent,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('${widget.networkRepository.acceptedConnections.length}', style: const TextStyle(
+                          color: NexoraColors.textPrimary, fontFamily: 'NexoraPoster', fontSize: 32,
+                          fontWeight: FontWeight.w700, height: 1, letterSpacing: -.8,
+                        )),
+                        const SizedBox(height: 4),
+                        const Text('Connected', style: TextStyle(color: NexoraColors.textPrimary, fontSize: 10, fontWeight: FontWeight.w600)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: TextField(
@@ -299,7 +347,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
               padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(
                 color: NexoraColors.bgSurface,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: NexoraColors.borderSubtle),
               ),
               child: Row(
@@ -324,11 +372,9 @@ class _NetworkScreenState extends State<NetworkScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          Expanded(
-            child: _showRequests
-                ? _buildRequests(requests)
-                : _buildConnections(connections),
-          ),
+          _showRequests
+            ? _buildRequests(requests)
+            : _buildConnections(connections),
         ],
       ),
     );
@@ -348,12 +394,19 @@ class _NetworkScreenState extends State<NetworkScreen> {
     }
 
     return ListView.separated(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
       padding: const EdgeInsets.all(16),
       itemCount: requests.length,
       separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final member = requests[index];
         return Card(
+          color: NexoraColors.bgSurface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: member.isIncoming ? NexoraColors.primary.withOpacity(.36) : NexoraColors.borderSubtle),
+          ),
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
             onTap: () => _openRequestProfile(member),
@@ -379,8 +432,8 @@ class _NetworkScreenState extends State<NetworkScreen> {
                               member.displayName,
                               style: const TextStyle(
                                 color: NexoraColors.textPrimary,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 17,
                               ),
                             ),
                             if (member.headline.isNotEmpty)
@@ -464,15 +517,17 @@ class _NetworkScreenState extends State<NetworkScreen> {
     }
 
     return ListView.separated(
-      padding: const EdgeInsets.only(bottom: 16),
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       itemCount: connections.length,
-      separatorBuilder: (_, __) => const Divider(height: 1, indent: 68),
+      separatorBuilder: (_, __) => const Divider(height: 1),
       itemBuilder: (context, index) {
         final member = connections[index];
         return ListTile(
           contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 2,
+            horizontal: 4,
+            vertical: 8,
           ),
           onTap: () {
             Navigator.of(context).push(
@@ -578,7 +633,7 @@ class _SegmentButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? NexoraColors.bgSurfaceElevated : Colors.transparent,
+      color: selected ? NexoraColors.primary : Colors.transparent,
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
@@ -596,7 +651,7 @@ class _SegmentButton extends StatelessWidget {
             label,
             style: TextStyle(
               color: selected
-                  ? NexoraColors.textPrimary
+                  ? NexoraColors.bgSurface
                   : NexoraColors.textSecondary,
               fontSize: 13,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w500,

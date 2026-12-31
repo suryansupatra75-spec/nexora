@@ -233,8 +233,32 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             ),
         ],
       ),
-      body: items.isEmpty
-          ? const Padding(
+      body: ListView(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 13),
+              decoration: BoxDecoration(
+                color: NexoraColors.accent,
+                borderRadius: BorderRadius.circular(15),
+                border: Border.all(color: NexoraColors.borderSubtle),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.notifications_active_outlined, color: NexoraColors.textPrimary, size: 28),
+                  const SizedBox(width: 12),
+                  const Expanded(child: Text('Your activity', style: TextStyle(
+                    fontFamily: 'NexoraPoster', fontSize: 27, fontWeight: FontWeight.w700, color: NexoraColors.textPrimary,
+                  ))),
+                  Text('${items.where((item) => !item.isRead).length} unread',
+                    style: const TextStyle(color: NexoraColors.textPrimary, fontWeight: FontWeight.w700)),
+                ],
+              ),
+            ),
+          ),
+          if (items.isEmpty)
+            const Padding(
               padding: EdgeInsets.all(16),
               child: NexoraStateCard(
                 icon: Icons.notifications_none_rounded,
@@ -243,7 +267,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     'Connection requests, messages, opportunity interests, and skill swaps will appear here.',
               ),
             )
-          : ListView.separated(
+          else ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),
               itemCount: items.length,
               separatorBuilder: (_, __) => const SizedBox(height: 10),
@@ -265,6 +291,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 final busy = _busyIds.contains(item.id);
 
                 return Card(
+                  color: item.isRead ? NexoraColors.bgSurface : NexoraColors.accent.withOpacity(.17),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                     side: BorderSide(
@@ -297,7 +324,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           leading: CircleAvatar(
                             backgroundColor: item.isRead
                                 ? NexoraColors.bgSurfaceElevated
-                                : NexoraColors.primary.withOpacity(0.18),
+                                : NexoraColors.accent,
                             child: Icon(
                               _iconFor(item.category),
                               color: item.isRead
@@ -409,6 +436,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 );
               },
             ),
+        ],
+      ),
     );
   }
 }

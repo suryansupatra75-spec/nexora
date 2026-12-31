@@ -101,7 +101,11 @@ class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: NexoraColors.bgSurfaceElevated,
+        backgroundColor: NexoraColors.bgSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: NexoraColors.primary, width: 1.2),
+        ),
         title: const Text('Clear discovery history?'),
         content: const Text(
           'Removes all locally saved nearby encounter timestamps from this phone.',
@@ -137,23 +141,79 @@ class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Recently Seen'),
+        title: const Text(
+          'Recently Seen',
+          style: TextStyle(
+            fontFamily: 'NexoraPoster',
+            fontSize: 28,
+            fontWeight: FontWeight.w800,
+            color: NexoraColors.primary,
+          ),
+        ),
         actions: [
           if (_signals.isNotEmpty)
-            TextButton(onPressed: _confirmClear, child: const Text('Clear')),
+            TextButton(
+              onPressed: _confirmClear,
+              style: TextButton.styleFrom(
+                foregroundColor: NexoraColors.primary,
+              ),
+              child: const Text('Clear'),
+            ),
         ],
       ),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
             child: TextField(
               controller: _searchCtrl,
               onChanged: (_) => setState(() {}),
               decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search_rounded),
+                prefixIcon: Icon(
+                  Icons.search_rounded,
+                  color: NexoraColors.primary,
+                ),
                 hintText: 'Search people you passed...',
+                filled: true,
+                fillColor: NexoraColors.bgSurface,
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(10)),
+                  borderSide: BorderSide(
+                    color: NexoraColors.primary,
+                    width: 1.1,
+                  ),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(10)),
+                  borderSide: BorderSide(
+                    color: NexoraColors.primary,
+                    width: 1.7,
+                  ),
+                ),
               ),
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(18, 4, 18, 14),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.lock_outline_rounded,
+                  color: NexoraColors.primary,
+                  size: 15,
+                ),
+                SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    'Encounter timestamps are saved on this phone.',
+                    style: TextStyle(
+                      color: NexoraColors.textSecondary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           Expanded(
@@ -170,7 +230,7 @@ class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                     itemCount: visible.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    separatorBuilder: (_, __) => const SizedBox(height: 18),
                     itemBuilder: (context, index) {
                       final sig = visible[index];
                       final normName = sig.displayName
@@ -198,14 +258,36 @@ class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Padding(
-                            padding: const EdgeInsets.only(left: 4, bottom: 4),
-                            child: Text(
-                              _formatDate(sig.seenAt),
-                              style: const TextStyle(
-                                color: NexoraColors.textMuted,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                              ),
+                            padding: const EdgeInsets.only(bottom: 7),
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9, vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: NexoraColors.accent,
+                                    borderRadius: BorderRadius.circular(5),
+                                    border: Border.all(
+                                      color: NexoraColors.primary,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    _formatDate(sig.seenAt),
+                                    style: const TextStyle(
+                                      color: NexoraColors.primary,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Divider(
+                                    color: NexoraColors.primary.withOpacity(0.3),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                           NearbyUserCard(

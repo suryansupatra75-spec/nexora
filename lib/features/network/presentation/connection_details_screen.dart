@@ -67,6 +67,15 @@ class ConnectionDetailsScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(20),
                   child: Column(
                     children: [
+                      Container(
+                        width: double.infinity,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: NexoraColors.accent,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
                       ProfileAvatar(
                         name: live.displayName,
                         source: live.avatarUrl,
@@ -78,7 +87,8 @@ class ConnectionDetailsScreen extends StatelessWidget {
                         live.displayName,
                         style: const TextStyle(
                           color: NexoraColors.textPrimary,
-                          fontSize: 20,
+                          fontFamily: 'NexoraEditorial',
+                          fontSize: 25,
                           fontWeight: FontWeight.w700,
                         ),
                       ),

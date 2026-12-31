@@ -118,7 +118,8 @@ class _SkillsInterestsScreenState extends State<SkillsInterestsScreen> {
               return FilterChip(
                 label: Text(skill),
                 selected: _offered.contains(skill),
-                selectedColor: NexoraColors.primary.withOpacity(0.22),
+                selectedColor: NexoraColors.primarySoft,
+                checkmarkColor: NexoraColors.primary,
                 onSelected: (_) => _toggle(_offered, skill),
               );
             }).toList(),
@@ -133,7 +134,8 @@ class _SkillsInterestsScreenState extends State<SkillsInterestsScreen> {
               return FilterChip(
                 label: Text(skill),
                 selected: _wanted.contains(skill),
-                selectedColor: NexoraColors.secondary.withOpacity(0.22),
+                selectedColor: NexoraColors.secondarySoft,
+                checkmarkColor: NexoraColors.primary,
                 onSelected: (_) => _toggle(_wanted, skill),
               );
             }).toList(),
@@ -148,7 +150,8 @@ class _SkillsInterestsScreenState extends State<SkillsInterestsScreen> {
               return FilterChip(
                 label: Text(item),
                 selected: _interests.contains(item),
-                selectedColor: NexoraColors.accent.withOpacity(0.22),
+                selectedColor: NexoraColors.accent.withOpacity(0.55),
+                checkmarkColor: NexoraColors.primary,
                 onSelected: (_) => _toggle(_interests, item),
               );
             }).toList(),
@@ -171,8 +174,10 @@ class _Header extends StatelessWidget {
       text,
       style: const TextStyle(
         color: NexoraColors.textPrimary,
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
+        fontFamily: 'NexoraEditorial',
+        fontSize: 24,
+        fontWeight: FontWeight.w700,
+        height: 1.2,
       ),
     );
   }

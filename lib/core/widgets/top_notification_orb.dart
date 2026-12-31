@@ -126,15 +126,15 @@ class _TopOrbToastState extends State<_TopOrbToast>
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(8, 8, 14, 8),
                   decoration: BoxDecoration(
-                    color: NexoraColors.bgSurfaceElevated.withOpacity(0.96),
+                    color: NexoraColors.bgSurface,
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(
                       color: NexoraColors.primary.withOpacity(0.45),
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.42),
-                        blurRadius: 16,
+                        color: NexoraColors.textPrimary.withOpacity(0.15),
+                        blurRadius: 12,
                         offset: const Offset(0, 6),
                       ),
                     ],
@@ -171,7 +171,7 @@ class _TopOrbToastState extends State<_TopOrbToast>
                               style: const TextStyle(
                                 color: NexoraColors.textPrimary,
                                 fontSize: 13,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                             if (widget.body.isNotEmpty) ...[

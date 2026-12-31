@@ -64,8 +64,7 @@ class ProfilePhotoView extends StatelessWidget {
   }
 }
 
-/// Flat `#121C32` circular avatar with `1px #1E293B` ring and smart photo
-/// rendering. Avoids gradient-orb fallbacks.
+/// Photos remain the member's own. Initials use our mustard identity colour.
 class ProfileAvatar extends StatelessWidget {
   const ProfileAvatar({
     super.key,
@@ -103,10 +102,10 @@ class ProfileAvatar extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: NexoraColors.bgSurfaceElevated,
+        color: NexoraColors.accent,
         shape: BoxShape.circle,
         border: showBorder
-            ? Border.all(color: NexoraColors.borderSubtle, width: 1)
+            ? Border.all(color: NexoraColors.textPrimary, width: 1.3)
             : null,
       ),
       child: ClipOval(
@@ -122,7 +121,7 @@ class ProfileAvatar extends StatelessWidget {
   }
 }
 
-/// Calm flat surface cover placeholder with subtle hairline framing.
+/// A geometric editorial cover when the member has not supplied a photo.
 class ProfileCoverFallback extends StatelessWidget {
   const ProfileCoverFallback({super.key, this.child});
 
@@ -131,32 +130,53 @@ class ProfileCoverFallback extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: NexoraColors.bgSurface,
+      color: NexoraColors.accent,
       child: CustomPaint(
-        painter: const _SubtleGridPainter(),
+        painter: const _EditorialCoverPainter(),
         child: child,
       ),
     );
   }
 }
 
-class _SubtleGridPainter extends CustomPainter {
-  const _SubtleGridPainter();
+class _EditorialCoverPainter extends CustomPainter {
+  const _EditorialCoverPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = NexoraColors.borderSubtle.withOpacity(0.35)
-      ..strokeWidth = 1;
-    const step = 28.0;
-    for (var x = step; x < size.width; x += step) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+    final paint = Paint()..color = NexoraColors.primary;
+    final height = size.height;
+    canvas.drawCircle(
+      Offset(size.width * .09, height * .18),
+      height * .86,
+      paint,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(size.width * .6, -height * .3, height * 1.15, height * 1.8),
+        Radius.circular(height * .52),
+      ),
+      paint..color = NexoraColors.secondary,
+    );
+    final stroke = Paint()
+      ..color = NexoraColors.textPrimary
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    for (var i = 0; i < 3; i++) {
+      final shift = i * height * .12;
+      canvas.drawLine(
+        Offset(size.width * .23 + shift, height),
+        Offset(size.width * .56 + shift, 0),
+        stroke,
+      );
     }
-    for (var y = step; y < size.height; y += step) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
-    }
+    canvas.drawCircle(
+      Offset(size.width * .5, height * .5),
+      height * .38,
+      stroke,
+    );
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _EditorialCoverPainter oldDelegate) => false;
 }

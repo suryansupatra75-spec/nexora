@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/nexora_colors.dart';
+import '../../../core/widgets/nexora_logo.dart';
+import 'editorial_hero.dart';
 
 /// Three-step swipeable onboarding matching the Stitch Onboarding 01–03 flow.
 class OnboardingFlowScreen extends StatefulWidget {
@@ -33,7 +35,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         ),
         _StepHighlight(
           icon: Icons.shield_outlined,
-          label: 'Rotating temp IDs protect your identity',
+          label: 'Rotating IDs reduce persistent device tracking',
         ),
       ],
     ),
@@ -59,14 +61,14 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
       accent: NexoraColors.secondary,
       title: 'Exchange Skills',
       subtitle: 'Share what you can teach and what you want to learn so '
-          'smart matches surface complementary peers.',
+          'matching can surface complementary peers.',
       highlights: [
         _StepHighlight(
           icon: Icons.school_outlined,
           label: 'Teach what you know in focused sessions',
         ),
         _StepHighlight(
-          icon: Icons.auto_awesome_outlined,
+          icon: Icons.compare_arrows_rounded,
           label: 'Surface reciprocal skill exchange matches',
         ),
       ],
@@ -101,8 +103,19 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
                 children: [
+                  const NexoraLogo(size: 26),
+                  const SizedBox(width: 8),
+                  const Text(
+                    'NEXORA.',
+                    style: TextStyle(
+                      fontFamily: 'NexoraPoster',
+                      color: NexoraColors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 24,
+                    ),
+                  ),
+                  const Spacer(),
                   TextButton(
                     onPressed: widget.onComplete,
                     child: const Text('Skip'),
@@ -118,7 +131,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                   setState(() => _currentIndex = index);
                 },
                 itemBuilder: (context, index) {
-                  return _OnboardingPage(step: _steps[index]);
+                  return _OnboardingPage(step: _steps[index], index: index);
                 },
               ),
             ),
@@ -173,28 +186,38 @@ class _StepHighlight {
 }
 
 class _OnboardingPage extends StatelessWidget {
-  const _OnboardingPage({required this.step});
+  const _OnboardingPage({required this.step, required this.index});
 
   final _OnboardingStep step;
+  final int index;
 
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 24),
-          _EngineeredIconFrame(icon: step.icon, accent: step.accent),
-          const SizedBox(height: 36),
+          const SizedBox(height: 10),
+          EditorialHero(
+            height: 200,
+            alignment: Alignment(index == 0 ? -0.7 : index == 1 ? 0.0 : 0.7, 0.0),
+          ),
+          const SizedBox(height: 22),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _StepIcon(icon: step.icon, accent: step.accent),
+          ),
+          const SizedBox(height: 10),
           Text(
             step.title,
-            textAlign: TextAlign.center,
             style: const TextStyle(
               color: NexoraColors.textPrimary,
-              fontSize: 24,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.5,
-              height: 1.2,
+              fontFamily: 'NexoraEditorial',
+              fontSize: 36,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.8,
+              height: 1.1,
             ),
           ),
           const SizedBox(height: 12),
@@ -202,7 +225,6 @@ class _OnboardingPage extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 320),
             child: Text(
               step.subtitle,
-              textAlign: TextAlign.center,
               style: const TextStyle(
                 color: NexoraColors.textSecondary,
                 fontSize: 14,
@@ -219,7 +241,7 @@ class _OnboardingPage extends StatelessWidget {
             decoration: BoxDecoration(
               color: NexoraColors.bgSurface,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: NexoraColors.borderSubtle),
+              border: Border.all(color: NexoraColors.textPrimary, width: 1),
             ),
             child: Column(
               children: [
@@ -237,7 +259,7 @@ class _OnboardingPage extends StatelessWidget {
                         child: Icon(
                           step.highlights[i].icon,
                           size: 18,
-                          color: step.accent.withOpacity(0.9),
+                          color: NexoraColors.primary,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -264,49 +286,23 @@ class _OnboardingPage extends StatelessWidget {
   }
 }
 
-class _EngineeredIconFrame extends StatelessWidget {
-  const _EngineeredIconFrame({required this.icon, required this.accent});
+class _StepIcon extends StatelessWidget {
+  const _StepIcon({required this.icon, required this.accent});
 
   final IconData icon;
   final Color accent;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 148,
-      height: 148,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            width: 148,
-            height: 148,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: NexoraColors.borderSubtle),
-            ),
-          ),
-          Container(
-            width: 108,
-            height: 108,
-            decoration: BoxDecoration(
-              color: NexoraColors.bgSurface,
-              shape: BoxShape.circle,
-              border: Border.all(color: accent.withOpacity(0.28)),
-            ),
-          ),
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: NexoraColors.bgSurfaceElevated,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: accent.withOpacity(0.45)),
-            ),
-            child: Icon(icon, size: 28, color: accent),
-          ),
-        ],
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        color: accent == NexoraColors.primary ? NexoraColors.primarySoft : accent.withOpacity(.25),
+        border: Border.all(color: NexoraColors.textPrimary),
+        borderRadius: BorderRadius.circular(12),
       ),
+      child: Icon(icon, size: 24, color: NexoraColors.textPrimary),
     );
   }
 }

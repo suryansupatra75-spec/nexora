@@ -50,3 +50,8 @@ A futuristic, privacy-first, real-world social networking app (**Android first**
 ## Security & Privacy Rules
 - Never commit API keys, `.env`, `google-services.json`, keystores, or Supabase `service_role` keys.
 - BLE discovery is **OFF by default**, uses rotating temporary IDs, broadcasts no personal data, and never claims exact meter distances.
+
+
+## Editorial edition
+
+This feature branch introduces the independent cream/forest/marigold editorial design, bundled OFL font families, original illustrations, refreshed Android icon, and redesigned presentation screens. Existing BLE and backend wiring is preserved. See `docs/DESIGN.md` and the Android CI run for validation.

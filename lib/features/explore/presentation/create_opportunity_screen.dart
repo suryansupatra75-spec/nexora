@@ -153,13 +153,46 @@ class _CreateOpportunityScreenState extends State<CreateOpportunityScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: NexoraColors.accent,
+                    borderRadius: BorderRadius.circular(15),
+                    border: Border.all(color: NexoraColors.borderSubtle),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.edit_note_rounded, color: NexoraColors.textPrimary, size: 38),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _isEditing ? 'Refine your post' : 'Put your idea out there',
+                              style: const TextStyle(
+                                fontFamily: 'NexoraPoster', fontSize: 26, fontWeight: FontWeight.w700,
+                                color: NexoraColors.textPrimary, height: 1.06,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            const Text('Explain what you need or can offer.', style: TextStyle(
+                              color: NexoraColors.textPrimary, fontSize: 12,
+                            )),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
                 Row(
                   children: [
                     Expanded(
                       child: ChoiceChip(
                         label: const Center(child: Text('I NEED')),
                         selected: _kind == OpportunityKind.need,
-                        selectedColor: NexoraColors.secondary.withOpacity(0.24),
+                        selectedColor: NexoraColors.accent,
                         onSelected: (_) {
                           setState(() => _kind = OpportunityKind.need);
                         },
@@ -265,7 +298,7 @@ class _CreateOpportunityScreenState extends State<CreateOpportunityScreen> {
                           height: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: NexoraColors.bgSurface,
                           ),
                         )
                       : Text(

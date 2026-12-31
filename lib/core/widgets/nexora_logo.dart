@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/nexora_colors.dart';
 
-/// Original geometric interlocking-N NEXORA brand mark.
+/// NEXORA's own interlocking-N mark in flat printed-ink colors.
 class NexoraLogo extends StatelessWidget {
   const NexoraLogo({super.key, this.size = 28});
 
@@ -23,70 +23,22 @@ class _NexoraLogoPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    final rect = Offset.zero & size;
-    final radius = Radius.circular(w * 0.045);
-
-    // Subtle vertical pillars forming the architectural N frame.
-    final leftPillar = RRect.fromLTRBR(
-      w * 0.17,
-      h * 0.17,
-      w * 0.315,
-      h * 0.83,
-      radius,
-    );
-    final rightPillar = RRect.fromLTRBR(
-      w * 0.685,
-      h * 0.17,
-      w * 0.83,
-      h * 0.83,
-      radius,
-    );
-
-    final leftPaint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [NexoraColors.primaryHover, NexoraColors.primary],
-      ).createShader(rect);
-
-    final rightPaint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [NexoraColors.primary, NexoraColors.secondary],
-      ).createShader(rect);
-
-    canvas.drawRRect(leftPillar, leftPaint);
-    canvas.drawRRect(rightPillar, rightPaint);
-
-    // Interlocking diagonal network bridge connecting both pillars.
-    final bridgePath = Path()
-      ..moveTo(w * 0.195, h * 0.18)
-      ..lineTo(w * 0.335, h * 0.18)
-      ..lineTo(w * 0.805, h * 0.82)
-      ..lineTo(w * 0.665, h * 0.82)
-      ..close();
-
-    final bridgePaint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          NexoraColors.accent,
-          NexoraColors.primary,
-          NexoraColors.secondary,
-        ],
-        stops: [0.0, 0.55, 1.0],
-      ).createShader(rect);
-
-    canvas.drawPath(bridgePath, bridgePaint);
-
-    // Single subtle node highlight at the upper-right pillar terminal.
-    final nodePaint = Paint()..color = Colors.white.withOpacity(0.88);
+    final mark = Paint()
+      ..color = NexoraColors.primary
+      ..strokeWidth = w * .16
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.stroke;
+    final path = Path()
+      ..moveTo(w * .22, h * .78)
+      ..lineTo(w * .22, h * .22)
+      ..lineTo(w * .78, h * .78)
+      ..lineTo(w * .78, h * .22);
+    canvas.drawPath(path, mark);
     canvas.drawCircle(
-      Offset(w * 0.7575, h * 0.245),
-      w * 0.042,
-      nodePaint,
+      Offset(w * .78, h * .22),
+      w * .095,
+      Paint()..color = NexoraColors.secondary,
     );
   }
 

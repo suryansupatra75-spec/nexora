@@ -19,7 +19,7 @@ class AboutNexoraScreen extends StatelessWidget {
               width: 84,
               height: 84,
               decoration: BoxDecoration(
-                color: NexoraColors.bgSurface,
+                color: NexoraColors.accent,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: NexoraColors.borderSubtle),
               ),
@@ -33,9 +33,11 @@ class AboutNexoraScreen extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               color: NexoraColors.textPrimary,
-              fontSize: 22,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1.8,
+              fontFamily: 'NexoraPoster',
+              fontSize: 62,
+              fontWeight: FontWeight.w700,
+              height: 1,
+              letterSpacing: -.4,
             ),
           ),
           const SizedBox(height: 4),
@@ -67,10 +69,11 @@ class AboutNexoraScreen extends StatelessWidget {
             child: Text(
               'Privacy-First Principles',
               style: TextStyle(
-                color: NexoraColors.textSecondary,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.1,
+                color: NexoraColors.textPrimary,
+                fontFamily: 'NexoraEditorial',
+                fontSize: 23,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -.3,
               ),
             ),
           ),
@@ -86,7 +89,7 @@ class AboutNexoraScreen extends StatelessWidget {
                 _PrincipleTile(
                   icon: Icons.autorenew_rounded,
                   title: 'Rotating temporary IDs',
-                  subtitle: 'Broadcast tokens rotate to prevent tracking.',
+                  subtitle: 'Broadcast tokens rotate to reduce persistent tracking.',
                 ),
                 Divider(height: 1, indent: 56),
                 _PrincipleTile(

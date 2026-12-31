@@ -651,12 +651,62 @@ class _NearbyScreenState extends State<NearbyScreen> {
         .where((entry) => _matchesFilter(entry.profile))
         .toList();
     if (deduped.isEmpty) {
-      return NexoraStateCard(
-        icon: Icons.filter_list_rounded,
-        title: 'No matches for $_selectedFilter',
-        message: 'Try switching to All to see everyone detected nearby.',
-        actionLabel: 'Show All',
-        onAction: () => setState(() => _selectedFilter = 'All'),
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 500) {
+            return NexoraStateCard(
+              icon: Icons.filter_list_rounded,
+              title: 'No matches for $_selectedFilter',
+              message: 'Try switching to All to see everyone detected nearby.',
+              actionLabel: 'Show All',
+              onAction: () => setState(() => _selectedFilter = 'All'),
+            );
+          }
+          return Card(
+            color: NexoraColors.bgSurface,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.filter_list_rounded,
+                    color: NexoraColors.primary,
+                    size: 24,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'No matches for $_selectedFilter',
+                          style: const TextStyle(
+                            color: NexoraColors.textPrimary,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Try switching to All to see everyone detected nearby.',
+                          style: TextStyle(
+                            color: NexoraColors.textSecondary,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  OutlinedButton(
+                    onPressed: () => setState(() => _selectedFilter = 'All'),
+                    child: const Text('Show All'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       );
     }
     return Column(
@@ -830,9 +880,10 @@ class _NearbyScreenState extends State<NearbyScreen> {
             Text(
               'NEXORA',
               style: TextStyle(
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.2,
-                fontSize: 18,
+                fontFamily: 'NexoraPoster',
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.4,
+                fontSize: 24,
               ),
             ),
           ],
@@ -960,7 +1011,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
                       width: 8,
                       height: 8,
                       decoration: const BoxDecoration(
-                        color: NexoraColors.primary,
+                        color: NexoraColors.secondary,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -975,206 +1026,194 @@ class _NearbyScreenState extends State<NearbyScreen> {
         children: [
           Container(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              color: NexoraColors.bgSurface,
-              border: Border.all(
-                color: isActive
-                    ? NexoraColors.primary
-                    : Colors.white.withOpacity(0.5),
-                width: isActive ? 1.5 : 1.0,
-              ),
-            ),
-            child: Stack(
-              children: [
-                const Positioned(
-                  left: -6,
-                  top: 38,
-                  child: IgnorePointer(
-                    child: Text(
-                      'NEARBY',
-                      style: TextStyle(
-                        color: Color(0x140D0D0D),
-                        fontSize: 72,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -3.0,
-                        height: 0.9,
-                      ),
-                    ),
-                  ),
+              color: NexoraColors.accent,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: NexoraColors.primary, width: 1.6),
+              boxShadow: const [
+                BoxShadow(
+                  color: NexoraColors.primary,
+                  offset: Offset(3, 4),
+                  blurRadius: 0,
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
-                  child: Column(
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final heading = Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      const Text(
+                        'LIVING NETWORK',
+                        style: TextStyle(
+                          fontFamily: 'NexoraPoster',
+                          color: NexoraColors.primary,
+                          fontSize: 38,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.9,
+                          height: 0.96,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
+                          horizontal: 11, vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          color: statusColor.withOpacity(0.14),
-                          borderRadius: BorderRadius.circular(999),
+                          color: NexoraColors.bgSurface,
+                          borderRadius: BorderRadius.circular(7),
+                          border: Border.all(
+                            color: NexoraColors.primary,
+                            width: 1,
+                          ),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Container(
-                              width: 7,
-                              height: 7,
+                              width: 9,
+                              height: 9,
                               decoration: BoxDecoration(
                                 color: statusColor,
                                 shape: BoxShape.circle,
                               ),
                             ),
                             const SizedBox(width: 7),
-                            Text(
-                              statusLabel,
-                              style: TextStyle(
-                                color: statusColor,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
+                            Flexible(
+                              child: Text(
+                                statusLabel,
+                                style: const TextStyle(
+                                  color: NexoraColors.textPrimary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      LivingRadarOrbs(
-                        isActive: isActive,
-                        isTabVisible: widget.isTabVisible,
-                        signals: radarSignals,
-                        onSignalTap: (sig) {
-                          if (!sig.hasPreview) return;
-                          final profile = UserProfile(
-                            id: peerIdOf(sig),
-                            displayName: sig.displayName.trim(),
-                            headline: sig.headline,
-                            bio: sig.bio,
-                            roleLabel: sig.roleLabel,
-                            statusLabel: sig.statusLabel,
-                            availabilityTag: sig.availabilityTag,
-                            handle: sig.handle,
-                            avatarUrl: sig.avatarPath.isNotEmpty
-                                ? sig.avatarPath
-                                : null,
-                            skills: sig.skills,
-                            interests: sig.interests,
-                          );
-                          _openPublicProfile(
-                            profile,
-                            _sharedInterestsFor(profile),
-                            ephemeralId: sig.ephemeralId,
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: NexoraColors.bgCanvas.withOpacity(0.55),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: NexoraColors.borderSubtle,
+                    ],
+                  );
+                  final radar = Center(
+                    child: LivingRadarOrbs(
+                      isActive: isActive,
+                      isTabVisible: widget.isTabVisible,
+                      signals: radarSignals,
+                      onSignalTap: (sig) {
+                        if (!sig.hasPreview) return;
+                        final profile = UserProfile(
+                          id: peerIdOf(sig),
+                          displayName: sig.displayName.trim(),
+                          headline: sig.headline,
+                          bio: sig.bio,
+                          roleLabel: sig.roleLabel,
+                          statusLabel: sig.statusLabel,
+                          availabilityTag: sig.availabilityTag,
+                          handle: sig.handle,
+                          avatarUrl: sig.avatarPath.isNotEmpty
+                              ? sig.avatarPath
+                              : null,
+                          skills: sig.skills,
+                          interests: sig.interests,
+                        );
+                        _openPublicProfile(
+                          profile,
+                          _sharedInterestsFor(profile),
+                          ephemeralId: sig.ephemeralId,
+                        );
+                      },
+                    ),
+                  );
+                  final controls = Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.lock_outline_rounded,
+                            color: NexoraColors.primary,
+                            size: 16,
                           ),
-                        ),
-                        child: const Text(
-                          'Uses rotating temporary IDs. '
-                          'No personal info broadcast.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: NexoraColors.textSecondary,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
+                          SizedBox(width: 7),
+                          Expanded(
+                            child: Text(
+                              'Uses rotating temporary IDs. '
+                              'No personal info broadcast.',
+                              style: TextStyle(
+                                color: NexoraColors.textPrimary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                height: 1.35,
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                       const SizedBox(height: 14),
                       Row(
                         children: [
                           Expanded(
-                            child: Material(
-                              color: isActive
-                                  ? NexoraColors.bgSurfaceElevated
-                                  : NexoraColors.primary,
-                              borderRadius: BorderRadius.circular(999),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(999),
-                                onTap: _busy ? null : _toggleDiscovery,
-                                child: Container(
-                                  height: 54,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(999),
-                                    border: isActive
-                                        ? Border.all(
-                                            color: NexoraColors.primary
-                                                .withOpacity(0.5),
-                                          )
-                                        : null,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Container(
-                                        width: 38,
-                                        height: 38,
-                                        decoration: const BoxDecoration(
-                                          color: NexoraColors.bgCanvas,
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: Icon(
-                                          isActive
-                                              ? Icons.pause_rounded
-                                              : Icons.radar_rounded,
-                                          color: NexoraColors.accent,
-                                          size: 19,
-                                        ),
-                                      ),
-                                      Expanded(
-                                        child: Text(
-                                          isActive
-                                              ? 'Pause Discovery'
-                                              : 'Start Discovery',
-                                          textAlign: TextAlign.center,
-                                          style: TextStyle(
-                                            color: isActive
-                                                ? NexoraColors.textPrimary
-                                                : NexoraColors.bgCanvas,
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w800,
-                                          ),
-                                        ),
-                                      ),
-                                      SizedBox(
-                                        width: 34,
-                                        child: Icon(
-                                          Icons.arrow_forward_rounded,
-                                          color: isActive
-                                              ? NexoraColors.textPrimary
-                                              : NexoraColors.bgCanvas,
-                                          size: 18,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: NexoraColors.primary,
+                                foregroundColor: NexoraColors.bgSurface,
+                                disabledBackgroundColor:
+                                    NexoraColors.bgSurfaceElevated,
+                                disabledForegroundColor:
+                                    NexoraColors.textMuted,
+                                minimumSize: const Size(48, 52),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(11),
                                 ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 12,
+                                ),
+                              ),
+                              onPressed: _busy ? null : _toggleDiscovery,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    isActive
+                                        ? Icons.pause_rounded
+                                        : Icons.radar_rounded,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Text(
+                                      isActive
+                                          ? 'Pause Discovery'
+                                          : 'Start Discovery',
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
                           if (_state == DiscoveryState.active ||
                               _state == DiscoveryState.paused) ...[
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 9),
                             OutlinedButton(
                               style: OutlinedButton.styleFrom(
-                                minimumSize: const Size(64, 54),
-                                shape: const StadiumBorder(),
+                                backgroundColor: NexoraColors.bgSurface,
+                                foregroundColor: NexoraColors.primary,
+                                minimumSize: const Size(66, 52),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 12,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(11),
+                                ),
                                 side: const BorderSide(
-                                  color: NexoraColors.borderSubtle,
+                                  color: NexoraColors.primary,
+                                  width: 1.3,
                                 ),
                               ),
                               onPressed: _busy ? null : _stopDiscovery,
@@ -1184,9 +1223,37 @@ class _NearbyScreenState extends State<NearbyScreen> {
                         ],
                       ),
                     ],
-                  ),
-                ),
-              ],
+                  );
+                  if (constraints.maxWidth >= 540) {
+                    return Row(
+                      children: [
+                        Expanded(child: radar),
+                        const SizedBox(width: 24),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              heading,
+                              const SizedBox(height: 18),
+                              controls,
+                            ],
+                          ),
+                        ),
+                      ],
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      heading,
+                      const SizedBox(height: 6),
+                      radar,
+                      const SizedBox(height: 4),
+                      controls,
+                    ],
+                  );
+                },
+              ),
             ),
           ),
           if (_state == DiscoveryState.permissionDenied) ...[
@@ -1224,9 +1291,21 @@ class _NearbyScreenState extends State<NearbyScreen> {
               onAction: _loadStatus,
             ),
           ],
-          const SizedBox(height: 20),
+          const SizedBox(height: 25),
+          const Text(
+            'Nearby People',
+            style: TextStyle(
+              fontFamily: 'NexoraPoster',
+              color: NexoraColors.textPrimary,
+              fontSize: 30,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.35,
+              height: 1.05,
+            ),
+          ),
+          const SizedBox(height: 10),
           SizedBox(
-            height: 36,
+            height: 48,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: _filters.length,
@@ -1238,23 +1317,22 @@ class _NearbyScreenState extends State<NearbyScreen> {
                   label: Text(filter),
                   showCheckmark: false,
                   selected: selected,
-                  selectedColor: NexoraColors.primary.withOpacity(0.16),
+                  selectedColor: NexoraColors.primary,
+                  backgroundColor: NexoraColors.bgSurface,
+                  side: const BorderSide(color: NexoraColors.primary),
+                  labelStyle: TextStyle(
+                    color: selected
+                        ? NexoraColors.bgSurface
+                        : NexoraColors.primary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                  ),
                   onSelected: (_) => setState(() => _selectedFilter = filter),
                 );
               },
             ),
           ),
-          const SizedBox(height: 16),
-          const Text(
-            'Nearby People',
-            style: TextStyle(
-              color: NexoraColors.textSecondary,
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.1,
-            ),
-          ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           if (signals.isEmpty)
             const NexoraStateCard(
               icon: Icons.bluetooth_searching_rounded,

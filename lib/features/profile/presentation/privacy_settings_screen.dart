@@ -127,7 +127,28 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          const Text(
+            'Your visibility',
+            style: TextStyle(
+              color: NexoraColors.textPrimary,
+              fontFamily: 'NexoraEditorial',
+              fontSize: 30,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.6,
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Choose when nearby members can discover you and which profile details you share.',
+            style: TextStyle(
+              color: NexoraColors.textSecondary,
+              fontSize: 14,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 18),
           Card(
+            color: NexoraColors.bgSurface,
             child: Column(
               children: [
                 SwitchListTile(
@@ -212,8 +233,9 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
             'Profile Visibility',
             style: TextStyle(
               color: NexoraColors.textPrimary,
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
+              fontFamily: 'NexoraEditorial',
+              fontSize: 23,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 8),

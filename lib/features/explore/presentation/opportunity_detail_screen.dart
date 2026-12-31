@@ -237,13 +237,13 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: badgeColor.withOpacity(0.14),
+                  color: isNeed ? NexoraColors.accent : badgeColor.withOpacity(0.14),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   isNeed ? 'I NEED' : 'I OFFER',
                   style: TextStyle(
-                    color: badgeColor,
+                    color: NexoraColors.textPrimary,
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                   ),
@@ -260,13 +260,30 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
             ],
           ),
           const SizedBox(height: 16),
-          Text(
-            opp.title,
-            style: const TextStyle(
-              color: NexoraColors.textPrimary,
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-              height: 1.25,
+          Container(
+            decoration: BoxDecoration(
+              color: NexoraColors.bgSurface,
+              border: Border.all(color: NexoraColors.borderSubtle),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(width: 36, height: 5, color: isNeed ? NexoraColors.secondary : NexoraColors.primary),
+                const SizedBox(height: 12),
+                Text(
+                  opp.title,
+                  style: const TextStyle(
+                    color: NexoraColors.textPrimary,
+                    fontFamily: 'NexoraEditorial',
+                    fontSize: 28,
+                    fontWeight: FontWeight.w700,
+                    height: 1.18,
+                    letterSpacing: -.45,
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 14),

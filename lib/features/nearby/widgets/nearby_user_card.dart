@@ -47,23 +47,63 @@ class NearbyUserCard extends StatelessWidget {
             ? seenLabel!.trim()
             : 'Seen recently · Nearby';
 
+    final outlinedAction = OutlinedButton.styleFrom(
+      foregroundColor: NexoraColors.primary,
+      side: const BorderSide(color: NexoraColors.primary),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(9),
+      ),
+      minimumSize: const Size(48, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+    );
+    final primaryAction = ElevatedButton.styleFrom(
+      foregroundColor: NexoraColors.bgSurface,
+      backgroundColor: NexoraColors.primary,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(9),
+      ),
+      minimumSize: const Size(48, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+    );
+
     return Card(
+      color: NexoraColors.bgSurface,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: NexoraColors.primary, width: 1.15),
+      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: onViewProfile,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(15),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ProfileAvatar(
-                    name: safeName,
-                    source: profile.avatarUrl,
-                    size: 48,
-                    fontSize: 18,
+                  Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: NexoraColors.accent,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: NexoraColors.primary,
+                        width: 1.1,
+                      ),
+                    ),
+                    child: ProfileAvatar(
+                      name: safeName,
+                      source: profile.avatarUrl,
+                      size: 50,
+                      fontSize: 20,
+                      showBorder: false,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -72,25 +112,26 @@ class NearbyUserCard extends StatelessWidget {
                       children: [
                         Text(
                           safeName,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: NexoraColors.textPrimary,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            height: 1.25,
-                            letterSpacing: -0.15,
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                            height: 1.12,
+                            letterSpacing: -0.35,
                           ),
                         ),
                         if (profile.headline.isNotEmpty) ...[
                           const SizedBox(height: 2),
                           Text(
                             profile.headline,
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              color: NexoraColors.textSecondary,
+                              color: NexoraColors.primary,
                               fontSize: 13,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ],
@@ -98,19 +139,16 @@ class NearbyUserCard extends StatelessWidget {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: const BoxDecoration(
-                                color: NexoraColors.success,
-                                shape: BoxShape.circle,
-                              ),
+                            const Icon(
+                              Icons.schedule_rounded,
+                              color: NexoraColors.textMuted,
+                              size: 13,
                             ),
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
                                 effectiveSeenLabel,
-                                maxLines: 1,
+                                maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: NexoraColors.textMuted,
@@ -156,14 +194,17 @@ class NearbyUserCard extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: NexoraColors.bgSurfaceElevated,
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(5),
+                            border: Border.all(
+                              color: NexoraColors.borderSubtle,
+                            ),
                           ),
                           child: Text(
                             skill,
                             style: const TextStyle(
-                              color: NexoraColors.textSecondary,
+                              color: NexoraColors.textPrimary,
                               fontSize: 11,
-                              fontWeight: FontWeight.w500,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
@@ -178,9 +219,9 @@ class NearbyUserCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: NexoraColors.textSecondary,
+                    color: NexoraColors.primary,
                     fontSize: 12,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -193,10 +234,10 @@ class NearbyUserCard extends StatelessWidget {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: NexoraColors.primary.withOpacity(0.10),
+                    color: NexoraColors.accent,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: NexoraColors.primary.withOpacity(0.24),
+                      color: NexoraColors.primary,
                     ),
                   ),
                   child: const Text(
@@ -209,13 +250,16 @@ class NearbyUserCard extends StatelessWidget {
                   ),
                 ),
               ],
-              const SizedBox(height: 12),
+              const SizedBox(height: 13),
+              Divider(color: NexoraColors.primary.withOpacity(0.25)),
+              const SizedBox(height: 9),
               if (connectionState == NearbyConnectionState.incoming &&
                   onDecline != null) ...[
                 Row(
                   children: [
                     Expanded(
                       child: OutlinedButton(
+                        style: outlinedAction,
                         onPressed: onDecline,
                         child: const Text('Decline'),
                       ),
@@ -223,6 +267,7 @@ class NearbyUserCard extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: ElevatedButton(
+                        style: primaryAction,
                         onPressed: onConnect,
                         child: Text(connectLabel),
                       ),
@@ -233,6 +278,10 @@ class NearbyUserCard extends StatelessWidget {
                 Align(
                   alignment: Alignment.center,
                   child: TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: NexoraColors.primary,
+                      minimumSize: const Size(48, 48),
+                    ),
                     onPressed: onViewProfile,
                     child: const Text('View Profile'),
                   ),
@@ -242,6 +291,7 @@ class NearbyUserCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: OutlinedButton(
+                        style: outlinedAction,
                         onPressed: onViewProfile,
                         child: const Text('View Profile'),
                       ),
@@ -251,10 +301,12 @@ class NearbyUserCard extends StatelessWidget {
                       child: connectionState == NearbyConnectionState.none ||
                               connectionState == NearbyConnectionState.incoming
                           ? ElevatedButton(
+                              style: primaryAction,
                               onPressed: onConnect,
                               child: Text(connectLabel),
                             )
                           : OutlinedButton(
+                              style: outlinedAction,
                               onPressed: isConnected ? onViewProfile : null,
                               child: Text(connectLabel),
                             ),

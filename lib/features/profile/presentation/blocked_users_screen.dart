@@ -100,7 +100,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                 final busy = _unblockingIds.contains(id);
                 return ListTile(
                   leading: const CircleAvatar(
-                    backgroundColor: NexoraColors.bgSurfaceElevated,
+                    backgroundColor: NexoraColors.secondarySoft,
                     child: Icon(
                       Icons.block_rounded,
                       color: NexoraColors.textSecondary,
@@ -109,7 +109,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                   ),
                   title: Text(
                     label,
-                    style: const TextStyle(color: NexoraColors.textPrimary),
+                    style: const TextStyle(color: NexoraColors.textPrimary, fontWeight: FontWeight.w700),
                   ),
                   subtitle: Text(
                     rawName.isNotEmpty

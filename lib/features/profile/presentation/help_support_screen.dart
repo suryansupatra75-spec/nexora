@@ -17,8 +17,7 @@ class HelpSupportScreen extends StatelessWidget {
     (
       question: 'What are rotating temporary IDs?',
       answer: 'Instead of broadcasting a permanent identifier, your device '
-          'periodically rotates a random ephemeral ID. This prevents third '
-          'parties from persistently tracking your device across sessions.',
+          'periodically rotates a random ephemeral ID. This reduces the risk of persistent device tracking across discovery sessions.',
     ),
     (
       question: 'How do connecting and messaging work offline vs online?',
@@ -60,10 +59,11 @@ class HelpSupportScreen extends StatelessWidget {
             child: Text(
               'Frequently Asked Questions',
               style: TextStyle(
-                color: NexoraColors.textSecondary,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.1,
+                color: NexoraColors.textPrimary,
+                fontFamily: 'NexoraEditorial',
+                fontSize: 27,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.4,
               ),
             ),
           ),
@@ -117,7 +117,7 @@ class HelpSupportScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: NexoraColors.bgSurface,
+              color: NexoraColors.accent.withOpacity(.25),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: NexoraColors.borderSubtle),
             ),

@@ -376,8 +376,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           handle,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
+            fontFamily: 'NexoraPoster',
+            fontSize: 25,
+            fontWeight: FontWeight.w700,
           ),
         ),
         actions: [
@@ -414,9 +415,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   safeName,
                   style: const TextStyle(
                     color: NexoraColors.textPrimary,
-                    fontSize: 22,
+                    fontFamily: 'NexoraEditorial',
+                    fontSize: 32,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: -0.4,
+                    height: 1.12,
+                    letterSpacing: -0.7,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -513,9 +516,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 const Text(
                   'Photos',
                   style: TextStyle(
-                    color: NexoraColors.textSecondary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    color: NexoraColors.textPrimary,
+                    fontFamily: 'NexoraEditorial',
+                    fontSize: 23,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: 0.1,
                   ),
                 ),
@@ -577,7 +581,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       borderRadius: BorderRadius.circular(12),
                       onTap: () => _openMediaManager(context),
                       child: Container(
-                        width: 140,
+                        width: MediaQuery.sizeOf(context).width - 32,
                         height: 112,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(12),
@@ -605,10 +609,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  const _EmptyPlaceholderFrame(),
-                  const SizedBox(width: 8),
-                  const _EmptyPlaceholderFrame(),
+
                 ],
               ),
             ),
@@ -622,9 +623,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const Text(
                     'Skills & Interests',
                     style: TextStyle(
-                      color: NexoraColors.textSecondary,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+                      color: NexoraColors.textPrimary,
+                      fontFamily: 'NexoraEditorial',
+                      fontSize: 23,
+                      fontWeight: FontWeight.w700,
                       letterSpacing: 0.1,
                     ),
                   ),
@@ -716,10 +718,12 @@ class _ProfileHeroHeader extends StatelessWidget {
         children: [
           Positioned(
             top: 0,
-            left: 0,
-            right: 0,
+            left: 16,
+            right: 16,
             height: 140,
-            child: Stack(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Stack(
               fit: StackFit.expand,
               children: [
                 ProfilePhotoView(
@@ -735,7 +739,7 @@ class _ProfileHeroHeader extends StatelessWidget {
                       end: Alignment.bottomCenter,
                       colors: [
                         Colors.transparent,
-                        NexoraColors.bgCanvas.withOpacity(0.6),
+                        NexoraColors.bgCanvas.withOpacity(0.2),
                       ],
                     ),
                   ),
@@ -744,29 +748,30 @@ class _ProfileHeroHeader extends StatelessWidget {
                   right: 12,
                   bottom: 12,
                   child: Material(
-                    color: NexoraColors.bgCanvas.withOpacity(0.72),
+                    color: NexoraColors.bgSurface,
                     shape: const CircleBorder(),
                     child: IconButton(
                       constraints: const BoxConstraints.tightFor(
-                        width: 32,
-                        height: 32,
+                        width: 44,
+                        height: 44,
                       ),
                       padding: EdgeInsets.zero,
                       tooltip: 'Manage photos',
                       onPressed: onManageMedia,
                       icon: const Icon(
                         Icons.camera_alt_outlined,
-                        size: 16,
+                        size: 20,
                         color: NexoraColors.textPrimary,
                       ),
                     ),
                   ),
                 ),
               ],
+              ),
             ),
           ),
           Positioned(
-            left: 16,
+            left: 24,
             bottom: 0,
             child: GestureDetector(
               onTap: onManageMedia,
@@ -813,13 +818,13 @@ class _ProfileHeroHeader extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Material(
-                  color: NexoraColors.bgSurfaceElevated,
+                  color: NexoraColors.primary,
                   borderRadius: BorderRadius.circular(10),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(10),
                     onTap: onEditProfile,
                     child: Container(
-                      height: 36,
+                      height: 44,
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(10),
@@ -829,7 +834,7 @@ class _ProfileHeroHeader extends StatelessWidget {
                       child: const Text(
                         'Edit Profile',
                         style: TextStyle(
-                          color: NexoraColors.textPrimary,
+                          color: NexoraColors.bgSurface,
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                         ),
@@ -845,8 +850,8 @@ class _ProfileHeroHeader extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10),
                     onTap: onPreviewPublic,
                     child: Container(
-                      width: 36,
-                      height: 36,
+                      width: 44,
+                      height: 44,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: NexoraColors.borderSubtle),
@@ -889,12 +894,16 @@ class _HandleCopyPill extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                handle,
-                style: const TextStyle(
-                  color: NexoraColors.textSecondary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
+              Flexible(
+                child: Text(
+                  handle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: NexoraColors.textSecondary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
               const SizedBox(width: 5),
@@ -931,8 +940,8 @@ class _AvailabilityPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         onTap: onTap,
         child: Container(
-          height: 28,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
             border: Border.all(color: NexoraColors.borderSubtle),
@@ -949,12 +958,14 @@ class _AvailabilityPill extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 7),
-              Text(
-                label,
-                style: const TextStyle(
-                  color: NexoraColors.textSecondary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
+              Flexible(
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    color: NexoraColors.textSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ],
@@ -980,7 +991,7 @@ class _CompletionMeter extends StatelessWidget {
   Widget build(BuildContext context) {
     final factor = (percent / 100).clamp(0.0, 1.0).toDouble();
     return Material(
-      color: NexoraColors.bgSurface,
+      color: NexoraColors.accent,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
@@ -1020,9 +1031,9 @@ class _CompletionMeter extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Container(
-                height: 4,
+                height: 7,
                 decoration: BoxDecoration(
-                  color: NexoraColors.bgSurfaceElevated,
+                  color: NexoraColors.bgSurface.withOpacity(.76),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 alignment: Alignment.centerLeft,
@@ -1052,8 +1063,8 @@ class _QuietTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 30,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
+      height: 34,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: NexoraColors.bgSurfaceElevated,
         borderRadius: BorderRadius.circular(8),
@@ -1072,21 +1083,3 @@ class _QuietTag extends StatelessWidget {
   }
 }
 
-class _EmptyPlaceholderFrame extends StatelessWidget {
-  const _EmptyPlaceholderFrame();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 96,
-      height: 112,
-      decoration: BoxDecoration(
-        color: NexoraColors.bgSurface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: NexoraColors.borderSubtle.withOpacity(0.55),
-        ),
-      ),
-    );
-  }
-}

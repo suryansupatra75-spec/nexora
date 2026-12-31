@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/nexora_colors.dart';
 
-/// Shared dark empty/status card matching the Stitch UI States reference.
+/// Shared paper-card empty and status treatments.
 class NexoraStateCard extends StatelessWidget {
   const NexoraStateCard({
     super.key,
@@ -30,16 +30,18 @@ class NexoraStateCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 44,
-              height: 44,
+              width: 52,
+              height: 52,
               decoration: BoxDecoration(
-                color: NexoraColors.bgSurfaceElevated,
-                borderRadius: BorderRadius.circular(12),
+                color: NexoraColors.accent,
+                borderRadius: BorderRadius.circular(26),
                 border: Border.all(color: NexoraColors.borderSubtle),
               ),
               child: Icon(
                 icon,
-                color: accentColor.withOpacity(0.9),
+                color: accentColor == NexoraColors.accent
+                    ? NexoraColors.textPrimary
+                    : accentColor,
                 size: 20,
               ),
             ),
@@ -49,8 +51,9 @@ class NexoraStateCard extends StatelessWidget {
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: NexoraColors.textPrimary,
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
+                fontFamily: 'NexoraEditorial',
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
                 letterSpacing: -0.2,
                 height: 1.25,
               ),

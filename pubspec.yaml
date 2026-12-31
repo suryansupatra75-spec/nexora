@@ -1,7 +1,7 @@
 name: nexora
 description: Real-world, privacy-first proximity networking app (Android-first).
 publish_to: "none"
-version: 0.1.0+1
+version: 0.1.1+2
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -26,3 +26,21 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/nexora_creators.png
+    - assets/images/nexora_editorial_hero.jpg
+    - assets/images/nexora_editorial_exchange.jpg
+    - assets/fonts/BarlowCondensed-OFL.txt
+    - assets/fonts/PlayfairDisplay-OFL.txt
+    - assets/fonts/Caveat-OFL.txt
+  fonts:
+    - family: NexoraPoster
+      fonts:
+        - asset: assets/fonts/BarlowCondensed_700Bold.ttf
+          weight: 700
+    - family: NexoraEditorial
+      fonts:
+        - asset: assets/fonts/PlayfairDisplay_700Bold.ttf
+          weight: 700
+    - family: NexoraHand
+      fonts:
+        - asset: assets/fonts/Caveat_700Bold.ttf
+          weight: 700

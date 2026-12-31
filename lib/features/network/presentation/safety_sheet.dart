@@ -35,8 +35,9 @@ Future<bool> showSafetyActionSheet({
                 member.displayName,
                 style: const TextStyle(
                   color: NexoraColors.textPrimary,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 22,
+                  fontFamily: 'NexoraEditorial',
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 12),

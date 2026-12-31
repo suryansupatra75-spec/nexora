@@ -57,10 +57,50 @@ class _MessagesScreenState extends State<MessagesScreen> {
         )
         .toList();
 
+    final unreadTotal = widget.networkRepository.acceptedConnections.fold<int>(
+      0, (total, member) => total + widget.networkRepository.unreadCountFrom(member.id),
+    );
     return Scaffold(
       appBar: AppBar(title: const Text('Messages')),
-      body: Column(
+      body: ListView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      Container(width: 18, height: 5, color: NexoraColors.secondary),
+                      const SizedBox(width: 6),
+                      Text('${connections.length} conversations', style: const TextStyle(
+                        color: NexoraColors.textSecondary, fontWeight: FontWeight.w600, fontSize: 12,
+                      )),
+                    ]),
+                    const SizedBox(height: 5),
+                    const Text('The inbox.', style: TextStyle(
+                      color: NexoraColors.textPrimary, fontFamily: 'NexoraEditorial', fontSize: 31, height: 1.08,
+                      fontWeight: FontWeight.w700, letterSpacing: -1.5,
+                    )),
+                  ],
+                )),
+                Container(
+                  decoration: BoxDecoration(
+                    color: NexoraColors.accent,
+                    borderRadius: BorderRadius.circular(99),
+                    border: Border.all(color: NexoraColors.borderSubtle),
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+                  child: Text('$unreadTotal unread', style: const TextStyle(
+                    color: NexoraColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w700,
+                  )),
+                ),
+              ],
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: TextField(
@@ -82,22 +122,24 @@ class _MessagesScreenState extends State<MessagesScreen> {
               ),
             ),
           ),
-          Expanded(
-            child: connections.isEmpty
-                ? const Padding(
+          if (connections.isEmpty)
+             const Padding(
                     padding: EdgeInsets.all(16),
                     child: NexoraStateCard(
                       icon: Icons.chat_bubble_outline_rounded,
                       title: 'No conversations yet',
                       message:
                           'Accept a connection request in Network to start a private conversation.',
-                      accentColor: NexoraColors.accent,
+                      accentColor: NexoraColors.primary,
                     ),
                   )
-                : ListView.separated(
+                else ListView.separated(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                     itemCount: connections.length,
                     separatorBuilder: (_, __) =>
-                        const Divider(height: 1, indent: 70),
+                        const Divider(height: 1),
                     itemBuilder: (context, index) {
                       final member = connections[index];
                       final thread = widget.networkRepository.messagesWith(
@@ -111,20 +153,21 @@ class _MessagesScreenState extends State<MessagesScreen> {
                       );
                       return ListTile(
                         contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
+                          horizontal: 4,
                         ),
                         minVerticalPadding: 14,
                         leading: ProfileAvatar(
                           name: member.displayName,
                           source: member.avatarUrl,
                           size: 42,
-                          fontSize: 15,
+                          fontSize: 16,
                         ),
                         title: Text(
                           member.displayName,
                           style: const TextStyle(
                             color: NexoraColors.textPrimary,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 16,
                           ),
                         ),
                         subtitle: Text(
@@ -145,7 +188,6 @@ class _MessagesScreenState extends State<MessagesScreen> {
                                   horizontal: 6,
                                   vertical: 3,
                                 ),
-                                alignment: Alignment.center,
                                 decoration: BoxDecoration(
                                   color: NexoraColors.primary,
                                   borderRadius: BorderRadius.circular(999),
@@ -153,7 +195,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                                 child: Text(
                                   '$unread',
                                   style: const TextStyle(
-                                    color: Colors.white,
+                                    color: NexoraColors.bgSurface,
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
                                     fontFeatures: [
@@ -179,7 +221,6 @@ class _MessagesScreenState extends State<MessagesScreen> {
                       );
                     },
                   ),
-          ),
         ],
       ),
     );

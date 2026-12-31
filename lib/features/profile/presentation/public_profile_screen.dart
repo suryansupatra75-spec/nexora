@@ -143,10 +143,12 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
               children: [
                 Positioned(
                   top: 0,
-                  left: 0,
-                  right: 0,
+                  left: 16,
+                  right: 16,
                   height: 140,
-                  child: Stack(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: Stack(
                     fit: StackFit.expand,
                     children: [
                       ProfilePhotoView(
@@ -162,16 +164,17 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                             end: Alignment.bottomCenter,
                             colors: [
                               Colors.transparent,
-                              NexoraColors.bgCanvas.withOpacity(0.6),
+                              NexoraColors.bgCanvas.withOpacity(0.2),
                             ],
                           ),
                         ),
                       ),
                     ],
+                    ),
                   ),
                 ),
                 Positioned(
-                  left: 16,
+                  left: 24,
                   bottom: 0,
                   child: Container(
                     padding: const EdgeInsets.all(3),
@@ -200,9 +203,11 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                   safeName,
                   style: const TextStyle(
                     color: NexoraColors.textPrimary,
-                    fontSize: 22,
+                    fontFamily: 'NexoraEditorial',
+                    fontSize: 32,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: -0.4,
+                    letterSpacing: -0.7,
+                    height: 1.12,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -703,8 +708,10 @@ class _SectionTitle extends StatelessWidget {
       text,
       style: const TextStyle(
         color: NexoraColors.textPrimary,
-        fontSize: 15,
-        fontWeight: FontWeight.w600,
+        fontFamily: 'NexoraEditorial',
+        fontSize: 23,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.3,
       ),
     );
   }

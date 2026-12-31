@@ -200,7 +200,7 @@ class _NexoraAppState extends State<NexoraApp> {
     return MaterialApp(
       title: 'NEXORA',
       debugShowCheckedModeBanner: false,
-      theme: NexoraTheme.dark(),
+      theme: NexoraTheme.editorial(),
       home: _restoring
           ? const SplashScreen()
           : StreamBuilder<AuthUser?>(

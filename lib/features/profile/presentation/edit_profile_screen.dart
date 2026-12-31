@@ -225,13 +225,27 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                const Text(
+                  'Profile sections',
+                  style: TextStyle(
+                    fontFamily: 'NexoraEditorial',
+                    fontSize: 26,
+                    fontWeight: FontWeight.w700,
+                    color: NexoraColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 12),
                 Card(
                   child: Column(
                     children: [
                       ListTile(
-                        leading: const Icon(
-                          Icons.photo_library_outlined,
-                          color: NexoraColors.textSecondary,
+                        leading: const CircleAvatar(
+                          backgroundColor: NexoraColors.primarySoft,
+                          child: Icon(
+                            Icons.photo_library_outlined,
+                            color: NexoraColors.primary,
+                            size: 21,
+                          ),
                         ),
                         title: const Text('Photos & Cover Image'),
                         subtitle: Text(
@@ -242,9 +256,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ),
                       const Divider(),
                       ListTile(
-                        leading: const Icon(
-                          Icons.link_rounded,
-                          color: NexoraColors.textSecondary,
+                        leading: const CircleAvatar(
+                          backgroundColor: NexoraColors.primarySoft,
+                          child: Icon(
+                            Icons.link_rounded,
+                            color: NexoraColors.primary,
+                            size: 21,
+                          ),
                         ),
                         title: const Text('Social Links'),
                         subtitle: Text(
@@ -255,9 +273,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ),
                       const Divider(),
                       ListTile(
-                        leading: const Icon(
-                          Icons.auto_awesome_outlined,
-                          color: NexoraColors.textSecondary,
+                        leading: const CircleAvatar(
+                          backgroundColor: NexoraColors.primarySoft,
+                          child: Icon(
+                            Icons.swap_horiz_rounded,
+                            color: NexoraColors.primary,
+                            size: 21,
+                          ),
                         ),
                         title: const Text('Skills & Interests'),
                         subtitle: Text(
@@ -268,9 +290,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ),
                       const Divider(),
                       ListTile(
-                        leading: const Icon(
-                          Icons.work_outline_rounded,
-                          color: NexoraColors.textSecondary,
+                        leading: const CircleAvatar(
+                          backgroundColor: NexoraColors.primarySoft,
+                          child: Icon(
+                            Icons.work_outline_rounded,
+                            color: NexoraColors.primary,
+                            size: 21,
+                          ),
                         ),
                         title: const Text('Experience & Education'),
                         subtitle: Text(
@@ -282,9 +308,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ),
                       const Divider(),
                       ListTile(
-                        leading: const Icon(
-                          Icons.rocket_launch_outlined,
-                          color: NexoraColors.textSecondary,
+                        leading: const CircleAvatar(
+                          backgroundColor: NexoraColors.primarySoft,
+                          child: Icon(
+                            Icons.rocket_launch_outlined,
+                            color: NexoraColors.primary,
+                            size: 21,
+                          ),
                         ),
                         title: const Text('Project Showcase'),
                         subtitle: Text(
@@ -296,7 +326,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 24),
+                const Text(
+                  'Basic information',
+                  style: TextStyle(
+                    fontFamily: 'NexoraEditorial',
+                    fontSize: 26,
+                    fontWeight: FontWeight.w700,
+                    color: NexoraColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 14),
                 TextFormField(
                   controller: _nameController,
                   maxLength: 80,

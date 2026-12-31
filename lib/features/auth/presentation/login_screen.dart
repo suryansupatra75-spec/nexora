@@ -67,19 +67,31 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Align(
-                  alignment: Alignment.centerLeft,
-                  child: NexoraLogo(size: 30),
+                const Row(
+                  children: [
+                    NexoraLogo(size: 32),
+                    SizedBox(width: 8),
+                    Text(
+                      'NEXORA.',
+                      style: TextStyle(
+                        fontFamily: 'NexoraPoster',
+                        color: NexoraColors.textPrimary,
+                        fontSize: 25,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 const Text(
                   'Welcome back',
                   style: TextStyle(
                     color: NexoraColors.textPrimary,
-                    fontSize: 24,
-                    fontWeight: FontWeight.w600,
-                    height: 1.2,
-                    letterSpacing: -0.5,
+                    fontFamily: 'NexoraEditorial',
+                    fontSize: 38,
+                    fontWeight: FontWeight.w700,
+                    height: 1.13,
+                    letterSpacing: -0.8,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -165,7 +177,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 16),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
+                    minimumSize: const Size.fromHeight(52),
                   ),
                   onPressed: _submitting ? null : _submit,
                   child: _submitting
@@ -174,7 +186,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           height: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: NexoraColors.bgSurface,
                           ),
                         )
                       : const Text('Log In'),

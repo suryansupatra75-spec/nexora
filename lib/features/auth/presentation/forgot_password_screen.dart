@@ -67,9 +67,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   'Reset password',
                   style: TextStyle(
                     color: NexoraColors.textPrimary,
-                    fontSize: 26,
+                    fontFamily: 'NexoraEditorial',
+                    fontSize: 38,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: -0.5,
+                    height: 1.13,
+                    letterSpacing: -0.8,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -104,8 +106,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           'Check your inbox',
                           style: TextStyle(
                             color: NexoraColors.textPrimary,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w600,
+                            fontFamily: 'NexoraEditorial',
+                            fontSize: 25,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -124,7 +127,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   const SizedBox(height: 20),
                   OutlinedButton(
                     style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(50),
+                      minimumSize: const Size.fromHeight(52),
                     ),
                     onPressed: () => Navigator.of(context).pop(),
                     child: const Text('Back to Log In'),
@@ -189,7 +192,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   const SizedBox(height: 20),
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(50),
+                      minimumSize: const Size.fromHeight(52),
                     ),
                     onPressed: _submitting ? null : _submit,
                     child: _submitting
@@ -198,7 +201,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                             height: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: NexoraColors.bgSurface,
                             ),
                           )
                         : const Text('Send Reset Link'),

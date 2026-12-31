@@ -7,6 +7,7 @@ import '../domain/user_profile.dart';
 import 'about_nexora_screen.dart';
 import 'help_support_screen.dart';
 import 'privacy_settings_screen.dart';
+import 'profile_photo_view.dart';
 
 /// Screen 18 — Settings & Account Management.
 class SettingsScreen extends StatefulWidget {
@@ -198,8 +199,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               children: [
                 ListTile(
-                  leading: const Icon(Icons.person_outline_rounded),
-                  title: Text(widget.user.displayName),
+                  leading: ProfileAvatar(
+                    name: widget.user.displayName,
+                    source: _currentProfile.avatarUrl,
+                    size: 42,
+                  ),
+                  title: Text(
+                    widget.user.displayName,
+                    style: const TextStyle(
+                      color: NexoraColors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   subtitle: Text(widget.user.email),
                 ),
                 const Divider(),
@@ -299,8 +310,9 @@ class _GroupTitle extends StatelessWidget {
         text,
         style: const TextStyle(
           color: NexoraColors.textPrimary,
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
+          fontFamily: 'NexoraEditorial',
+          fontSize: 23,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );

@@ -117,6 +117,32 @@ class _SkillExchangeScreenState extends State<SkillExchangeScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: NexoraColors.primary,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Row(
+              children: [
+                const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Give a skill. Get a skill.', style: TextStyle(
+                    fontFamily: 'NexoraPoster', fontSize: 30, color: NexoraColors.bgSurface,
+                    fontWeight: FontWeight.w700, height: 1.05,
+                  )),
+                  SizedBox(height: 6),
+                  Text('Match what you know with what you want to learn.', style: TextStyle(
+                    color: NexoraColors.bgSurface, fontSize: 12, height: 1.35,
+                  )),
+                ])),
+                const SizedBox(width: 12),
+                Container(width: 54, height: 54,
+                  decoration: const BoxDecoration(color: NexoraColors.accent, shape: BoxShape.circle),
+                  child: const Icon(Icons.swap_horiz_rounded, color: NexoraColors.textPrimary, size: 32)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -148,7 +174,7 @@ class _SkillExchangeScreenState extends State<SkillExchangeScreen> {
                             (s) => Chip(
                               label: Text(s),
                               backgroundColor:
-                                  NexoraColors.primary.withOpacity(0.16),
+                                  NexoraColors.primary.withOpacity(0.1),
                             ),
                           )
                           .toList(),
@@ -179,7 +205,7 @@ class _SkillExchangeScreenState extends State<SkillExchangeScreen> {
                             (s) => Chip(
                               label: Text(s),
                               backgroundColor:
-                                  NexoraColors.secondary.withOpacity(0.16),
+                                  NexoraColors.accent.withOpacity(0.6),
                             ),
                           )
                           .toList(),
@@ -193,8 +219,9 @@ class _SkillExchangeScreenState extends State<SkillExchangeScreen> {
             'Complementary Matches',
             style: TextStyle(
               color: NexoraColors.textPrimary,
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
+              fontSize: 21,
+              fontFamily: 'NexoraEditorial',
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 12),
@@ -247,7 +274,7 @@ class _SkillExchangeScreenState extends State<SkillExchangeScreen> {
                           Text(
                             'Learns from you: ${match.youTeachThem.join(', ')}',
                             style: const TextStyle(
-                              color: NexoraColors.secondary,
+                              color: NexoraColors.textSecondary,
                               fontSize: 12,
                             ),
                           ),
