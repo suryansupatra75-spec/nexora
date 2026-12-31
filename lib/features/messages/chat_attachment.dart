@@ -55,7 +55,7 @@ Future<FileRoute?> chooseFileRoute(BuildContext context) async {
             ),
             if (Theme.of(sheet).platform == TargetPlatform.android) ...[
               ListTile(
-                leading: const Icon(Icons.nearby_share_rounded),
+                leading: const Icon(Icons.share_rounded),
                 title: const Text('Quick Share'),
                 subtitle: const Text(
                   'Offline · Pick a local file, then choose Quick Share '
