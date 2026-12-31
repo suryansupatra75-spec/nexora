@@ -7,9 +7,14 @@ import '../config/supabase_config.dart';
 /// paths and redirects must never be relayed into the advertising pipeline.
 bool isOwnAvatarUri(Uri uri, String owner, String endpoint) {
   final base = Uri.tryParse(endpoint);
-  if (owner.isEmpty || base == null || base.scheme != 'https' ||
-      base.host.isEmpty || uri.scheme != 'https' || uri.userInfo.isNotEmpty ||
-      uri.host != base.host || uri.port != base.port) return false;
+  if (owner.isEmpty ||
+      base == null ||
+      base.scheme != 'https' ||
+      base.host.isEmpty ||
+      uri.scheme != 'https' ||
+      uri.userInfo.isNotEmpty ||
+      uri.host != base.host ||
+      uri.port != base.port) return false;
   final prefix = '/storage/v1/object/public/profile-media/$owner/';
   return const ['avatar.jpg', 'avatar.png', 'avatar.webp']
       .any((file) => uri.path == '$prefix$file');
@@ -21,9 +26,9 @@ class AvatarSource {
   int _version = 0;
 
   Map<String, String> get cache => {
-    if (_url != null && _path != null) 'avatarSourceUrl': _url!,
-    if (_url != null && _path != null) 'avatarSourcePath': _path!,
-  };
+        if (_url != null && _path != null) 'avatarSourceUrl': _url!,
+        if (_url != null && _path != null) 'avatarSourcePath': _path!,
+      };
 
   void remember(String url, String path) {
     _url = url;
@@ -57,7 +62,8 @@ class AvatarSource {
     try {
       final request = await client.getUrl(uri);
       request.followRedirects = false;
-      final response = await request.close().timeout(const Duration(seconds: 5));
+      final response =
+          await request.close().timeout(const Duration(seconds: 5));
       const limit = 5 * 1024 * 1024;
       if (response.statusCode != 200 || response.contentLength > limit) return;
       final bytes = BytesBuilder(copy: false);
@@ -67,7 +73,8 @@ class AvatarSource {
       }
       if (bytes.isEmpty || version != _version) return;
       temp = await Directory.systemTemp.createTemp('nexora-avatar-');
-      final file = await File('${temp.path}/photo').writeAsBytes(bytes.takeBytes());
+      final file =
+          await File('${temp.path}/photo').writeAsBytes(bytes.takeBytes());
       if (version == _version) await send(file.path);
     } on Exception {
       // A missing thumbnail must not prevent discovery or expose an old photo.

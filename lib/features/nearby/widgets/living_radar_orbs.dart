@@ -208,11 +208,11 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
                     animation: _controller,
                     child: orbs[i],
                     builder: (context, child) => _positionOrb(
-                    orbWidget: child!,
-                    index: i,
-                    total: total,
-                    center: center,
-                    orbSize: orbSize,
+                      orbWidget: child!,
+                      index: i,
+                      total: total,
+                      center: center,
+                      orbSize: orbSize,
                     ),
                   ),
               ],
@@ -233,7 +233,8 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
     // The positions are evenly spaced for legibility; the dial never invents
     // directions or indicates exact distance.
     final angleStep = (2 * math.pi) / math.max(1, total);
-    final angle = -math.pi / 2 + index * angleStep + 2 * math.pi * _controller.value;
+    final angle =
+        -math.pi / 2 + index * angleStep + 2 * math.pi * _controller.value;
     final radius = center * 0.90 * 0.69;
     return Positioned(
       left: center + math.cos(angle) * radius - (orbSize / 2),

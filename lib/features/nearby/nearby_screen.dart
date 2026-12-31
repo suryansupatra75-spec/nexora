@@ -420,7 +420,8 @@ class NearbyScreenState extends State<NearbyScreen> {
     final byPerson = <String, NearbySignal>{};
     for (final sig in raw) {
       if (!sig.hasPreview) continue;
-      final key = _verifiedPeers[sig.ephemeralId] ?? sig.displayName.trim().toLowerCase();
+      final key = _verifiedPeers[sig.ephemeralId] ??
+          sig.displayName.trim().toLowerCase();
       final existing = byPerson[key];
       if (existing == null) {
         byPerson[key] = sig;
@@ -484,7 +485,8 @@ class NearbyScreenState extends State<NearbyScreen> {
     };
   }
 
-  Future<void> _hydratePeerFromSupabase(NearbySignal sig, {bool force = false}) async {
+  Future<void> _hydratePeerFromSupabase(NearbySignal sig,
+      {bool force = false}) async {
     if (!SupabaseConfig.isInitialized) return;
     final key = sig.ephemeralId;
     if (key.isEmpty ||
@@ -595,6 +597,12 @@ class NearbyScreenState extends State<NearbyScreen> {
             final connState = _connectionStateFor(profile.id);
             return PublicProfileScreen(
               profile: profile,
+              photoChanges: _historyChangesController.stream,
+              latestThumbnail: () {
+                final live = _signalsByToken[ephemeralId];
+                if (live == null || live.avatarPath.isEmpty) return null;
+                return live.avatarPath;
+              },
               connectionState: connState,
               onConnect: (connState == NearbyConnectionState.none ||
                           connState == NearbyConnectionState.incoming) &&
@@ -776,7 +784,8 @@ class NearbyScreenState extends State<NearbyScreen> {
         .where((signal) =>
             signal.hasPreview && _liveTokens.contains(signal.ephemeralId))
         .toList();
-    await Future.wait(peers.map((peer) => _hydratePeerFromSupabase(peer, force: true)));
+    await Future.wait(
+        peers.map((peer) => _hydratePeerFromSupabase(peer, force: true)));
   }
 
   Future<void> _loadStatus() async {
@@ -819,8 +828,10 @@ class NearbyScreenState extends State<NearbyScreen> {
                     .issueEphemeralId() ??
                 generateRotatingHexToken())
             : generateRotatingHexToken();
-        final prepare = widget.prepareAvatar ?? widget.bleService.updateLocalAvatar;
-        await prepare(avatar).timeout(const Duration(milliseconds: 900), onTimeout: () {});
+        final prepare =
+            widget.prepareAvatar ?? widget.bleService.updateLocalAvatar;
+        await prepare(avatar)
+            .timeout(const Duration(milliseconds: 900), onTimeout: () {});
         if (!mounted) return;
         next = await widget.bleService.startDiscovery(
           ephemeralId: token,

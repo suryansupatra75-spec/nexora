@@ -33,16 +33,6 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Export SDK formatting
-        run: |
-          dart format lib test
-          git diff -- lib test > "${{ runner.temp }}/format.patch"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: format-patch
-          path: ${{ runner.temp }}/format.patch
-          retention-days: 1
-
       - name: Static analysis
         run: flutter analyze --no-fatal-infos
 

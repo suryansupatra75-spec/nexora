@@ -118,13 +118,14 @@ class ProfileAvatar extends StatelessWidget {
           width: size,
           height: size,
           cacheWidth: decodeWidth > 0 ? decodeWidth : null,
-          fallback: thumbnail != null && thumbnail != source && thumbnail!.isNotEmpty
-              ? ProfilePhotoView(
-                  source: thumbnail,
-                  cacheWidth: decodeWidth,
-                  fallback: fallback,
-                )
-              : fallback,
+          fallback:
+              thumbnail != null && thumbnail != source && thumbnail!.isNotEmpty
+                  ? ProfilePhotoView(
+                      source: thumbnail,
+                      cacheWidth: decodeWidth,
+                      fallback: fallback,
+                    )
+                  : fallback,
         ),
       ),
     );

@@ -69,11 +69,13 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
 
   Future<void> _prepareAvatar(String? source) async {
     try {
-      await _avatarSource.prepare(source, widget.user.id, widget.bleService.updateLocalAvatar);
+      await _avatarSource.prepare(
+          source, widget.user.id, widget.bleService.updateLocalAvatar);
     } catch (_) {
       // A profile photo must not block scanning.
     }
   }
+
   final _removed = <String, Set<String>>{};
   bool _dirty = false;
   int _revision = 0;
@@ -375,7 +377,9 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     }
     final savedUrl = json['avatarSourceUrl'];
     final savedPath = json['avatarSourcePath'];
-    if (savedUrl is String && savedPath is String && savedUrl == loaded.avatarUrl) {
+    if (savedUrl is String &&
+        savedPath is String &&
+        savedUrl == loaded.avatarUrl) {
       _avatarSource.remember(savedUrl, savedPath);
     }
     final resolved = loaded.displayName.trim().isEmpty

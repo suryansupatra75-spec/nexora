@@ -115,7 +115,8 @@ class SupabaseProfileSync {
         headline: (row['headline'] as String?) ?? fallback.headline,
         bio: (row['bio'] as String?) ?? fallback.bio,
         avatarUrl: _pickHttps(row['avatar_url'], fallback.avatarUrl),
-        clearAvatarUrl: row['avatar_url'] == null && (fallback.avatarUrl?.startsWith('https://') ?? false),
+        clearAvatarUrl: row['avatar_url'] == null &&
+            (fallback.avatarUrl?.startsWith('https://') ?? false),
         coverUrl: _pickHttps(row['cover_url'], fallback.coverUrl),
         roleLabel: (row['role_label'] as String?) ?? fallback.roleLabel,
         statusLabel: (row['status_label'] as String?) ?? fallback.statusLabel,
@@ -292,7 +293,8 @@ class SupabaseProfileSync {
         showProjects: row['show_projects'] == true,
         showSocialLinks: row['show_social_links'] == true,
         avatarUrl: _pickHttps(row['avatar_url'], fallback.avatarUrl),
-        clearAvatarUrl: row['avatar_url'] == null && (fallback.avatarUrl?.startsWith('https://') ?? false),
+        clearAvatarUrl: row['avatar_url'] == null &&
+            (fallback.avatarUrl?.startsWith('https://') ?? false),
         coverUrl: _pickHttps(row['cover_url'], fallback.coverUrl),
         roleLabel: remoteRole.isNotEmpty ? remoteRole : fallback.roleLabel,
         statusLabel:

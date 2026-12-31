@@ -9,6 +9,7 @@ import 'package:nexora/features/nearby/widgets/living_radar_orbs.dart';
 import 'package:nexora/features/nearby/widgets/nearby_user_card.dart';
 import 'package:nexora/features/network/data/in_memory_network_repository.dart';
 import 'package:nexora/features/profile/domain/user_profile.dart';
+import 'package:nexora/features/profile/presentation/profile_photo_view.dart';
 
 class _ControllableBleService implements BleService {
   final controller = StreamController<NearbySignal>.broadcast();
@@ -72,7 +73,8 @@ class _ControllableBleService implements BleService {
 }
 
 void main() {
-  testWidgets('a delayed pre-connection photo reaches both radar and card', (tester) async {
+  testWidgets('a delayed pre-connection photo reaches both radar and card',
+      (tester) async {
     final ble = _ControllableBleService();
     addTearDown(ble.dispose);
     await tester.pumpWidget(MaterialApp(home: NearbyScreen(bleService: ble)));
@@ -87,11 +89,26 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       final card = tester.widget<NearbyUserCard>(find.byType(NearbyUserCard));
-      final radar = tester.widget<LivingRadarOrbs>(find.byType(LivingRadarOrbs));
+      final radar =
+          tester.widget<LivingRadarOrbs>(find.byType(LivingRadarOrbs));
       expect(card.connectionState, NearbyConnectionState.none);
       expect(card.profile.avatarUrl ?? '', path);
       expect(radar.signals.single.avatarPath, path);
     }
+    final card = tester.widget<NearbyUserCard>(find.byType(NearbyUserCard));
+    card.onViewProfile();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    ble.controller.add(NearbySignal(
+      ephemeralId: '1234567890abcdef',
+      seenAt: DateTime.utc(2026),
+      displayName: 'Dev',
+      avatarPath: '/tmp/new-photo.webp',
+    ));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final avatar = tester.widget<ProfileAvatar>(find.byType(ProfileAvatar));
+    expect(avatar.source, '/tmp/new-photo.webp');
   });
 
   testWidgets(

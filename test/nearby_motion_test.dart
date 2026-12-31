@@ -15,17 +15,22 @@ void main() {
     expect(allowed('$endpoint$path'), isTrue);
     expect(allowed('https://other.test$path'), isFalse);
     expect(allowed('$endpoint${path.replaceFirst('/me/', '/them/')}'), isFalse);
-    expect(allowed('$endpoint${path.replaceFirst('avatar', 'cover')}'), isFalse);
+    expect(
+        allowed('$endpoint${path.replaceFirst('avatar', 'cover')}'), isFalse);
   });
 
-  testWidgets('orbs stay on the dial, keep their order and remain tappable', (tester) async {
+  testWidgets('orbs stay on the dial, keep their order and remain tappable',
+      (tester) async {
     final people = [
       for (final id in ['A', 'B', 'C', 'D', 'E', 'F'])
-        NearbySignal(ephemeralId: id, displayName: id, seenAt: DateTime.utc(2026)),
+        NearbySignal(
+            ephemeralId: id, displayName: id, seenAt: DateTime.utc(2026)),
     ];
     String? tapped;
     Future<void> render(List<NearbySignal> signals, {bool visible = true}) =>
-        tester.pumpWidget(MaterialApp(home: Scaffold(body: Center(
+        tester.pumpWidget(MaterialApp(
+            home: Scaffold(
+                body: Center(
           child: LivingRadarOrbs(
             isActive: true,
             signals: signals,
@@ -57,9 +62,13 @@ void main() {
     expect(point('A'), isNot(frozen));
   });
 
-  testWidgets('refresh remains visible during work and settles after completion', (tester) async {
+  testWidgets(
+      'refresh remains visible during work and settles after completion',
+      (tester) async {
     final pending = Completer<void>();
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: NexoraRefresh(
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: NexoraRefresh(
       onRefresh: () => pending.future,
       child: ListView(physics: const AlwaysScrollableScrollPhysics()),
     ))));

@@ -19,6 +19,8 @@ class PublicProfileScreen extends StatefulWidget {
     super.key,
     required this.profile,
     this.localPreview = false,
+    this.photoChanges,
+    this.latestThumbnail,
     this.connectionState = NearbyConnectionState.none,
     this.onConnect,
     this.onDecline,
@@ -28,6 +30,8 @@ class PublicProfileScreen extends StatefulWidget {
 
   final UserProfile profile;
   final bool localPreview;
+  final Stream<void>? photoChanges;
+  final String? Function()? latestThumbnail;
   final NearbyConnectionState connectionState;
   final VoidCallback? onConnect;
   final VoidCallback? onDecline;
@@ -167,11 +171,20 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                         color: NexoraColors.bgCanvas,
                         shape: BoxShape.circle,
                       ),
-                      child: ProfileAvatar(
-                        name: safeName,
-                        source: profile.avatarUrl,
-                        size: 80,
-                        fontSize: 28,
+                      child: StreamBuilder<void>(
+                        stream: widget.photoChanges,
+                        builder: (context, _) {
+                          final thumb = widget.latestThumbnail?.call();
+                          final photo = profile.avatarUrl;
+                          final hd = photo?.startsWith('https://') ?? false;
+                          return ProfileAvatar(
+                            name: safeName,
+                            source: hd ? photo : thumb ?? photo,
+                            thumbnail: thumb,
+                            size: 80,
+                            fontSize: 28,
+                          );
+                        },
                       ),
                     ),
                   ),
