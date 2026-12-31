@@ -171,19 +171,19 @@ abstract final class NexoraTheme {
           borderSide: const BorderSide(color: NexoraColors.error),
         ),
       ),
-      chipTheme: ChipThemeData(
+      chipTheme: const ChipThemeData(
         backgroundColor: NexoraColors.bgSurfaceElevated,
         selectedColor: NexoraColors.primary,
         disabledColor: NexoraColors.bgSurface,
-        side: const BorderSide(color: NexoraColors.borderSubtle),
-        shape: const StadiumBorder(),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        labelStyle: const TextStyle(
+        side: BorderSide(color: NexoraColors.borderSubtle),
+        shape: StadiumBorder(),
+        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        labelStyle: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w700,
           color: NexoraColors.textPrimary,
         ),
-        secondaryLabelStyle: const TextStyle(
+        secondaryLabelStyle: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w700,
           color: NexoraColors.bgCanvas,

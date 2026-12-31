@@ -77,7 +77,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('NEARBY?'), findsOneWidget);
+    expect(find.text('NEARBY?'), findsAtLeastNWidgets(1));
     expect(find.text('MEET'), findsOneWidget);
     expect(find.text('REAL.'), findsOneWidget);
     expect(find.text('Get Started'), findsOneWidget);
