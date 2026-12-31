@@ -129,7 +129,7 @@ class _ConnectionDetailsScreenState extends State<ConnectionDetailsScreen> {
                           width: double.infinity,
                           height: 8,
                           decoration: BoxDecoration(
-                            color: NexoraColors.accent,
+                            color: context.palette.accent,
                             borderRadius: BorderRadius.circular(99),
                           ),
                         ),
@@ -143,8 +143,8 @@ class _ConnectionDetailsScreenState extends State<ConnectionDetailsScreen> {
                         const SizedBox(height: 12),
                         Text(
                           shared?.displayName ?? live.displayName,
-                          style: const TextStyle(
-                            color: NexoraColors.textPrimary,
+                          style: TextStyle(
+                            color: context.palette.textPrimary,
                             fontFamily: 'NexoraEditorial',
                             fontSize: 25,
                             fontWeight: FontWeight.w700,
@@ -155,8 +155,8 @@ class _ConnectionDetailsScreenState extends State<ConnectionDetailsScreen> {
                           Text(
                             live.headline,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: NexoraColors.textSecondary,
+                            style: TextStyle(
+                              color: context.palette.textSecondary,
                               fontSize: 13,
                             ),
                           ),
@@ -246,16 +246,16 @@ class _ConnectionDetailsScreenState extends State<ConnectionDetailsScreen> {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                     side:
-                        BorderSide(color: NexoraColors.error.withOpacity(0.4)),
+                        BorderSide(color: context.palette.error.withOpacity(0.4)),
                   ),
                   child: ListTile(
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.block_rounded,
-                      color: NexoraColors.error,
+                      color: context.palette.error,
                     ),
-                    title: const Text(
+                    title: Text(
                       'Block or Report',
-                      style: TextStyle(color: NexoraColors.error),
+                      style: TextStyle(color: context.palette.error),
                     ),
                     onTap: () => _openSafety(context, live),
                   ),

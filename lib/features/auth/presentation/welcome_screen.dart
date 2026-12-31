@@ -35,7 +35,7 @@ class WelcomeScreen extends StatelessWidget {
         .clamp(175.0, 280.0)
         .toDouble();
     return Scaffold(
-      backgroundColor: NexoraColors.bgCanvas,
+      backgroundColor: context.palette.bgCanvas,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
@@ -49,11 +49,11 @@ class WelcomeScreen extends StatelessWidget {
                     children: [
                       const NexoraLogo(size: 32),
                       const SizedBox(width: 8),
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'NEXORA.',
                           style: TextStyle(
-                            color: NexoraColors.textPrimary,
+                            color: context.palette.textPrimary,
                             fontFamily: 'NexoraPoster',
                             fontSize: 26,
                             fontWeight: FontWeight.w700,
@@ -67,11 +67,11 @@ class WelcomeScreen extends StatelessWidget {
                           vertical: 7,
                         ),
                         decoration: BoxDecoration(
-                          color: NexoraColors.bgSurface,
+                          color: context.palette.bgSurface,
                           borderRadius: BorderRadius.circular(24),
-                          border: Border.all(color: NexoraColors.borderSubtle),
+                          border: Border.all(color: context.palette.borderSubtle),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(Icons.bluetooth_disabled_rounded, size: 14),
@@ -79,7 +79,7 @@ class WelcomeScreen extends StatelessWidget {
                             Text(
                               'Discovery off',
                               style: TextStyle(
-                                color: NexoraColors.textSecondary,
+                                color: context.palette.textSecondary,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -90,10 +90,10 @@ class WelcomeScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 26),
-                  const Text(
+                  Text(
                     'NEARBY?',
                     style: TextStyle(
-                      color: NexoraColors.primary,
+                      color: context.palette.primary,
                       fontFamily: 'NexoraHand',
                       fontSize: 26,
                       height: 1,
@@ -101,7 +101,7 @@ class WelcomeScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  const FittedBox(
+                  FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Row(
@@ -109,7 +109,7 @@ class WelcomeScreen extends StatelessWidget {
                         Text(
                           'MEET',
                           style: TextStyle(
-                            color: NexoraColors.textPrimary,
+                            color: context.palette.textPrimary,
                             fontFamily: 'NexoraPoster',
                             fontSize: 86,
                             height: .92,
@@ -121,7 +121,7 @@ class WelcomeScreen extends StatelessWidget {
                         Text(
                           'REAL.',
                           style: TextStyle(
-                            color: NexoraColors.primary,
+                            color: context.palette.primary,
                             fontFamily: 'NexoraPoster',
                             fontSize: 86,
                             height: .92,
@@ -133,10 +133,10 @@ class WelcomeScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     'Meet people, share skills and find opportunities in the places you already go.',
                     style: TextStyle(
-                      color: NexoraColors.textSecondary,
+                      color: context.palette.textSecondary,
                       fontSize: 15,
                       height: 1.4,
                     ),
@@ -148,8 +148,8 @@ class WelcomeScreen extends StatelessWidget {
                     height: 56,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: NexoraColors.primary,
-                        foregroundColor: NexoraColors.bgSurface,
+                        backgroundColor: context.palette.primary,
+                        foregroundColor: context.palette.bgSurface,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(15),
                         ),
@@ -160,13 +160,13 @@ class WelcomeScreen extends StatelessWidget {
                           Container(
                             width: 32,
                             height: 32,
-                            decoration: const BoxDecoration(
+                            decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: NexoraColors.accent,
+                              color: context.palette.accent,
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.radar_rounded,
-                              color: NexoraColors.textPrimary,
+                              color: context.palette.textPrimary,
                               size: 19,
                             ),
                           ),
@@ -190,17 +190,17 @@ class WelcomeScreen extends StatelessWidget {
                     onPressed: () => _login(context),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size.fromHeight(50),
-                      side: const BorderSide(color: NexoraColors.textPrimary),
+                      side: BorderSide(color: context.palette.textPrimary),
                     ),
                     child: const Text('LOG IN'),
                   ),
                   const SizedBox(height: 12),
-                  const Row(
+                  Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
                         Icons.shield_outlined,
-                        color: NexoraColors.textSecondary,
+                        color: context.palette.textSecondary,
                         size: 15,
                       ),
                       SizedBox(width: 6),
@@ -209,7 +209,7 @@ class WelcomeScreen extends StatelessWidget {
                           'Discovery is always OFF by default.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: NexoraColors.textSecondary,
+                            color: context.palette.textSecondary,
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
                           ),

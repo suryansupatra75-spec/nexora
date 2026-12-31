@@ -235,10 +235,10 @@ class _ChatScreenState extends State<ChatScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: NexoraColors.bgSurface,
+        backgroundColor: context.palette.bgSurface,
         elevation: 0,
         shape:
-            const Border(bottom: BorderSide(color: NexoraColors.borderSubtle)),
+            Border(bottom: BorderSide(color: context.palette.borderSubtle)),
         title: Row(
           children: [
             ProfileAvatar(
@@ -261,10 +261,10 @@ class _ChatScreenState extends State<ChatScreen> {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const Text(
+                  Text(
                     'Connected via NEXORA',
                     style: TextStyle(
-                      color: NexoraColors.textSecondary,
+                      color: context.palette.textSecondary,
                       fontSize: 11,
                     ),
                   ),
@@ -298,12 +298,12 @@ class _ChatScreenState extends State<ChatScreen> {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              color: NexoraColors.warning.withOpacity(0.12),
-              child: const Text(
+              color: context.palette.warning.withOpacity(0.12),
+              child: Text(
                 'Turn on Discovery on both phones for nearby Bluetooth chat.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: NexoraColors.warning,
+                  color: context.palette.warning,
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                 ),
@@ -311,7 +311,7 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
           Expanded(
             child: isBlocked
-                ? const Center(
+                ? Center(
                     child: Padding(
                       padding: EdgeInsets.all(24),
                       child: NexoraStateCard(
@@ -319,12 +319,12 @@ class _ChatScreenState extends State<ChatScreen> {
                         title: 'User blocked',
                         message:
                             'You cannot send or receive messages with this user.',
-                        accentColor: NexoraColors.error,
+                        accentColor: context.palette.error,
                       ),
                     ),
                   )
                 : messages.isEmpty
-                    ? const Center(
+                    ? Center(
                         child: Padding(
                           padding: EdgeInsets.all(24),
                           child: Column(
@@ -333,7 +333,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               Icon(
                                 Icons.chat_bubble_outline_rounded,
                                 size: 40,
-                                color: NexoraColors.primary,
+                                color: context.palette.primary,
                               ),
                               SizedBox(height: 12),
                               Text(
@@ -341,7 +341,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontFamily: 'NexoraEditorial',
-                                  color: NexoraColors.textPrimary,
+                                  color: context.palette.textPrimary,
                                   fontSize: 24,
                                   fontWeight: FontWeight.w700,
                                   height: 1.25,
@@ -393,8 +393,8 @@ class _ChatScreenState extends State<ChatScreen> {
                                     ),
                                     decoration: BoxDecoration(
                                       color: isMine
-                                          ? NexoraColors.primary
-                                          : NexoraColors.bgSurface,
+                                          ? context.palette.primary
+                                          : context.palette.bgSurface,
                                       borderRadius: BorderRadius.only(
                                         topLeft: const Radius.circular(16),
                                         topRight: const Radius.circular(16),
@@ -406,22 +406,22 @@ class _ChatScreenState extends State<ChatScreen> {
                                       border: isMine
                                           ? null
                                           : Border.all(
-                                              color: NexoraColors.borderSubtle,
+                                              color: context.palette.borderSubtle,
                                             ),
                                     ),
                                     child: file != null
                                         ? AttachmentBubble(
                                             file: file,
                                             color: isMine
-                                                ? NexoraColors.bgSurface
-                                                : NexoraColors.textPrimary,
+                                                ? context.palette.bgSurface
+                                                : context.palette.textPrimary,
                                           )
                                         : Text(
                                             msg.body,
                                             style: TextStyle(
                                               color: isMine
-                                                  ? NexoraColors.bgSurface
-                                                  : NexoraColors.textPrimary,
+                                                  ? context.palette.bgSurface
+                                                  : context.palette.textPrimary,
                                               fontSize: 15,
                                               height: 1.42,
                                             ),
@@ -448,8 +448,8 @@ class _ChatScreenState extends State<ChatScreen> {
                                           color: (statusKey == 'delivered' ||
                                                   statusKey ==
                                                       'delivered_online')
-                                              ? NexoraColors.textMuted
-                                              : NexoraColors.warning,
+                                              ? context.palette.textMuted
+                                              : context.palette.warning,
                                           fontSize: 10,
                                           fontWeight: FontWeight.w500,
                                         ),
@@ -471,16 +471,16 @@ class _ChatScreenState extends State<ChatScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: Text(
                 _error!,
-                style: const TextStyle(color: NexoraColors.error, fontSize: 12),
+                style: TextStyle(color: context.palette.error, fontSize: 12),
               ),
             ),
           if (!isBlocked)
             Container(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
-              decoration: const BoxDecoration(
-                color: NexoraColors.bgSurface,
+              decoration: BoxDecoration(
+                color: context.palette.bgSurface,
                 border: Border(
-                  top: BorderSide(color: NexoraColors.borderSubtle),
+                  top: BorderSide(color: context.palette.borderSubtle),
                 ),
               ),
               child: SafeArea(
@@ -509,8 +509,8 @@ class _ChatScreenState extends State<ChatScreen> {
                       child: IconButton.filled(
                         onPressed: _sending ? null : _send,
                         style: IconButton.styleFrom(
-                          backgroundColor: NexoraColors.primary,
-                          foregroundColor: NexoraColors.bgSurface,
+                          backgroundColor: context.palette.primary,
+                          foregroundColor: context.palette.bgSurface,
                           minimumSize: const Size(48, 48),
                         ),
                         icon: AnimatedSwitcher(

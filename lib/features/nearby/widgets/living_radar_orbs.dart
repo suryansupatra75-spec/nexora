@@ -96,10 +96,10 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
           decoration: BoxDecoration(
             color: accent,
             shape: BoxShape.circle,
-            border: Border.all(color: NexoraColors.primary, width: 1.4),
-            boxShadow: const [
+            border: Border.all(color: context.palette.primary, width: 1.4),
+            boxShadow: [
               BoxShadow(
-                color: NexoraColors.primary,
+                color: context.palette.primary,
                 offset: Offset(1.5, 2),
                 blurRadius: 0,
               ),
@@ -112,12 +112,12 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
               width: orbSize,
               height: orbSize,
               fallback: Container(
-                color: NexoraColors.bgSurface,
+                color: context.palette.bgSurface,
                 alignment: Alignment.center,
                 child: Text(
                   initial,
-                  style: const TextStyle(
-                    color: NexoraColors.primary,
+                  style: TextStyle(
+                    color: context.palette.primary,
                     fontWeight: FontWeight.w800,
                     fontSize: 16,
                   ),
@@ -156,7 +156,7 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
               _buildOrbAvatar(
                 signal: visibleSignals[i],
                 accent:
-                    i.isEven ? NexoraColors.secondary : NexoraColors.bgSurface,
+                    i.isEven ? context.palette.secondary : context.palette.bgSurface,
                 orbSize: orbSize,
                 cacheWidth: cacheWidth,
               ),
@@ -172,7 +172,7 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
                   child: AnimatedBuilder(
                     animation: _controller,
                     builder: (context, _) => CustomPaint(
-                      painter: _RadarDialPainter(
+                      painter: _RadarDialPainter(colors:context.palette,
                         active: widget.isActive,
                         animating: _shouldAnimate,
                         progress: (_controller.value * 4) % 1.0,
@@ -186,11 +186,11 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: widget.isActive
-                        ? NexoraColors.primary
-                        : NexoraColors.bgSurface,
+                        ? context.palette.primary
+                        : context.palette.bgSurface,
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: NexoraColors.primary,
+                      color: context.palette.primary,
                       width: 1.5,
                     ),
                   ),
@@ -199,8 +199,8 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
                     child: Icon(
                       Icons.radar_rounded,
                       color: widget.isActive
-                          ? NexoraColors.bgSurface
-                          : NexoraColors.primary,
+                          ? context.palette.bgSurface
+                          : context.palette.primary,
                       size: radarSize * 0.13,
                     ),
                   ),
@@ -237,7 +237,8 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
 }
 
 class _RadarDialPainter extends CustomPainter {
-  const _RadarDialPainter({
+  final NexoraPalette colors;
+  const _RadarDialPainter({required this.colors,
     required this.active,
     required this.animating,
     required this.progress,
@@ -251,9 +252,9 @@ class _RadarDialPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
     final radius = math.min(size.width, size.height) * 0.45;
-    const ink = NexoraColors.primary;
+    final ink = colors.primary;
 
-    final disc = Paint()..color = NexoraColors.bgSurface.withOpacity(0.23);
+    final disc = Paint()..color = colors.bgSurface.withOpacity(0.23);
     canvas.drawCircle(center, radius, disc);
 
     final stroke = Paint()
@@ -310,14 +311,14 @@ class _RadarDialPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3.2
         ..strokeCap = StrokeCap.round
-        ..color = NexoraColors.secondary;
+        ..color = colors.secondary;
       final tip = center +
           Offset.fromDirection(
             progress * math.pi * 2 - math.pi * 0.25,
             radius + 4,
           );
       canvas.drawCircle(tip, 5, Paint()..color = ink);
-      canvas.drawCircle(tip, 3.5, Paint()..color = NexoraColors.secondary);
+      canvas.drawCircle(tip, 3.5, Paint()..color = colors.secondary);
       canvas.drawArc(
         Rect.fromCircle(center: center, radius: radius + 4),
         -math.pi / 2 + progress * math.pi * 2,
@@ -330,7 +331,7 @@ class _RadarDialPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _RadarDialPainter oldDelegate) =>
-      active != oldDelegate.active ||
+      colors.dark != oldDelegate.colors.dark || active != oldDelegate.active ||
       animating != oldDelegate.animating ||
       progress != oldDelegate.progress;
 }

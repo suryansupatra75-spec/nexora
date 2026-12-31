@@ -156,15 +156,15 @@ class _CreateOpportunityScreenState extends State<CreateOpportunityScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: NexoraColors.accent,
+                    color: context.palette.accent,
                     borderRadius: BorderRadius.circular(15),
-                    border: Border.all(color: NexoraColors.borderSubtle),
+                    border: Border.all(color: context.palette.borderSubtle),
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.edit_note_rounded,
-                        color: NexoraColors.textPrimary,
+                        color: context.palette.textPrimary,
                         size: 38,
                       ),
                       const SizedBox(width: 14),
@@ -176,19 +176,19 @@ class _CreateOpportunityScreenState extends State<CreateOpportunityScreen> {
                               _isEditing
                                   ? 'Refine your post'
                                   : 'Put your idea out there',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: 'NexoraPoster',
                                 fontSize: 26,
                                 fontWeight: FontWeight.w700,
-                                color: NexoraColors.textPrimary,
+                                color: context.palette.textPrimary,
                                 height: 1.06,
                               ),
                             ),
                             const SizedBox(height: 4),
-                            const Text(
+                            Text(
                               'Explain what you need or can offer.',
                               style: TextStyle(
-                                color: NexoraColors.textPrimary,
+                                color: context.palette.textPrimary,
                                 fontSize: 12,
                               ),
                             ),
@@ -205,7 +205,7 @@ class _CreateOpportunityScreenState extends State<CreateOpportunityScreen> {
                       child: ChoiceChip(
                         label: const Center(child: Text('I NEED')),
                         selected: _kind == OpportunityKind.need,
-                        selectedColor: NexoraColors.accent,
+                        selectedColor: context.palette.accent,
                         onSelected: (_) {
                           setState(() => _kind = OpportunityKind.need);
                         },
@@ -216,7 +216,7 @@ class _CreateOpportunityScreenState extends State<CreateOpportunityScreen> {
                       child: ChoiceChip(
                         label: const Center(child: Text('I OFFER')),
                         selected: _kind == OpportunityKind.offer,
-                        selectedColor: NexoraColors.primary.withOpacity(0.24),
+                        selectedColor: context.palette.primary.withOpacity(0.24),
                         onSelected: (_) {
                           setState(() => _kind = OpportunityKind.offer);
                         },
@@ -257,7 +257,7 @@ class _CreateOpportunityScreenState extends State<CreateOpportunityScreen> {
                 const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
                   value: _category,
-                  dropdownColor: NexoraColors.bgSurfaceElevated,
+                  dropdownColor: context.palette.bgSurfaceElevated,
                   decoration: const InputDecoration(labelText: 'Category'),
                   items: _categories
                       .map((c) => DropdownMenuItem(value: c, child: Text(c)))
@@ -296,7 +296,7 @@ class _CreateOpportunityScreenState extends State<CreateOpportunityScreen> {
                   const SizedBox(height: 8),
                   Text(
                     _error!,
-                    style: const TextStyle(color: NexoraColors.error),
+                    style: TextStyle(color: context.palette.error),
                   ),
                 ],
                 const SizedBox(height: 20),
@@ -306,12 +306,12 @@ class _CreateOpportunityScreenState extends State<CreateOpportunityScreen> {
                   ),
                   onPressed: _submitting ? null : _submit,
                   child: _submitting
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: NexoraColors.bgSurface,
+                            color: context.palette.bgSurface,
                           ),
                         )
                       : Text(

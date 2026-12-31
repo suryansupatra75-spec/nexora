@@ -283,19 +283,19 @@ class _NetworkScreenState extends State<NetworkScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
               decoration: BoxDecoration(
-                color: NexoraColors.primary,
+                color: context.palette.primary,
                 borderRadius: BorderRadius.circular(18),
               ),
               child: Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'Your circle',
                           style: TextStyle(
-                            color: NexoraColors.bgSurface,
+                            color: context.palette.bgSurface,
                             fontFamily: 'NexoraPoster',
                             fontSize: 30,
                             fontWeight: FontWeight.w700,
@@ -307,7 +307,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
                         Text(
                           'People you meet. Connections you keep.',
                           style: TextStyle(
-                            color: NexoraColors.bgSurface,
+                            color: context.palette.bgSurface,
                             fontSize: 12,
                             height: 1.3,
                           ),
@@ -323,7 +323,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
                       horizontal: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: NexoraColors.accent,
+                      color: context.palette.accent,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Column(
@@ -331,8 +331,8 @@ class _NetworkScreenState extends State<NetworkScreen> {
                       children: [
                         Text(
                           '${widget.networkRepository.acceptedConnections.length}',
-                          style: const TextStyle(
-                            color: NexoraColors.textPrimary,
+                          style: TextStyle(
+                            color: context.palette.textPrimary,
                             fontFamily: 'NexoraPoster',
                             fontSize: 32,
                             fontWeight: FontWeight.w700,
@@ -341,10 +341,10 @@ class _NetworkScreenState extends State<NetworkScreen> {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        const Text(
+                        Text(
                           'Connected',
                           style: TextStyle(
-                            color: NexoraColors.textPrimary,
+                            color: context.palette.textPrimary,
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
                           ),
@@ -382,9 +382,9 @@ class _NetworkScreenState extends State<NetworkScreen> {
             child: Container(
               padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(
-                color: NexoraColors.bgSurface,
+                color: context.palette.bgSurface,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: NexoraColors.borderSubtle),
+                border: Border.all(color: context.palette.borderSubtle),
               ),
               child: Row(
                 children: [
@@ -438,13 +438,13 @@ class _NetworkScreenState extends State<NetworkScreen> {
       itemBuilder: (context, index) {
         final member = requests[index];
         return Card(
-          color: NexoraColors.bgSurface,
+          color: context.palette.bgSurface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
             side: BorderSide(
               color: member.isIncoming
-                  ? NexoraColors.primary.withOpacity(.36)
-                  : NexoraColors.borderSubtle,
+                  ? context.palette.primary.withOpacity(.36)
+                  : context.palette.borderSubtle,
             ),
           ),
           child: InkWell(
@@ -470,8 +470,8 @@ class _NetworkScreenState extends State<NetworkScreen> {
                           children: [
                             Text(
                               member.displayName,
-                              style: const TextStyle(
-                                color: NexoraColors.textPrimary,
+                              style: TextStyle(
+                                color: context.palette.textPrimary,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 17,
                               ),
@@ -479,8 +479,8 @@ class _NetworkScreenState extends State<NetworkScreen> {
                             if (member.headline.isNotEmpty)
                               Text(
                                 member.headline,
-                                style: const TextStyle(
-                                  color: NexoraColors.textSecondary,
+                                style: TextStyle(
+                                  color: context.palette.textSecondary,
                                   fontSize: 12,
                                 ),
                               ),
@@ -520,15 +520,15 @@ class _NetworkScreenState extends State<NetworkScreen> {
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: NexoraColors.bgSurfaceElevated,
+                        color: context.palette.bgSurfaceElevated,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: NexoraColors.borderSubtle),
+                        border: Border.all(color: context.palette.borderSubtle),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Sent · Waiting for reply',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: NexoraColors.textSecondary,
+                          color: context.palette.textSecondary,
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
                         ),
@@ -590,8 +590,8 @@ class _NetworkScreenState extends State<NetworkScreen> {
           ),
           title: Text(
             member.displayName,
-            style: const TextStyle(
-              color: NexoraColors.textPrimary,
+            style: TextStyle(
+              color: context.palette.textPrimary,
               fontSize: 15,
               fontWeight: FontWeight.w600,
               letterSpacing: -0.15,
@@ -601,8 +601,8 @@ class _NetworkScreenState extends State<NetworkScreen> {
             member.headline,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: NexoraColors.textSecondary,
+            style: TextStyle(
+              color: context.palette.textSecondary,
               fontSize: 13,
             ),
           ),
@@ -624,10 +624,10 @@ class _NetworkScreenState extends State<NetworkScreen> {
                     ),
                   );
                 },
-                icon: const Icon(
+                icon: Icon(
                   Icons.chat_bubble_outline_rounded,
                   size: 20,
-                  color: NexoraColors.primary,
+                  color: context.palette.primary,
                 ),
               ),
               IconButton(
@@ -645,10 +645,10 @@ class _NetworkScreenState extends State<NetworkScreen> {
                     _showSnack('Action could not be completed.');
                   }
                 },
-                icon: const Icon(
+                icon: Icon(
                   Icons.more_vert_rounded,
                   size: 20,
-                  color: NexoraColors.textSecondary,
+                  color: context.palette.textSecondary,
                 ),
               ),
             ],
@@ -673,7 +673,7 @@ class _SegmentButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? NexoraColors.primary : Colors.transparent,
+      color: selected ? context.palette.primary : Colors.transparent,
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
@@ -684,15 +684,15 @@ class _SegmentButton extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),
             border: selected
-                ? Border.all(color: NexoraColors.primary.withOpacity(0.42))
+                ? Border.all(color: context.palette.primary.withOpacity(0.42))
                 : null,
           ),
           child: Text(
             label,
             style: TextStyle(
               color: selected
-                  ? NexoraColors.bgSurface
-                  : NexoraColors.textSecondary,
+                  ? context.palette.bgSurface
+                  : context.palette.textSecondary,
               fontSize: 13,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
               fontFeatures: const [FontFeature.tabularFigures()],

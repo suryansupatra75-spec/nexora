@@ -21,10 +21,10 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
   final PageController _pageController = PageController();
   int _currentIndex = 0;
 
-  static const _steps = <_OnboardingStep>[
+  List<_OnboardingStep> get _steps => <_OnboardingStep>[
     _OnboardingStep(
       icon: Icons.radar_rounded,
-      accent: NexoraColors.primary,
+      accent: context.palette.primary,
       title: 'Discover People',
       subtitle: 'Opt-in BLE proximity radar surfaces relevant people nearby '
           'using rotating temporary IDs—privacy first.',
@@ -41,7 +41,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
     ),
     _OnboardingStep(
       icon: Icons.explore_outlined,
-      accent: NexoraColors.accent,
+      accent: context.palette.accent,
       title: 'Discover Opportunities',
       subtitle: 'Post concise I NEED and I OFFER cards to find collaborators, '
           'mentors, and projects right around you.',
@@ -58,7 +58,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
     ),
     _OnboardingStep(
       icon: Icons.swap_horiz_rounded,
-      accent: NexoraColors.secondary,
+      accent: context.palette.secondary,
       title: 'Exchange Skills',
       subtitle: 'Share what you can teach and what you want to learn so '
           'matching can surface complementary peers.',
@@ -96,7 +96,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
   Widget build(BuildContext context) {
     final isLast = _currentIndex == _steps.length - 1;
     return Scaffold(
-      backgroundColor: NexoraColors.bgCanvas,
+      backgroundColor: context.palette.bgCanvas,
       body: SafeArea(
         child: Column(
           children: [
@@ -106,11 +106,11 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                 children: [
                   const NexoraLogo(size: 26),
                   const SizedBox(width: 8),
-                  const Text(
+                  Text(
                     'NEXORA.',
                     style: TextStyle(
                       fontFamily: 'NexoraPoster',
-                      color: NexoraColors.textPrimary,
+                      color: context.palette.textPrimary,
                       fontWeight: FontWeight.w700,
                       fontSize: 24,
                     ),
@@ -219,8 +219,8 @@ class _OnboardingPage extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             step.title,
-            style: const TextStyle(
-              color: NexoraColors.textPrimary,
+            style: TextStyle(
+              color: context.palette.textPrimary,
               fontFamily: 'NexoraEditorial',
               fontSize: 36,
               fontWeight: FontWeight.w700,
@@ -233,8 +233,8 @@ class _OnboardingPage extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 320),
             child: Text(
               step.subtitle,
-              style: const TextStyle(
-                color: NexoraColors.textSecondary,
+              style: TextStyle(
+                color: context.palette.textSecondary,
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
                 letterSpacing: -0.05,
@@ -247,9 +247,9 @@ class _OnboardingPage extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: NexoraColors.bgSurface,
+              color: context.palette.bgSurface,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: NexoraColors.textPrimary, width: 1),
+              border: Border.all(color: context.palette.textPrimary, width: 1),
             ),
             child: Column(
               children: [
@@ -267,15 +267,15 @@ class _OnboardingPage extends StatelessWidget {
                         child: Icon(
                           step.highlights[i].icon,
                           size: 18,
-                          color: NexoraColors.primary,
+                          color: context.palette.primary,
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           step.highlights[i].label,
-                          style: const TextStyle(
-                            color: NexoraColors.textPrimary,
+                          style: TextStyle(
+                            color: context.palette.textPrimary,
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
                             height: 1.35,
@@ -306,13 +306,13 @@ class _StepIcon extends StatelessWidget {
       width: 44,
       height: 44,
       decoration: BoxDecoration(
-        color: accent == NexoraColors.primary
-            ? NexoraColors.primarySoft
+        color: accent == context.palette.primary
+            ? context.palette.primarySoft
             : accent.withOpacity(.25),
-        border: Border.all(color: NexoraColors.textPrimary),
+        border: Border.all(color: context.palette.textPrimary),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Icon(icon, size: 24, color: NexoraColors.textPrimary),
+      child: Icon(icon, size: 24, color: context.palette.textPrimary),
     );
   }
 }
@@ -336,7 +336,7 @@ class _PageIndicator extends StatelessWidget {
           width: isActive ? 22 : 6,
           height: 6,
           decoration: BoxDecoration(
-            color: isActive ? NexoraColors.primary : NexoraColors.borderSubtle,
+            color: isActive ? context.palette.primary : context.palette.borderSubtle,
             borderRadius: BorderRadius.circular(999),
           ),
         );

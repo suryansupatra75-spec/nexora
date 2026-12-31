@@ -54,12 +54,12 @@ class HelpSupportScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(bottom: 12),
             child: Text(
               'Frequently Asked Questions',
               style: TextStyle(
-                color: NexoraColors.textPrimary,
+                color: context.palette.textPrimary,
                 fontFamily: 'NexoraEditorial',
                 fontSize: 27,
                 fontWeight: FontWeight.w700,
@@ -83,12 +83,12 @@ class HelpSupportScreen extends StatelessWidget {
                         vertical: 2,
                       ),
                       childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                      iconColor: NexoraColors.textSecondary,
-                      collapsedIconColor: NexoraColors.textMuted,
+                      iconColor: context.palette.textSecondary,
+                      collapsedIconColor: context.palette.textMuted,
                       title: Text(
                         _faqs[i].question,
-                        style: const TextStyle(
-                          color: NexoraColors.textPrimary,
+                        style: TextStyle(
+                          color: context.palette.textPrimary,
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           height: 1.3,
@@ -99,8 +99,8 @@ class HelpSupportScreen extends StatelessWidget {
                           alignment: Alignment.centerLeft,
                           child: Text(
                             _faqs[i].answer,
-                            style: const TextStyle(
-                              color: NexoraColors.textSecondary,
+                            style: TextStyle(
+                              color: context.palette.textSecondary,
                               fontSize: 13,
                               height: 1.45,
                             ),
@@ -117,11 +117,11 @@ class HelpSupportScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: NexoraColors.accent.withOpacity(.25),
+              color: context.palette.accent.withOpacity(.25),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: NexoraColors.borderSubtle),
+              border: Border.all(color: context.palette.borderSubtle),
             ),
-            child: const Row(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
@@ -129,7 +129,7 @@ class HelpSupportScreen extends StatelessWidget {
                   child: Icon(
                     Icons.privacy_tip_outlined,
                     size: 18,
-                    color: NexoraColors.textSecondary,
+                    color: context.palette.textSecondary,
                   ),
                 ),
                 SizedBox(width: 10),
@@ -138,7 +138,7 @@ class HelpSupportScreen extends StatelessWidget {
                     'Discovery stays off until you enable it. Check Privacy & '
                     'Discovery Settings anytime to review visibility.',
                     style: TextStyle(
-                      color: NexoraColors.textSecondary,
+                      color: context.palette.textSecondary,
                       fontSize: 12,
                       height: 1.4,
                     ),

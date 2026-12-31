@@ -94,8 +94,8 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
                             Expanded(
                               child: Text(
                                 p.title,
-                                style: const TextStyle(
-                                  color: NexoraColors.textPrimary,
+                                style: TextStyle(
+                                  color: context.palette.textPrimary,
                                   fontFamily: 'NexoraEditorial',
                                   fontSize: 23,
                                   height: 1.15,
@@ -109,16 +109,16 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
                                   : Icons.lock_outline_rounded,
                               size: 16,
                               color: p.isPublic
-                                  ? NexoraColors.primary
-                                  : NexoraColors.textMuted,
+                                  ? context.palette.primary
+                                  : context.palette.textMuted,
                             ),
                             IconButton(
                               onPressed: () {
                                 setState(() => _projects.removeAt(index));
                               },
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.delete_outline_rounded,
-                                color: NexoraColors.error,
+                                color: context.palette.error,
                                 size: 20,
                               ),
                             ),
@@ -127,8 +127,8 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
                         if (p.roleLabel.isNotEmpty) ...[
                           Text(
                             p.roleLabel,
-                            style: const TextStyle(
-                              color: NexoraColors.textMuted,
+                            style: TextStyle(
+                              color: context.palette.textMuted,
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
                             ),
@@ -138,8 +138,8 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
                         if (p.description.isNotEmpty)
                           Text(
                             p.description,
-                            style: const TextStyle(
-                              color: NexoraColors.textSecondary,
+                            style: TextStyle(
+                              color: context.palette.textSecondary,
                               fontSize: 13,
                             ),
                           ),
@@ -155,17 +155,17 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
                                     p.projectUrl,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: NexoraColors.primary,
+                                    style: TextStyle(
+                                      color: context.palette.primary,
                                       fontSize: 12,
                                     ),
                                   ),
                                 ),
                                 const SizedBox(width: 6),
-                                const Icon(
+                                Icon(
                                   Icons.copy_rounded,
                                   size: 13,
-                                  color: NexoraColors.textMuted,
+                                  color: context.palette.textMuted,
                                 ),
                               ],
                             ),
@@ -183,17 +183,17 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
                                     p.repoUrl,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: NexoraColors.textMuted,
+                                    style: TextStyle(
+                                      color: context.palette.textMuted,
                                       fontSize: 12,
                                     ),
                                   ),
                                 ),
                                 const SizedBox(width: 6),
-                                const Icon(
+                                Icon(
                                   Icons.copy_rounded,
                                   size: 13,
-                                  color: NexoraColors.textMuted,
+                                  color: context.palette.textMuted,
                                 ),
                               ],
                             ),
@@ -281,7 +281,7 @@ class _AddProjectDialogState extends State<_AddProjectDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: NexoraColors.bgSurfaceElevated,
+      backgroundColor: context.palette.bgSurfaceElevated,
       title: const Text('Add Project'),
       content: Form(
         key: _formKey,

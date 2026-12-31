@@ -79,7 +79,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
         context: context,
         builder: (dialogContext) {
           return AlertDialog(
-            backgroundColor: NexoraColors.bgSurfaceElevated,
+            backgroundColor: context.palette.bgSurfaceElevated,
             title: const Text('Delete account?'),
             content: const Text(
               'This removes your local profile, connections, messages, and '
@@ -93,7 +93,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(true),
                 style: TextButton.styleFrom(
-                  foregroundColor: NexoraColors.error,
+                  foregroundColor: context.palette.error,
                 ),
                 child: const Text('Delete'),
               ),
@@ -127,10 +127,10 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text(
+          Text(
             'Your visibility',
             style: TextStyle(
-              color: NexoraColors.textPrimary,
+              color: context.palette.textPrimary,
               fontFamily: 'NexoraEditorial',
               fontSize: 30,
               fontWeight: FontWeight.w700,
@@ -138,17 +138,17 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Choose when nearby members can discover you and which profile details you share.',
             style: TextStyle(
-              color: NexoraColors.textSecondary,
+              color: context.palette.textSecondary,
               fontSize: 14,
               height: 1.4,
             ),
           ),
           const SizedBox(height: 18),
           Card(
-            color: NexoraColors.bgSurface,
+            color: context.palette.bgSurface,
             child: Column(
               children: [
                 SwitchListTile(
@@ -183,7 +183,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                   trailing: DropdownButtonHideUnderline(
                     child: DropdownButton<int>(
                       value: selectedPause,
-                      dropdownColor: NexoraColors.bgSurfaceElevated,
+                      dropdownColor: context.palette.bgSurfaceElevated,
                       items: _autoPauseOptions
                           .map(
                             (hours) => DropdownMenuItem<int>(
@@ -212,13 +212,13 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: NexoraColors.success.withOpacity(0.14),
+                      color: context.palette.success.withOpacity(0.14),
                       borderRadius: BorderRadius.circular(999),
                     ),
-                    child: const Text(
+                    child: Text(
                       'Locked ON',
                       style: TextStyle(
-                        color: NexoraColors.success,
+                        color: context.palette.success,
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                       ),
@@ -229,10 +229,10 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Profile Visibility',
             style: TextStyle(
-              color: NexoraColors.textPrimary,
+              color: context.palette.textPrimary,
               fontFamily: 'NexoraEditorial',
               fontSize: 23,
               fontWeight: FontWeight.w700,
@@ -279,9 +279,9 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
           const SizedBox(height: 16),
           Card(
             child: ListTile(
-              leading: const Icon(
+              leading: Icon(
                 Icons.block_rounded,
-                color: NexoraColors.textSecondary,
+                color: context.palette.textSecondary,
               ),
               title: const Text('Blocked Users'),
               subtitle: Text(
@@ -311,18 +311,18 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
           Card(
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: NexoraColors.error.withOpacity(0.45)),
+              side: BorderSide(color: context.palette.error.withOpacity(0.45)),
             ),
             child: ListTile(
               enabled: !_deleting,
-              leading: const Icon(
+              leading: Icon(
                 Icons.delete_outline_rounded,
-                color: NexoraColors.error,
+                color: context.palette.error,
               ),
-              title: const Text(
+              title: Text(
                 'Delete Account',
                 style: TextStyle(
-                  color: NexoraColors.error,
+                  color: context.palette.error,
                   fontWeight: FontWeight.w600,
                 ),
               ),

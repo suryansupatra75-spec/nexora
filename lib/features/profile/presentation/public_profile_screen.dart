@@ -108,9 +108,9 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
     final coverCacheWidth = (MediaQuery.sizeOf(context).width * dpr).round();
 
     return Scaffold(
-      backgroundColor: NexoraColors.bgCanvas,
+      backgroundColor: context.palette.bgCanvas,
       appBar: AppBar(
-        backgroundColor: NexoraColors.bgCanvas,
+        backgroundColor: context.palette.bgCanvas,
         title: Text(safeName),
         actions: [
           if (onSafetyMenu != null)
@@ -155,7 +155,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                                 end: Alignment.bottomCenter,
                                 colors: [
                                   Colors.transparent,
-                                  NexoraColors.bgCanvas.withOpacity(0.2),
+                                  context.palette.bgCanvas.withOpacity(0.2),
                                 ],
                               ),
                             ),
@@ -169,8 +169,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                     bottom: 0,
                     child: Container(
                       padding: const EdgeInsets.all(3),
-                      decoration: const BoxDecoration(
-                        color: NexoraColors.bgCanvas,
+                      decoration: BoxDecoration(
+                        color: context.palette.bgCanvas,
                         shape: BoxShape.circle,
                       ),
                       child: StreamBuilder<void>(
@@ -201,8 +201,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                   const SizedBox(height: 12),
                   Text(
                     safeName,
-                    style: const TextStyle(
-                      color: NexoraColors.textPrimary,
+                    style: TextStyle(
+                      color: context.palette.textPrimary,
                       fontFamily: 'NexoraEditorial',
                       fontSize: 32,
                       fontWeight: FontWeight.w700,
@@ -213,8 +213,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                   const SizedBox(height: 2),
                   Text(
                     '@${profile.effectiveHandle}',
-                    style: const TextStyle(
-                      color: NexoraColors.textMuted,
+                    style: TextStyle(
+                      color: context.palette.textMuted,
                       fontSize: 13,
                     ),
                   ),
@@ -224,8 +224,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                     const SizedBox(height: 6),
                     Text(
                       profile.headline,
-                      style: const TextStyle(
-                        color: NexoraColors.textSecondary,
+                      style: TextStyle(
+                        color: context.palette.textSecondary,
                         fontSize: 14,
                       ),
                     ),
@@ -246,10 +246,10 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: NexoraColors.primary.withOpacity(0.12),
+                        color: context.palette.primary.withOpacity(0.12),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: NexoraColors.primary.withOpacity(0.35),
+                          color: context.palette.primary.withOpacity(0.35),
                         ),
                       ),
                       child: Column(
@@ -257,8 +257,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                         children: [
                           Text(
                             '$safeName sent you a connection request',
-                            style: const TextStyle(
-                              color: NexoraColors.textPrimary,
+                            style: TextStyle(
+                              color: context.palette.textPrimary,
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
@@ -328,15 +328,15 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                 child: Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: NexoraColors.bgSurface,
+                    color: context.palette.bgSurface,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: NexoraColors.borderSubtle),
+                    border: Border.all(color: context.palette.borderSubtle),
                   ),
-                  child: const Row(
+                  child: Row(
                     children: [
                       Icon(
                         Icons.lock_outline_rounded,
-                        color: NexoraColors.textSecondary,
+                        color: context.palette.textSecondary,
                       ),
                       SizedBox(width: 12),
                       Expanded(
@@ -344,7 +344,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                           'This profile is private. '
                           'Only basic identity is shown.',
                           style: TextStyle(
-                            color: NexoraColors.textSecondary,
+                            color: context.palette.textSecondary,
                             fontSize: 13,
                             height: 1.4,
                           ),
@@ -383,7 +383,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(12),
                             border:
-                                Border.all(color: NexoraColors.borderSubtle),
+                                Border.all(color: context.palette.borderSubtle),
                           ),
                           clipBehavior: Clip.antiAlias,
                           child: ProfilePhotoView(
@@ -409,7 +409,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                       Text(
                         profile.bio,
                         style: TextStyle(
-                          color: NexoraColors.textPrimary.withOpacity(0.85),
+                          color: context.palette.textPrimary.withOpacity(0.85),
                           fontSize: 14,
                           height: 1.45,
                         ),
@@ -502,8 +502,8 @@ class ProfilePortfolio extends StatelessWidget {
           if (profile.experienceSummary.isNotEmpty) ...[
             Text(
               profile.experienceSummary,
-              style: const TextStyle(
-                color: NexoraColors.textSecondary,
+              style: TextStyle(
+                color: context.palette.textSecondary,
                 fontSize: 14,
                 height: 1.45,
               ),
@@ -532,9 +532,9 @@ class ProfilePortfolio extends StatelessWidget {
             if (i > 0) const Divider(height: 1),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(
+              leading: Icon(
                 Icons.link_rounded,
-                color: NexoraColors.textSecondary,
+                color: context.palette.textSecondary,
               ),
               title: Text(visibleLinks[i].label),
               subtitle: Text(
@@ -543,10 +543,10 @@ class ProfilePortfolio extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              trailing: const Icon(
+              trailing: Icon(
                 Icons.copy_rounded,
                 size: 16,
-                color: NexoraColors.textMuted,
+                color: context.palette.textMuted,
               ),
               onTap: () => _copyLink(context, visibleLinks[i].url),
             ),
@@ -579,17 +579,17 @@ class _ExperienceCard extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: NexoraColors.bgSurface,
+          color: context.palette.bgSurface,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: NexoraColors.borderSubtle),
+          border: Border.all(color: context.palette.borderSubtle),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               entry.title,
-              style: const TextStyle(
-                color: NexoraColors.textPrimary,
+              style: TextStyle(
+                color: context.palette.textPrimary,
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),
@@ -598,8 +598,8 @@ class _ExperienceCard extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 subtitleParts.join(' · '),
-                style: const TextStyle(
-                  color: NexoraColors.textSecondary,
+                style: TextStyle(
+                  color: context.palette.textSecondary,
                   fontSize: 12,
                 ),
               ),
@@ -608,8 +608,8 @@ class _ExperienceCard extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 entry.description,
-                style: const TextStyle(
-                  color: NexoraColors.textSecondary,
+                style: TextStyle(
+                  color: context.palette.textSecondary,
                   fontSize: 13,
                   height: 1.4,
                 ),
@@ -639,17 +639,17 @@ class _EducationCard extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: NexoraColors.bgSurface,
+          color: context.palette.bgSurface,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: NexoraColors.borderSubtle),
+          border: Border.all(color: context.palette.borderSubtle),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               entry.institution,
-              style: const TextStyle(
-                color: NexoraColors.textPrimary,
+              style: TextStyle(
+                color: context.palette.textPrimary,
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),
@@ -658,8 +658,8 @@ class _EducationCard extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 details,
-                style: const TextStyle(
-                  color: NexoraColors.textSecondary,
+                style: TextStyle(
+                  color: context.palette.textSecondary,
                   fontSize: 12,
                 ),
               ),
@@ -689,9 +689,9 @@ class _ProjectCard extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: NexoraColors.bgSurface,
+            color: context.palette.bgSurface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: NexoraColors.borderSubtle),
+            border: Border.all(color: context.palette.borderSubtle),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -701,18 +701,18 @@ class _ProjectCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       entry.title,
-                      style: const TextStyle(
-                        color: NexoraColors.textPrimary,
+                      style: TextStyle(
+                        color: context.palette.textPrimary,
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
                   if (primaryUrl.isNotEmpty)
-                    const Icon(
+                    Icon(
                       Icons.copy_rounded,
                       size: 14,
-                      color: NexoraColors.textMuted,
+                      color: context.palette.textMuted,
                     ),
                 ],
               ),
@@ -720,8 +720,8 @@ class _ProjectCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   entry.roleLabel,
-                  style: const TextStyle(
-                    color: NexoraColors.textMuted,
+                  style: TextStyle(
+                    color: context.palette.textMuted,
                     fontSize: 12,
                   ),
                 ),
@@ -730,8 +730,8 @@ class _ProjectCard extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   entry.description,
-                  style: const TextStyle(
-                    color: NexoraColors.textSecondary,
+                  style: TextStyle(
+                    color: context.palette.textSecondary,
                     fontSize: 13,
                     height: 1.4,
                   ),
@@ -780,8 +780,8 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: const TextStyle(
-        color: NexoraColors.textPrimary,
+      style: TextStyle(
+        color: context.palette.textPrimary,
         fontFamily: 'NexoraEditorial',
         fontSize: 23,
         fontWeight: FontWeight.w700,
@@ -800,14 +800,14 @@ class _QuietPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: NexoraColors.bgSurfaceElevated,
+        color: context.palette.bgSurfaceElevated,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: NexoraColors.borderSubtle),
+        border: Border.all(color: context.palette.borderSubtle),
       ),
       child: Text(
         label,
-        style: const TextStyle(
-          color: NexoraColors.textSecondary,
+        style: TextStyle(
+          color: context.palette.textSecondary,
           fontSize: 12,
           fontWeight: FontWeight.w500,
         ),

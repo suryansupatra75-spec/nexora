@@ -11,7 +11,7 @@ class NexoraStateCard extends StatelessWidget {
     required this.message,
     this.actionLabel,
     this.onAction,
-    this.accentColor = NexoraColors.primary,
+    this.accentColor,
   });
 
   final IconData icon;
@@ -19,7 +19,7 @@ class NexoraStateCard extends StatelessWidget {
   final String message;
   final String? actionLabel;
   final VoidCallback? onAction;
-  final Color accentColor;
+  final Color? accentColor;
 
   @override
   Widget build(BuildContext context) {
@@ -33,15 +33,15 @@ class NexoraStateCard extends StatelessWidget {
               width: 52,
               height: 52,
               decoration: BoxDecoration(
-                color: NexoraColors.accent,
+                color: context.palette.accent,
                 borderRadius: BorderRadius.circular(26),
-                border: Border.all(color: NexoraColors.borderSubtle),
+                border: Border.all(color: context.palette.borderSubtle),
               ),
               child: Icon(
                 icon,
-                color: accentColor == NexoraColors.accent
-                    ? NexoraColors.textPrimary
-                    : accentColor,
+                color: accentColor == context.palette.accent
+                    ? context.palette.textPrimary
+                    : accentColor ?? context.palette.primary,
                 size: 20,
               ),
             ),
@@ -49,8 +49,8 @@ class NexoraStateCard extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: NexoraColors.textPrimary,
+              style: TextStyle(
+                color: context.palette.textPrimary,
                 fontFamily: 'NexoraEditorial',
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
@@ -64,8 +64,8 @@ class NexoraStateCard extends StatelessWidget {
               child: Text(
                 message,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: NexoraColors.textSecondary,
+                style: TextStyle(
+                  color: context.palette.textSecondary,
                   fontSize: 13,
                   fontWeight: FontWeight.w400,
                   height: 1.45,

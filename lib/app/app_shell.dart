@@ -697,15 +697,15 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         child: Container(
           margin: const EdgeInsets.fromLTRB(12, 4, 12, 10),
           decoration: BoxDecoration(
-            color: NexoraColors.primary,
+            color: context.palette.dark ? context.palette.bgSurfaceElevated : context.palette.primary,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color: NexoraColors.textPrimary,
+              color: context.palette.textPrimary,
               width: 1.2,
             ),
             boxShadow: [
               BoxShadow(
-                color: NexoraColors.textPrimary.withOpacity(0.13),
+                color: context.palette.textPrimary.withOpacity(0.13),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),

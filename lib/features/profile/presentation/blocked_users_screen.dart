@@ -99,18 +99,18 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                 final label = rawName.isNotEmpty ? rawName : 'Blocked Member';
                 final busy = _unblockingIds.contains(id);
                 return ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: NexoraColors.secondarySoft,
+                  leading: CircleAvatar(
+                    backgroundColor: context.palette.secondarySoft,
                     child: Icon(
                       Icons.block_rounded,
-                      color: NexoraColors.textSecondary,
+                      color: context.palette.textSecondary,
                       size: 20,
                     ),
                   ),
                   title: Text(
                     label,
-                    style: const TextStyle(
-                      color: NexoraColors.textPrimary,
+                    style: TextStyle(
+                      color: context.palette.textPrimary,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -120,8 +120,8 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                         : 'Hidden from your network ($id)',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: NexoraColors.textMuted,
+                    style: TextStyle(
+                      color: context.palette.textMuted,
                       fontSize: 12,
                     ),
                   ),

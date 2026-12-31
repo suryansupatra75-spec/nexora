@@ -50,8 +50,8 @@ class NearbyUserCard extends StatelessWidget {
             : 'Seen recently · Nearby';
 
     final outlinedAction = OutlinedButton.styleFrom(
-      foregroundColor: NexoraColors.primary,
-      side: const BorderSide(color: NexoraColors.primary),
+      foregroundColor: context.palette.primary,
+      side: BorderSide(color: context.palette.primary),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(9),
       ),
@@ -59,8 +59,8 @@ class NearbyUserCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
     );
     final primaryAction = ElevatedButton.styleFrom(
-      foregroundColor: NexoraColors.bgSurface,
-      backgroundColor: NexoraColors.primary,
+      foregroundColor: context.palette.bgSurface,
+      backgroundColor: context.palette.primary,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(9),
@@ -70,13 +70,13 @@ class NearbyUserCard extends StatelessWidget {
     );
 
     return Card(
-      color: NexoraColors.bgSurface,
+      color: context.palette.bgSurface,
       elevation: 0,
       margin: EdgeInsets.zero,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: NexoraColors.primary, width: 1.15),
+        side: BorderSide(color: context.palette.primary, width: 1.15),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -92,10 +92,10 @@ class NearbyUserCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(3),
                     decoration: BoxDecoration(
-                      color: NexoraColors.accent,
+                      color: context.palette.accent,
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: NexoraColors.primary,
+                        color: context.palette.primary,
                         width: 1.1,
                       ),
                     ),
@@ -117,8 +117,8 @@ class NearbyUserCard extends StatelessWidget {
                           safeName,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: NexoraColors.textPrimary,
+                          style: TextStyle(
+                            color: context.palette.textPrimary,
                             fontSize: 19,
                             fontWeight: FontWeight.w800,
                             height: 1.12,
@@ -131,8 +131,8 @@ class NearbyUserCard extends StatelessWidget {
                             profile.headline,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: NexoraColors.primary,
+                            style: TextStyle(
+                              color: context.palette.primary,
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
@@ -142,9 +142,9 @@ class NearbyUserCard extends StatelessWidget {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.schedule_rounded,
-                              color: NexoraColors.textMuted,
+                              color: context.palette.textMuted,
                               size: 13,
                             ),
                             const SizedBox(width: 6),
@@ -153,8 +153,8 @@ class NearbyUserCard extends StatelessWidget {
                                 effectiveSeenLabel,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: NexoraColors.textMuted,
+                                style: TextStyle(
+                                  color: context.palette.textMuted,
                                   fontSize: 11,
                                   fontWeight: FontWeight.w500,
                                   fontFeatures: [
@@ -176,8 +176,8 @@ class NearbyUserCard extends StatelessWidget {
                   profile.bio,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: NexoraColors.textSecondary,
+                  style: TextStyle(
+                    color: context.palette.textSecondary,
                     fontSize: 13,
                     height: 1.4,
                   ),
@@ -196,16 +196,16 @@ class NearbyUserCard extends StatelessWidget {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: NexoraColors.bgSurfaceElevated,
+                            color: context.palette.bgSurfaceElevated,
                             borderRadius: BorderRadius.circular(5),
                             border: Border.all(
-                              color: NexoraColors.borderSubtle,
+                              color: context.palette.borderSubtle,
                             ),
                           ),
                           child: Text(
                             skill,
-                            style: const TextStyle(
-                              color: NexoraColors.textPrimary,
+                            style: TextStyle(
+                              color: context.palette.textPrimary,
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
                             ),
@@ -221,8 +221,8 @@ class NearbyUserCard extends StatelessWidget {
                   'Shared: ${sharedInterests.take(3).join(' · ')}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: NexoraColors.primary,
+                  style: TextStyle(
+                    color: context.palette.primary,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
@@ -237,16 +237,16 @@ class NearbyUserCard extends StatelessWidget {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: NexoraColors.accent,
+                    color: context.palette.accent,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: NexoraColors.primary,
+                      color: context.palette.primary,
                     ),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Wants to connect with you',
                     style: TextStyle(
-                      color: NexoraColors.primary,
+                      color: context.palette.primary,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),
@@ -254,7 +254,7 @@ class NearbyUserCard extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 13),
-              Divider(color: NexoraColors.primary.withOpacity(0.25)),
+              Divider(color: context.palette.primary.withOpacity(0.25)),
               const SizedBox(height: 9),
               if (connectionState == NearbyConnectionState.incoming &&
                   onDecline != null) ...[
@@ -282,7 +282,7 @@ class NearbyUserCard extends StatelessWidget {
                   alignment: Alignment.center,
                   child: TextButton(
                     style: TextButton.styleFrom(
-                      foregroundColor: NexoraColors.primary,
+                      foregroundColor: context.palette.primary,
                       minimumSize: const Size(48, 48),
                     ),
                     onPressed: onViewProfile,

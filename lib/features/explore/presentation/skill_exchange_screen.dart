@@ -120,12 +120,12 @@ class _SkillExchangeScreenState extends State<SkillExchangeScreen> {
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: NexoraColors.primary,
+              color: context.palette.primary,
               borderRadius: BorderRadius.circular(18),
             ),
             child: Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -134,7 +134,7 @@ class _SkillExchangeScreenState extends State<SkillExchangeScreen> {
                         style: TextStyle(
                           fontFamily: 'NexoraPoster',
                           fontSize: 30,
-                          color: NexoraColors.bgSurface,
+                          color: context.palette.bgSurface,
                           fontWeight: FontWeight.w700,
                           height: 1.05,
                         ),
@@ -143,7 +143,7 @@ class _SkillExchangeScreenState extends State<SkillExchangeScreen> {
                       Text(
                         'Match what you know with what you want to learn.',
                         style: TextStyle(
-                          color: NexoraColors.bgSurface,
+                          color: context.palette.bgSurface,
                           fontSize: 12,
                           height: 1.35,
                         ),
@@ -155,13 +155,13 @@ class _SkillExchangeScreenState extends State<SkillExchangeScreen> {
                 Container(
                   width: 54,
                   height: 54,
-                  decoration: const BoxDecoration(
-                    color: NexoraColors.accent,
+                  decoration: BoxDecoration(
+                    color: context.palette.accent,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.swap_horiz_rounded,
-                    color: NexoraColors.textPrimary,
+                    color: context.palette.textPrimary,
                     size: 32,
                   ),
                 ),
@@ -175,19 +175,19 @@ class _SkillExchangeScreenState extends State<SkillExchangeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'My Teaching Skills',
                     style: TextStyle(
-                      color: NexoraColors.textPrimary,
+                      color: context.palette.textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 8),
                   if (teaching.isEmpty)
-                    const Text(
+                    Text(
                       'Add skills you can teach to match with learners.',
                       style: TextStyle(
-                        color: NexoraColors.textMuted,
+                        color: context.palette.textMuted,
                         fontSize: 12,
                       ),
                     )
@@ -200,25 +200,25 @@ class _SkillExchangeScreenState extends State<SkillExchangeScreen> {
                             (s) => Chip(
                               label: Text(s),
                               backgroundColor:
-                                  NexoraColors.primary.withOpacity(0.1),
+                                  context.palette.primary.withOpacity(0.1),
                             ),
                           )
                           .toList(),
                     ),
                   const SizedBox(height: 16),
-                  const Text(
+                  Text(
                     'Want to Learn',
                     style: TextStyle(
-                      color: NexoraColors.textPrimary,
+                      color: context.palette.textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 8),
                   if (learning.isEmpty)
-                    const Text(
+                    Text(
                       'Add skills you want to learn to discover mentors.',
                       style: TextStyle(
-                        color: NexoraColors.textMuted,
+                        color: context.palette.textMuted,
                         fontSize: 12,
                       ),
                     )
@@ -231,7 +231,7 @@ class _SkillExchangeScreenState extends State<SkillExchangeScreen> {
                             (s) => Chip(
                               label: Text(s),
                               backgroundColor:
-                                  NexoraColors.accent.withOpacity(0.6),
+                                  context.palette.accent.withOpacity(0.6),
                             ),
                           )
                           .toList(),
@@ -241,10 +241,10 @@ class _SkillExchangeScreenState extends State<SkillExchangeScreen> {
             ),
           ),
           const SizedBox(height: 20),
-          const Text(
+          Text(
             'Complementary Matches',
             style: TextStyle(
-              color: NexoraColors.textPrimary,
+              color: context.palette.textPrimary,
               fontSize: 21,
               fontFamily: 'NexoraEditorial',
               fontWeight: FontWeight.w700,
@@ -257,7 +257,7 @@ class _SkillExchangeScreenState extends State<SkillExchangeScreen> {
               title: 'No skill matches yet',
               message: 'Add skills you can teach and want to learn to find '
                   'complementary peers.',
-              accentColor: NexoraColors.secondary,
+              accentColor: context.palette.secondary,
               actionLabel: 'Edit Skills',
               onAction: _editSkillsDialog,
             )
@@ -274,16 +274,16 @@ class _SkillExchangeScreenState extends State<SkillExchangeScreen> {
                       children: [
                         Text(
                           match.peer.displayName,
-                          style: const TextStyle(
-                            color: NexoraColors.textPrimary,
+                          style: TextStyle(
+                            color: context.palette.textPrimary,
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         Text(
                           match.peer.headline,
-                          style: const TextStyle(
-                            color: NexoraColors.textSecondary,
+                          style: TextStyle(
+                            color: context.palette.textSecondary,
                             fontSize: 12,
                           ),
                         ),
@@ -291,16 +291,16 @@ class _SkillExchangeScreenState extends State<SkillExchangeScreen> {
                         if (match.theyTeachYou.isNotEmpty)
                           Text(
                             'Teaches you: ${match.theyTeachYou.join(', ')}',
-                            style: const TextStyle(
-                              color: NexoraColors.primaryHover,
+                            style: TextStyle(
+                              color: context.palette.primaryHover,
                               fontSize: 12,
                             ),
                           ),
                         if (match.youTeachThem.isNotEmpty)
                           Text(
                             'Learns from you: ${match.youTeachThem.join(', ')}',
-                            style: const TextStyle(
-                              color: NexoraColors.textSecondary,
+                            style: TextStyle(
+                              color: context.palette.textSecondary,
                               fontSize: 12,
                             ),
                           ),
@@ -363,7 +363,7 @@ class _EditSkillsDialogState extends State<_EditSkillsDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: NexoraColors.bgSurfaceElevated,
+      backgroundColor: context.palette.bgSurfaceElevated,
       title: const Text('Edit My Skills'),
       content: Column(
         mainAxisSize: MainAxisSize.min,

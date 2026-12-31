@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/nexora_colors.dart';
+import '../../../core/theme/appearance.dart';
 import '../../auth/domain/auth_models.dart';
 import '../../network/domain/network_models.dart';
 import '../domain/user_profile.dart';
@@ -81,7 +82,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          backgroundColor: NexoraColors.bgSurfaceElevated,
+          backgroundColor: context.palette.bgSurfaceElevated,
           title: const Text('Privacy Policy & Terms'),
           content: const Text(
             'NEXORA uses privacy-first local storage and rotating temporary '
@@ -110,7 +111,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         context: context,
         builder: (dialogContext) {
           return AlertDialog(
-            backgroundColor: NexoraColors.bgSurfaceElevated,
+            backgroundColor: context.palette.bgSurfaceElevated,
             title: const Text('Sign out?'),
             content: const Text(
               'You can sign back in at any time. '
@@ -149,7 +150,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         context: context,
         builder: (dialogContext) {
           return AlertDialog(
-            backgroundColor: NexoraColors.bgSurfaceElevated,
+            backgroundColor: context.palette.bgSurfaceElevated,
             title: const Text('Delete account?'),
             content: const Text(
               'This removes your local profile, connections, messages, and '
@@ -163,7 +164,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(true),
                 style: TextButton.styleFrom(
-                  foregroundColor: NexoraColors.error,
+                  foregroundColor: context.palette.error,
                 ),
                 child: const Text('Delete'),
               ),
@@ -194,6 +195,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if(Appearance.of(context)!=null)...[
+            const _GroupTitle('Appearance'),
+            const AppearancePicker(),
+            const SizedBox(height:16),
+          ],
           const _GroupTitle('Account'),
           Card(
             child: Column(
@@ -206,8 +212,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   title: Text(
                     widget.user.displayName,
-                    style: const TextStyle(
-                      color: NexoraColors.textPrimary,
+                    style: TextStyle(
+                      color: context.palette.textPrimary,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -223,13 +229,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const Divider(),
                 ListTile(
                   enabled: !_deleting,
-                  leading: const Icon(
+                  leading: Icon(
                     Icons.delete_outline_rounded,
-                    color: NexoraColors.error,
+                    color: context.palette.error,
                   ),
-                  title: const Text(
+                  title: Text(
                     'Delete Account',
-                    style: TextStyle(color: NexoraColors.error),
+                    style: TextStyle(color: context.palette.error),
                   ),
                   onTap: () => _confirmDelete(context),
                 ),
@@ -308,8 +314,8 @@ class _GroupTitle extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         text,
-        style: const TextStyle(
-          color: NexoraColors.textPrimary,
+        style: TextStyle(
+          color: context.palette.textPrimary,
           fontFamily: 'NexoraEditorial',
           fontSize: 23,
           fontWeight: FontWeight.w700,

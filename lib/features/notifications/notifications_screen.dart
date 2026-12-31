@@ -251,33 +251,33 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 17, vertical: 13),
                 decoration: BoxDecoration(
-                  color: NexoraColors.accent,
+                  color: context.palette.accent,
                   borderRadius: BorderRadius.circular(15),
-                  border: Border.all(color: NexoraColors.borderSubtle),
+                  border: Border.all(color: context.palette.borderSubtle),
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.notifications_active_outlined,
-                      color: NexoraColors.textPrimary,
+                      color: context.palette.textPrimary,
                       size: 28,
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Your activity',
                         style: TextStyle(
                           fontFamily: 'NexoraPoster',
                           fontSize: 27,
                           fontWeight: FontWeight.w700,
-                          color: NexoraColors.textPrimary,
+                          color: context.palette.textPrimary,
                         ),
                       ),
                     ),
                     Text(
                       '${items.where((item) => !item.isRead).length} unread',
-                      style: const TextStyle(
-                        color: NexoraColors.textPrimary,
+                      style: TextStyle(
+                        color: context.palette.textPrimary,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -321,14 +321,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
                   return Card(
                     color: item.isRead
-                        ? NexoraColors.bgSurface
-                        : NexoraColors.accent.withOpacity(.17),
+                        ? context.palette.bgSurface
+                        : context.palette.accent.withOpacity(.17),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                       side: BorderSide(
                         color: item.isRead
-                            ? NexoraColors.borderSubtle
-                            : NexoraColors.primary.withOpacity(0.5),
+                            ? context.palette.borderSubtle
+                            : context.palette.primary.withOpacity(0.5),
                       ),
                     ),
                     child: Padding(
@@ -354,19 +354,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             },
                             leading: CircleAvatar(
                               backgroundColor: item.isRead
-                                  ? NexoraColors.bgSurfaceElevated
-                                  : NexoraColors.accent,
+                                  ? context.palette.bgSurfaceElevated
+                                  : context.palette.accent,
                               child: Icon(
                                 _iconFor(item.category),
                                 color: item.isRead
-                                    ? NexoraColors.textMuted
-                                    : NexoraColors.primary,
+                                    ? context.palette.textMuted
+                                    : context.palette.primary,
                               ),
                             ),
                             title: Text(
                               item.title,
                               style: TextStyle(
-                                color: NexoraColors.textPrimary,
+                                color: context.palette.textPrimary,
                                 fontWeight: item.isRead
                                     ? FontWeight.w500
                                     : FontWeight.w700,
@@ -374,8 +374,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             ),
                             subtitle: Text(
                               item.body,
-                              style: const TextStyle(
-                                color: NexoraColors.textSecondary,
+                              style: TextStyle(
+                                color: context.palette.textSecondary,
                                 fontSize: 12,
                               ),
                             ),
@@ -384,8 +384,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                 : Container(
                                     width: 8,
                                     height: 8,
-                                    decoration: const BoxDecoration(
-                                      color: NexoraColors.primary,
+                                    decoration: BoxDecoration(
+                                      color: context.palette.primary,
                                       shape: BoxShape.circle,
                                     ),
                                   ),
@@ -425,16 +425,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                               child: Row(
                                 children: [
-                                  const Icon(
+                                  Icon(
                                     Icons.check_circle_outline_rounded,
                                     size: 16,
-                                    color: NexoraColors.success,
+                                    color: context.palette.success,
                                   ),
                                   const SizedBox(width: 6),
-                                  const Text(
+                                  Text(
                                     'Connected',
                                     style: TextStyle(
-                                      color: NexoraColors.success,
+                                      color: context.palette.success,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -449,14 +449,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               ),
                             )
                           else if (isReq && isDeclined)
-                            const Padding(
+                            Padding(
                               padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
                               child: Align(
                                 alignment: Alignment.centerLeft,
                                 child: Text(
                                   'Declined',
                                   style: TextStyle(
-                                    color: NexoraColors.textMuted,
+                                    color: context.palette.textMuted,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w500,
                                   ),

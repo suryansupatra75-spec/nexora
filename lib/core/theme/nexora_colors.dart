@@ -29,3 +29,37 @@ abstract final class NexoraColors {
   static const Color warning = Color(0xFF8B4E13);
   static const Color error = Color(0xFFAE3428);
 }
+
+/// The palette follows the nearest Material theme, including dialogs and overlays.
+extension EditorialColors on BuildContext {
+  NexoraPalette get palette => Theme.of(this).brightness == Brightness.dark
+      ? const NexoraPalette(true)
+      : const NexoraPalette(false);
+}
+
+class NexoraPalette {
+  const NexoraPalette(this.dark);
+  final bool dark;
+  Color get bgCanvas => dark ? const Color(0xFF101916) : NexoraColors.bgCanvas;
+  Color get bgSurface => dark ? const Color(0xFF192520) : NexoraColors.bgSurface;
+  Color get bgSurfaceElevated => dark ? const Color(0xFF25362F) : NexoraColors.bgSurfaceElevated;
+  Color get borderSubtle => dark ? const Color(0x48DBEDE2) : NexoraColors.borderSubtle;
+  Color get borderHairline => dark ? const Color(0x29DBEDE2) : NexoraColors.borderHairline;
+  Color get borderFocus => dark ? const Color(0xFFA2E2C3) : NexoraColors.borderFocus;
+  Color get surfaceOverlay => dark ? const Color(0x1AE7F8EF) : NexoraColors.surfaceOverlay;
+  Color get primary => dark ? const Color(0xFFA2E2C3) : NexoraColors.primary;
+  Color get primaryHover => dark ? const Color(0xFFC3EFD9) : NexoraColors.primaryHover;
+  Color get primarySoft => dark ? const Color(0xFF263F34) : NexoraColors.primarySoft;
+  Color get secondary => dark ? const Color(0xFFFFA27A) : NexoraColors.secondary;
+  Color get secondarySoft => dark ? const Color(0xFF4A3026) : NexoraColors.secondarySoft;
+  Color get accent => dark ? const Color(0xFF684C0D) : NexoraColors.accent;
+  Color get accentInk => dark ? const Color(0xFFFFDC81) : NexoraColors.accentInk;
+  Color get rose => dark ? const Color(0xFF57343D) : NexoraColors.rose;
+  Color get sage => dark ? const Color(0xFF324D40) : NexoraColors.sage;
+  Color get textPrimary => dark ? const Color(0xFFFAF4E8) : NexoraColors.textPrimary;
+  Color get textSecondary => dark ? const Color(0xFFD1DCD3) : NexoraColors.textSecondary;
+  Color get textMuted => dark ? const Color(0xFFA9BEB2) : NexoraColors.textMuted;
+  Color get success => dark ? const Color(0xFF98E8AF) : NexoraColors.success;
+  Color get warning => dark ? const Color(0xFFFFCB86) : NexoraColors.warning;
+  Color get error => dark ? const Color(0xFFFFACA7) : NexoraColors.error;
+}

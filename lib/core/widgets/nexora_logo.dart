@@ -58,7 +58,7 @@ class _NexoraEntranceState extends State<NexoraEntrance> {
                 child: Opacity(
                   opacity: 1 - leave,
                   child: ColoredBox(
-                    color: NexoraColors.primary,
+                    color: context.palette.dark ? context.palette.bgCanvas : context.palette.primary,
                     child: Center(
                       child: Transform.translate(
                         offset: Offset(0, 34 * (1 - arrive) - 24 * leave),

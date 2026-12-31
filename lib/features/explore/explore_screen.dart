@@ -182,7 +182,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
         actions: [
           TextButton.icon(
             style: TextButton.styleFrom(
-              foregroundColor: NexoraColors.textSecondary,
+              foregroundColor: context.palette.textSecondary,
             ),
             onPressed: _openSkillExchange,
             icon: const Icon(Icons.swap_horiz_rounded, size: 18),
@@ -204,23 +204,23 @@ class _ExploreScreenState extends State<ExploreScreen> {
             child: Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: NexoraColors.accent,
+                color: context.palette.accent,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: NexoraColors.textPrimary),
-                boxShadow: const [
-                  BoxShadow(color: NexoraColors.primary, offset: Offset(3, 3)),
+                border: Border.all(color: context.palette.textPrimary),
+                boxShadow: [
+                  BoxShadow(color: context.palette.primary, offset: Offset(3, 3)),
                 ],
               ),
               child: Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'Opportunity Radar',
                           style: TextStyle(
-                            color: NexoraColors.textPrimary,
+                            color: context.palette.textPrimary,
                             fontSize: 31,
                             fontFamily: 'NexoraPoster',
                             fontWeight: FontWeight.w700,
@@ -232,7 +232,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         Text(
                           'Find a collaborator or offer what you do best.',
                           style: TextStyle(
-                            color: NexoraColors.textPrimary,
+                            color: context.palette.textPrimary,
                             fontSize: 12,
                             height: 1.35,
                           ),
@@ -253,10 +253,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       errorBuilder: (_, __, ___) => Container(
                         width: 104,
                         height: 92,
-                        color: NexoraColors.primary,
-                        child: const Icon(
+                        color: context.palette.primary,
+                        child: Icon(
                           Icons.campaign_outlined,
-                          color: NexoraColors.bgSurface,
+                          color: context.palette.bgSurface,
                           size: 33,
                         ),
                       ),
@@ -272,9 +272,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
               controller: _searchController,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                prefixIcon: const Icon(
+                prefixIcon: Icon(
                   Icons.search_rounded,
-                  color: NexoraColors.textMuted,
+                  color: context.palette.textMuted,
                 ),
                 suffixIcon: _searchController.text.isEmpty
                     ? null
@@ -284,10 +284,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           _searchController.clear();
                           setState(() {});
                         },
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.close_rounded,
                           size: 18,
-                          color: NexoraColors.textMuted,
+                          color: context.palette.textMuted,
                         ),
                       ),
                 hintText: 'Search opportunities, skills...',
@@ -313,7 +313,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   label: const Text('I NEED'),
                   showCheckmark: false,
                   selected: !_savedOnly && _kindFilter == OpportunityKind.need,
-                  selectedColor: NexoraColors.accent,
+                  selectedColor: context.palette.accent,
                   onSelected: (_) => setState(() {
                     _savedOnly = false;
                     _kindFilter = OpportunityKind.need;
@@ -324,7 +324,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   label: const Text('I OFFER'),
                   showCheckmark: false,
                   selected: !_savedOnly && _kindFilter == OpportunityKind.offer,
-                  selectedColor: NexoraColors.primary.withOpacity(0.18),
+                  selectedColor: context.palette.primary.withOpacity(0.18),
                   onSelected: (_) => setState(() {
                     _savedOnly = false;
                     _kindFilter = OpportunityKind.offer;
@@ -338,13 +338,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         : Icons.bookmark_border_rounded,
                     size: 15,
                     color: _savedOnly
-                        ? NexoraColors.primaryHover
-                        : NexoraColors.textSecondary,
+                        ? context.palette.primaryHover
+                        : context.palette.textSecondary,
                   ),
                   label: const Text('Saved'),
                   showCheckmark: false,
                   selected: _savedOnly,
-                  selectedColor: NexoraColors.primary.withOpacity(0.18),
+                  selectedColor: context.palette.primary.withOpacity(0.18),
                   onSelected: (_) => setState(() {
                     _savedOnly = true;
                     _kindFilter = null;
@@ -381,7 +381,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       icon: Icons.bookmark_outline_rounded,
                       title: 'No saved opportunities',
                       message: 'Bookmark posts you want to revisit later.',
-                      accentColor: NexoraColors.primary,
+                      accentColor: context.palette.primary,
                       actionLabel: 'Browse All',
                       onAction: () => setState(() {
                         _savedOnly = false;
@@ -393,7 +393,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       title: 'No opportunities yet',
                       message: 'Share what you need or offer to connect '
                           'with people nearby.',
-                      accentColor: NexoraColors.primary,
+                      accentColor: context.palette.primary,
                       actionLabel: 'Create Opportunity',
                       onAction: _openCreate,
                     ),
@@ -409,10 +409,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 final opp = filtered[index];
                 final isNeed = opp.kind == OpportunityKind.need;
                 final badgeBg = isNeed
-                    ? NexoraColors.accent
-                    : NexoraColors.primary.withOpacity(0.12);
+                    ? context.palette.accent
+                    : context.palette.primary.withOpacity(0.12);
                 final badgeFg =
-                    isNeed ? NexoraColors.textPrimary : NexoraColors.primary;
+                    isNeed ? context.palette.textPrimary : context.palette.primary;
                 final isMine = opp.authorId == widget.currentUserId;
                 final hasInterest = interested.contains(opp.id);
                 final isSaved = saved.contains(opp.id);
@@ -488,11 +488,11 @@ class _OpportunityCard extends StatelessWidget {
     final bookmarkIcon =
         isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded;
     final bookmarkColor =
-        isSaved ? NexoraColors.primary : NexoraColors.textMuted;
+        isSaved ? context.palette.primary : context.palette.textMuted;
 
     return PressFeedback(
       child: Material(
-        color: NexoraColors.bgSurface,
+        color: context.palette.bgSurface,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
@@ -501,7 +501,7 @@ class _OpportunityCard extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: NexoraColors.borderSubtle),
+              border: Border.all(color: context.palette.borderSubtle),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -532,8 +532,8 @@ class _OpportunityCard extends StatelessWidget {
                         '${opp.category} · $timeAgo',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: NexoraColors.textMuted,
+                        style: TextStyle(
+                          color: context.palette.textMuted,
                           fontSize: 12,
                         ),
                       ),
@@ -564,8 +564,8 @@ class _OpportunityCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   opp.title,
-                  style: const TextStyle(
-                    color: NexoraColors.textPrimary,
+                  style: TextStyle(
+                    color: context.palette.textPrimary,
                     fontFamily: 'NexoraEditorial',
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
@@ -577,8 +577,8 @@ class _OpportunityCard extends StatelessWidget {
                 ExpandableCopy(
                   key: ValueKey(opp.id),
                   text: opp.description,
-                  style: const TextStyle(
-                    color: NexoraColors.textSecondary,
+                  style: TextStyle(
+                    color: context.palette.textSecondary,
                     fontSize: 13,
                     height: 1.4,
                   ),
@@ -596,13 +596,13 @@ class _OpportunityCard extends StatelessWidget {
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: NexoraColors.bgSurfaceElevated,
+                              color: context.palette.bgSurfaceElevated,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
                               t,
-                              style: const TextStyle(
-                                color: NexoraColors.textSecondary,
+                              style: TextStyle(
+                                color: context.palette.textSecondary,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -621,13 +621,13 @@ class _OpportunityCard extends StatelessWidget {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: NexoraColors.bgSurfaceElevated,
-                        border: Border.all(color: NexoraColors.borderSubtle),
+                        color: context.palette.bgSurfaceElevated,
+                        border: Border.all(color: context.palette.borderSubtle),
                       ),
                       child: Text(
                         authorInitial,
-                        style: const TextStyle(
-                          color: NexoraColors.textPrimary,
+                        style: TextStyle(
+                          color: context.palette.textPrimary,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                         ),
@@ -639,8 +639,8 @@ class _OpportunityCard extends StatelessWidget {
                         opp.authorName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: NexoraColors.textSecondary,
+                        style: TextStyle(
+                          color: context.palette.textSecondary,
                           fontSize: 12,
                         ),
                       ),
@@ -667,8 +667,8 @@ class _OpportunityCard extends StatelessWidget {
                                 minimumSize: const Size(0, 36),
                                 elevation: 0,
                                 backgroundColor:
-                                    NexoraColors.primary.withOpacity(0.12),
-                                foregroundColor: NexoraColors.primaryHover,
+                                    context.palette.primary.withOpacity(0.12),
+                                foregroundColor: context.palette.primaryHover,
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 14,
                                 ),

@@ -118,8 +118,8 @@ class _SkillsInterestsScreenState extends State<SkillsInterestsScreen> {
               return FilterChip(
                 label: Text(skill),
                 selected: _offered.contains(skill),
-                selectedColor: NexoraColors.primarySoft,
-                checkmarkColor: NexoraColors.primary,
+                selectedColor: context.palette.primarySoft,
+                checkmarkColor: context.palette.primary,
                 onSelected: (_) => _toggle(_offered, skill),
               );
             }).toList(),
@@ -134,8 +134,8 @@ class _SkillsInterestsScreenState extends State<SkillsInterestsScreen> {
               return FilterChip(
                 label: Text(skill),
                 selected: _wanted.contains(skill),
-                selectedColor: NexoraColors.secondarySoft,
-                checkmarkColor: NexoraColors.primary,
+                selectedColor: context.palette.secondarySoft,
+                checkmarkColor: context.palette.primary,
                 onSelected: (_) => _toggle(_wanted, skill),
               );
             }).toList(),
@@ -150,8 +150,8 @@ class _SkillsInterestsScreenState extends State<SkillsInterestsScreen> {
               return FilterChip(
                 label: Text(item),
                 selected: _interests.contains(item),
-                selectedColor: NexoraColors.accent.withOpacity(0.55),
-                checkmarkColor: NexoraColors.primary,
+                selectedColor: context.palette.accent.withOpacity(0.55),
+                checkmarkColor: context.palette.primary,
                 onSelected: (_) => _toggle(_interests, item),
               );
             }).toList(),
@@ -172,8 +172,8 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: const TextStyle(
-        color: NexoraColors.textPrimary,
+      style: TextStyle(
+        color: context.palette.textPrimary,
         fontFamily: 'NexoraEditorial',
         fontSize: 24,
         fontWeight: FontWeight.w700,

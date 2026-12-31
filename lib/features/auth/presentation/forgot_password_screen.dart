@@ -63,10 +63,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
+                Text(
                   'Reset password',
                   style: TextStyle(
-                    color: NexoraColors.textPrimary,
+                    color: context.palette.textPrimary,
                     fontFamily: 'NexoraEditorial',
                     fontSize: 38,
                     fontWeight: FontWeight.w700,
@@ -75,11 +75,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'Enter your account email and we will send a reset link '
                   'if an account exists.',
                   style: TextStyle(
-                    color: NexoraColors.textSecondary,
+                    color: context.palette.textSecondary,
                     fontSize: 14,
                     height: 1.45,
                   ),
@@ -89,23 +89,23 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   Container(
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      color: NexoraColors.bgSurface,
+                      color: context.palette.bgSurface,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: NexoraColors.borderSubtle),
+                      border: Border.all(color: context.palette.borderSubtle),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.mark_email_read_outlined,
                           size: 28,
-                          color: NexoraColors.success,
+                          color: context.palette.success,
                         ),
                         const SizedBox(height: 12),
-                        const Text(
+                        Text(
                           'Check your inbox',
                           style: TextStyle(
-                            color: NexoraColors.textPrimary,
+                            color: context.palette.textPrimary,
                             fontFamily: 'NexoraEditorial',
                             fontSize: 25,
                             fontWeight: FontWeight.w700,
@@ -115,8 +115,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         Text(
                           'If an account matches $email, reset instructions '
                           'are on the way.',
-                          style: const TextStyle(
-                            color: NexoraColors.textSecondary,
+                          style: TextStyle(
+                            color: context.palette.textSecondary,
                             fontSize: 14,
                             height: 1.45,
                           ),
@@ -139,13 +139,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     textInputAction: TextInputAction.done,
                     validator: InputValidators.email,
                     onFieldSubmitted: (_) => _submit(),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Email',
                       hintText: 'you@example.com',
                       prefixIcon: Icon(
                         Icons.mail_outline_rounded,
                         size: 20,
-                        color: NexoraColors.textMuted,
+                        color: context.palette.textMuted,
                       ),
                     ),
                   ),
@@ -157,29 +157,29 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         vertical: 10,
                       ),
                       decoration: BoxDecoration(
-                        color: NexoraColors.error.withOpacity(0.10),
+                        color: context.palette.error.withOpacity(0.10),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
-                          color: NexoraColors.error.withOpacity(0.30),
+                          color: context.palette.error.withOpacity(0.30),
                         ),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Padding(
+                          Padding(
                             padding: EdgeInsets.only(top: 1),
                             child: Icon(
                               Icons.error_outline_rounded,
                               size: 16,
-                              color: NexoraColors.error,
+                              color: context.palette.error,
                             ),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               _error!,
-                              style: const TextStyle(
-                                color: NexoraColors.error,
+                              style: TextStyle(
+                                color: context.palette.error,
                                 fontSize: 13,
                                 height: 1.35,
                               ),
@@ -196,12 +196,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     ),
                     onPressed: _submitting ? null : _submit,
                     child: _submitting
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 18,
                             height: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: NexoraColors.bgSurface,
+                              color: context.palette.bgSurface,
                             ),
                           )
                         : const Text('Send Reset Link'),

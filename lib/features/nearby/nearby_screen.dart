@@ -716,14 +716,14 @@ class NearbyScreenState extends State<NearbyScreen>
             );
           }
           return Card(
-            color: NexoraColors.bgSurface,
+            color: context.palette.bgSurface,
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.filter_list_rounded,
-                    color: NexoraColors.primary,
+                    color: context.palette.primary,
                     size: 24,
                   ),
                   const SizedBox(width: 14),
@@ -733,17 +733,17 @@ class NearbyScreenState extends State<NearbyScreen>
                       children: [
                         Text(
                           'No matches for $_selectedFilter',
-                          style: const TextStyle(
-                            color: NexoraColors.textPrimary,
+                          style: TextStyle(
+                            color: context.palette.textPrimary,
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(height: 4),
-                        const Text(
+                        Text(
                           'Try switching to All to see everyone detected nearby.',
                           style: TextStyle(
-                            color: NexoraColors.textSecondary,
+                            color: context.palette.textSecondary,
                             fontSize: 13,
                           ),
                         ),
@@ -924,12 +924,12 @@ class NearbyScreenState extends State<NearbyScreen>
   Widget build(BuildContext context) {
     final isActive = _state == DiscoveryState.active;
     final statusColor = switch (_state) {
-      DiscoveryState.active => NexoraColors.success,
-      DiscoveryState.paused => NexoraColors.warning,
+      DiscoveryState.active => context.palette.success,
+      DiscoveryState.paused => context.palette.warning,
       DiscoveryState.permissionDenied ||
       DiscoveryState.bluetoothOff =>
-        NexoraColors.warning,
-      _ => NexoraColors.textMuted,
+        context.palette.warning,
+      _ => context.palette.textMuted,
     };
     final statusLabel = switch (_state) {
       DiscoveryState.active => 'Discovery Active · BLE Nearby',
@@ -1097,8 +1097,8 @@ class NearbyScreenState extends State<NearbyScreen>
                     child: Container(
                       width: 8,
                       height: 8,
-                      decoration: const BoxDecoration(
-                        color: NexoraColors.secondary,
+                      decoration: BoxDecoration(
+                        color: context.palette.secondary,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -1114,12 +1114,12 @@ class NearbyScreenState extends State<NearbyScreen>
         children: [
           Container(
             decoration: BoxDecoration(
-              color: NexoraColors.accent,
+              color: context.palette.accent,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: NexoraColors.primary, width: 1.6),
-              boxShadow: const [
+              border: Border.all(color: context.palette.primary, width: 1.6),
+              boxShadow: [
                 BoxShadow(
-                  color: NexoraColors.primary,
+                  color: context.palette.primary,
                   offset: Offset(3, 4),
                   blurRadius: 0,
                 ),
@@ -1132,11 +1132,11 @@ class NearbyScreenState extends State<NearbyScreen>
                   final heading = Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'LIVING NETWORK',
                         style: TextStyle(
                           fontFamily: 'NexoraPoster',
-                          color: NexoraColors.primary,
+                          color: context.palette.primary,
                           fontSize: 38,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.9,
@@ -1150,10 +1150,10 @@ class NearbyScreenState extends State<NearbyScreen>
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          color: NexoraColors.bgSurface,
+                          color: context.palette.bgSurface,
                           borderRadius: BorderRadius.circular(7),
                           border: Border.all(
-                            color: NexoraColors.primary,
+                            color: context.palette.primary,
                             width: 1,
                           ),
                         ),
@@ -1172,8 +1172,8 @@ class NearbyScreenState extends State<NearbyScreen>
                             Flexible(
                               child: Text(
                                 statusLabel,
-                                style: const TextStyle(
-                                  color: NexoraColors.textPrimary,
+                                style: TextStyle(
+                                  color: context.palette.textPrimary,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -1216,12 +1216,12 @@ class NearbyScreenState extends State<NearbyScreen>
                   final controls = Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Row(
+                      Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Icon(
                             Icons.lock_outline_rounded,
-                            color: NexoraColors.primary,
+                            color: context.palette.primary,
                             size: 16,
                           ),
                           SizedBox(width: 7),
@@ -1230,7 +1230,7 @@ class NearbyScreenState extends State<NearbyScreen>
                               'Uses rotating temporary IDs. '
                               'No personal info broadcast.',
                               style: TextStyle(
-                                color: NexoraColors.textPrimary,
+                                color: context.palette.textPrimary,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
                                 height: 1.35,
@@ -1245,11 +1245,11 @@ class NearbyScreenState extends State<NearbyScreen>
                           Expanded(
                             child: ElevatedButton(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: NexoraColors.primary,
-                                foregroundColor: NexoraColors.bgSurface,
+                                backgroundColor: context.palette.primary,
+                                foregroundColor: context.palette.bgSurface,
                                 disabledBackgroundColor:
-                                    NexoraColors.bgSurfaceElevated,
-                                disabledForegroundColor: NexoraColors.textMuted,
+                                    context.palette.bgSurfaceElevated,
+                                disabledForegroundColor: context.palette.textMuted,
                                 minimumSize: const Size(48, 52),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(11),
@@ -1290,8 +1290,8 @@ class NearbyScreenState extends State<NearbyScreen>
                             const SizedBox(width: 9),
                             OutlinedButton(
                               style: OutlinedButton.styleFrom(
-                                backgroundColor: NexoraColors.bgSurface,
-                                foregroundColor: NexoraColors.primary,
+                                backgroundColor: context.palette.bgSurface,
+                                foregroundColor: context.palette.primary,
                                 minimumSize: const Size(66, 52),
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 14,
@@ -1300,8 +1300,8 @@ class NearbyScreenState extends State<NearbyScreen>
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(11),
                                 ),
-                                side: const BorderSide(
-                                  color: NexoraColors.primary,
+                                side: BorderSide(
+                                  color: context.palette.primary,
                                   width: 1.3,
                                 ),
                               ),
@@ -1352,7 +1352,7 @@ class NearbyScreenState extends State<NearbyScreen>
               title: 'Bluetooth permission required',
               message:
                   'Allow Nearby Devices permission in Android settings to discover participating people nearby.',
-              accentColor: NexoraColors.warning,
+              accentColor: context.palette.warning,
               actionLabel: 'Open Settings',
               onAction: widget.bleService.openAppSettings,
             ),
@@ -1364,7 +1364,7 @@ class NearbyScreenState extends State<NearbyScreen>
               title: 'Bluetooth is turned off',
               message:
                   'Turn on Bluetooth on your device and retry to start opt-in nearby discovery.',
-              accentColor: NexoraColors.warning,
+              accentColor: context.palette.warning,
               actionLabel: 'Retry',
               onAction: _toggleDiscovery,
             ),
@@ -1375,17 +1375,17 @@ class NearbyScreenState extends State<NearbyScreen>
               icon: Icons.error_outline_rounded,
               title: 'Discovery error',
               message: _error!,
-              accentColor: NexoraColors.error,
+              accentColor: context.palette.error,
               actionLabel: 'Retry',
               onAction: syncStatus,
             ),
           ],
           const SizedBox(height: 25),
-          const Text(
+          Text(
             'Nearby People',
             style: TextStyle(
               fontFamily: 'NexoraPoster',
-              color: NexoraColors.textPrimary,
+              color: context.palette.textPrimary,
               fontSize: 30,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.35,
@@ -1406,13 +1406,13 @@ class NearbyScreenState extends State<NearbyScreen>
                   label: Text(filter),
                   showCheckmark: false,
                   selected: selected,
-                  selectedColor: NexoraColors.primary,
-                  backgroundColor: NexoraColors.bgSurface,
-                  side: const BorderSide(color: NexoraColors.primary),
+                  selectedColor: context.palette.primary,
+                  backgroundColor: context.palette.bgSurface,
+                  side: BorderSide(color: context.palette.primary),
                   labelStyle: TextStyle(
                     color: selected
-                        ? NexoraColors.bgSurface
-                        : NexoraColors.primary,
+                        ? context.palette.bgSurface
+                        : context.palette.primary,
                     fontWeight: FontWeight.w700,
                     fontSize: 12,
                   ),
@@ -1452,10 +1452,10 @@ class NearbyScreenState extends State<NearbyScreen>
           else if (_signalsByToken.values.any((s) => s.hasPreview))
             _buildPreviewList(signals)
           else if (_resolving)
-            const Card(
+            Card(
               child: ListTile(
                 leading: CircleAvatar(
-                  backgroundColor: NexoraColors.bgSurfaceElevated,
+                  backgroundColor: context.palette.bgSurfaceElevated,
                   child: SizedBox(
                     width: 18,
                     height: 18,
@@ -1465,14 +1465,14 @@ class NearbyScreenState extends State<NearbyScreen>
                 title: Text(
                   'Verifying nearby profile...',
                   style: TextStyle(
-                    color: NexoraColors.textPrimary,
+                    color: context.palette.textPrimary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 subtitle: Text(
                   'Seen recently · Nearby',
                   style: TextStyle(
-                    color: NexoraColors.textSecondary,
+                    color: context.palette.textSecondary,
                     fontSize: 12,
                   ),
                 ),

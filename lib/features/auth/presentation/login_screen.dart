@@ -67,7 +67,7 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Row(
+                Row(
                   children: [
                     NexoraLogo(size: 32),
                     SizedBox(width: 8),
@@ -75,7 +75,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       'NEXORA.',
                       style: TextStyle(
                         fontFamily: 'NexoraPoster',
-                        color: NexoraColors.textPrimary,
+                        color: context.palette.textPrimary,
                         fontSize: 25,
                         fontWeight: FontWeight.w700,
                       ),
@@ -83,10 +83,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   'Welcome back',
                   style: TextStyle(
-                    color: NexoraColors.textPrimary,
+                    color: context.palette.textPrimary,
                     fontFamily: 'NexoraEditorial',
                     fontSize: 38,
                     fontWeight: FontWeight.w700,
@@ -95,10 +95,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'Sign in to your NEXORA account.',
                   style: TextStyle(
-                    color: NexoraColors.textSecondary,
+                    color: context.palette.textSecondary,
                     fontSize: 14,
                     height: 1.45,
                   ),
@@ -109,13 +109,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   validator: InputValidators.email,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Email',
                     hintText: 'you@example.com',
                     prefixIcon: Icon(
                       Icons.mail_outline_rounded,
                       size: 20,
-                      color: NexoraColors.textMuted,
+                      color: context.palette.textMuted,
                     ),
                   ),
                 ),
@@ -128,16 +128,16 @@ class _LoginScreenState extends State<LoginScreen> {
                   onFieldSubmitted: (_) => _submit(),
                   decoration: InputDecoration(
                     labelText: 'Password',
-                    prefixIcon: const Icon(
+                    prefixIcon: Icon(
                       Icons.lock_outline_rounded,
                       size: 20,
-                      color: NexoraColors.textMuted,
+                      color: context.palette.textMuted,
                     ),
                     suffixIcon: IconButton(
                       onPressed: () {
                         setState(() => _obscurePassword = !_obscurePassword);
                       },
-                      color: NexoraColors.textMuted,
+                      color: context.palette.textMuted,
                       icon: Icon(
                         _obscurePassword
                             ? Icons.visibility_outlined
@@ -152,7 +152,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   alignment: Alignment.centerRight,
                   child: TextButton(
                     style: TextButton.styleFrom(
-                      foregroundColor: NexoraColors.textSecondary,
+                      foregroundColor: context.palette.textSecondary,
                       textStyle: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
@@ -181,12 +181,12 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   onPressed: _submitting ? null : _submit,
                   child: _submitting
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: NexoraColors.bgSurface,
+                            color: context.palette.bgSurface,
                           ),
                         )
                       : const Text('Log In'),
@@ -195,10 +195,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text(
+                    Text(
                       'New to NEXORA?',
                       style: TextStyle(
-                        color: NexoraColors.textSecondary,
+                        color: context.palette.textSecondary,
                         fontSize: 14,
                       ),
                     ),
@@ -235,29 +235,29 @@ class _InlineErrorBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: NexoraColors.error.withOpacity(0.10),
+        color: context.palette.error.withOpacity(0.10),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: NexoraColors.error.withOpacity(0.28),
+          color: context.palette.error.withOpacity(0.28),
         ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 1),
             child: Icon(
               Icons.error_outline_rounded,
               size: 16,
-              color: NexoraColors.error,
+              color: context.palette.error,
             ),
           ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(
-                color: NexoraColors.error,
+              style: TextStyle(
+                color: context.palette.error,
                 fontSize: 13,
                 height: 1.35,
               ),

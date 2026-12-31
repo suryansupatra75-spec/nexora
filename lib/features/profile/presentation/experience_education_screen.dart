@@ -103,11 +103,11 @@ class _ExperienceEducationScreenState extends State<ExperienceEducationScreen> {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Experience',
                   style: TextStyle(
-                    color: NexoraColors.textPrimary,
+                    color: context.palette.textPrimary,
                     fontFamily: 'NexoraEditorial',
                     fontSize: 24,
                     fontWeight: FontWeight.w700,
@@ -150,9 +150,9 @@ class _ExperienceEducationScreenState extends State<ExperienceEducationScreen> {
                       onPressed: () {
                         setState(() => _experiences.removeAt(entry.key));
                       },
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.delete_outline_rounded,
-                        color: NexoraColors.error,
+                        color: context.palette.error,
                       ),
                     ),
                   ),
@@ -162,11 +162,11 @@ class _ExperienceEducationScreenState extends State<ExperienceEducationScreen> {
           const SizedBox(height: 20),
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Education',
                   style: TextStyle(
-                    color: NexoraColors.textPrimary,
+                    color: context.palette.textPrimary,
                     fontFamily: 'NexoraEditorial',
                     fontSize: 24,
                     fontWeight: FontWeight.w700,
@@ -182,11 +182,11 @@ class _ExperienceEducationScreenState extends State<ExperienceEducationScreen> {
           ),
           const SizedBox(height: 8),
           if (_education.isEmpty)
-            const NexoraStateCard(
+            NexoraStateCard(
               icon: Icons.school_outlined,
               title: 'No education entries yet',
               message: 'Add your university, degree, or bootcamp.',
-              accentColor: NexoraColors.secondary,
+              accentColor: context.palette.secondary,
             )
           else
             ..._education.asMap().entries.map((entry) {
@@ -206,9 +206,9 @@ class _ExperienceEducationScreenState extends State<ExperienceEducationScreen> {
                       onPressed: () {
                         setState(() => _education.removeAt(entry.key));
                       },
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.delete_outline_rounded,
-                        color: NexoraColors.error,
+                        color: context.palette.error,
                       ),
                     ),
                   ),
@@ -267,7 +267,7 @@ class _AddExperienceDialogState extends State<_AddExperienceDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: NexoraColors.bgSurfaceElevated,
+      backgroundColor: context.palette.bgSurfaceElevated,
       title: const Text('Add Experience'),
       content: Form(
         key: _formKey,
@@ -380,7 +380,7 @@ class _AddEducationDialogState extends State<_AddEducationDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: NexoraColors.bgSurfaceElevated,
+      backgroundColor: context.palette.bgSurfaceElevated,
       title: const Text('Add Education'),
       content: Form(
         key: _formKey,

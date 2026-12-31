@@ -101,10 +101,10 @@ class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: NexoraColors.bgSurface,
+        backgroundColor: context.palette.bgSurface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: NexoraColors.primary, width: 1.2),
+          side: BorderSide(color: context.palette.primary, width: 1.2),
         ),
         title: const Text('Clear discovery history?'),
         content: const Text(
@@ -117,7 +117,7 @@ class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: TextButton.styleFrom(foregroundColor: NexoraColors.error),
+            style: TextButton.styleFrom(foregroundColor: context.palette.error),
             child: const Text('Clear'),
           ),
         ],
@@ -141,13 +141,13 @@ class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Recently Seen',
           style: TextStyle(
             fontFamily: 'NexoraPoster',
             fontSize: 28,
             fontWeight: FontWeight.w800,
-            color: NexoraColors.primary,
+            color: context.palette.primary,
           ),
         ),
         actions: [
@@ -155,7 +155,7 @@ class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
             TextButton(
               onPressed: _confirmClear,
               style: TextButton.styleFrom(
-                foregroundColor: NexoraColors.primary,
+                foregroundColor: context.palette.primary,
               ),
               child: const Text('Clear'),
             ),
@@ -168,38 +168,38 @@ class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
             child: TextField(
               controller: _searchCtrl,
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 prefixIcon: Icon(
                   Icons.search_rounded,
-                  color: NexoraColors.primary,
+                  color: context.palette.primary,
                 ),
                 hintText: 'Search people you passed...',
                 filled: true,
-                fillColor: NexoraColors.bgSurface,
+                fillColor: context.palette.bgSurface,
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.all(Radius.circular(10)),
                   borderSide: BorderSide(
-                    color: NexoraColors.primary,
+                    color: context.palette.primary,
                     width: 1.1,
                   ),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.all(Radius.circular(10)),
                   borderSide: BorderSide(
-                    color: NexoraColors.primary,
+                    color: context.palette.primary,
                     width: 1.7,
                   ),
                 ),
               ),
             ),
           ),
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(18, 4, 18, 14),
             child: Row(
               children: [
                 Icon(
                   Icons.lock_outline_rounded,
-                  color: NexoraColors.primary,
+                  color: context.palette.primary,
                   size: 15,
                 ),
                 SizedBox(width: 7),
@@ -207,7 +207,7 @@ class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
                   child: Text(
                     'Encounter timestamps are saved on this phone.',
                     style: TextStyle(
-                      color: NexoraColors.textSecondary,
+                      color: context.palette.textSecondary,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),
@@ -267,16 +267,16 @@ class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
                                     vertical: 5,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: NexoraColors.accent,
+                                    color: context.palette.accent,
                                     borderRadius: BorderRadius.circular(5),
                                     border: Border.all(
-                                      color: NexoraColors.primary,
+                                      color: context.palette.primary,
                                     ),
                                   ),
                                   child: Text(
                                     _formatDate(sig.seenAt),
-                                    style: const TextStyle(
-                                      color: NexoraColors.primary,
+                                    style: TextStyle(
+                                      color: context.palette.primary,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
                                     ),
@@ -286,7 +286,7 @@ class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
                                 Expanded(
                                   child: Divider(
                                     color:
-                                        NexoraColors.primary.withOpacity(0.3),
+                                        context.palette.primary.withOpacity(0.3),
                                   ),
                                 ),
                               ],

@@ -88,22 +88,22 @@ class _SocialLinksScreenState extends State<SocialLinksScreen> {
                   child: ListTile(
                     leading: CircleAvatar(
                       backgroundColor: link.isVisible
-                          ? NexoraColors.primarySoft
-                          : NexoraColors.bgSurfaceElevated,
+                          ? context.palette.primarySoft
+                          : context.palette.bgSurfaceElevated,
                       child: Icon(
                         link.isVisible
                             ? Icons.visibility_outlined
                             : Icons.visibility_off_outlined,
                         color: link.isVisible
-                            ? NexoraColors.primary
-                            : NexoraColors.textMuted,
+                            ? context.palette.primary
+                            : context.palette.textMuted,
                       ),
                     ),
                     title: Text(
                       link.label,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: NexoraColors.textPrimary,
+                        color: context.palette.textPrimary,
                       ),
                     ),
                     subtitle: Text(
@@ -124,9 +124,9 @@ class _SocialLinksScreenState extends State<SocialLinksScreen> {
                           onPressed: () {
                             setState(() => _links.removeAt(index));
                           },
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.delete_outline_rounded,
-                            color: NexoraColors.error,
+                            color: context.palette.error,
                           ),
                         ),
                       ],
@@ -194,7 +194,7 @@ class _SocialLinkDialogState extends State<_SocialLinkDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: NexoraColors.bgSurfaceElevated,
+      backgroundColor: context.palette.bgSurfaceElevated,
       title: Text(widget.existing == null ? 'Add Link' : 'Edit Link'),
       content: Form(
         key: _formKey,
@@ -204,7 +204,7 @@ class _SocialLinkDialogState extends State<_SocialLinkDialog> {
             children: [
               DropdownButtonFormField<SocialPlatform>(
                 value: _platform,
-                dropdownColor: NexoraColors.bgSurfaceElevated,
+                dropdownColor: context.palette.bgSurfaceElevated,
                 decoration: const InputDecoration(labelText: 'Platform'),
                 items: SocialPlatform.values
                     .map(

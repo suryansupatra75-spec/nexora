@@ -19,8 +19,8 @@ class NexoraRefresh extends StatelessWidget {
   Widget build(BuildContext context) {
     final reduced = MediaQuery.disableAnimationsOf(context);
     return RefreshIndicator(
-      color: NexoraColors.primary,
-      backgroundColor: NexoraColors.accent,
+      color: context.palette.primary,
+      backgroundColor: context.palette.accent,
       displacement: 52,
       strokeWidth: 3,
       notificationPredicate: (notice) =>

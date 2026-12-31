@@ -24,12 +24,12 @@ class ProfilePhotoView extends StatelessWidget {
   final int? cacheWidth;
   final Widget? fallback;
 
-  Widget _buildFallback() {
+  Widget _buildFallback(BuildContext context) {
     return fallback ??
         SizedBox(
           width: width,
           height: height,
-          child: const ColoredBox(color: NexoraColors.bgSurfaceElevated),
+          child: ColoredBox(color: context.palette.bgSurfaceElevated),
         );
   }
 
@@ -37,7 +37,7 @@ class ProfilePhotoView extends StatelessWidget {
   Widget build(BuildContext context) {
     final trimmed = (source ?? '').trim();
     if (trimmed.isEmpty) {
-      return _buildFallback();
+      return _buildFallback(context);
     }
     final lower = trimmed.toLowerCase();
     if (lower.startsWith('https://')) {
@@ -48,12 +48,12 @@ class ProfilePhotoView extends StatelessWidget {
         cacheWidth: cacheWidth,
         fit: fit,
         frameBuilder: (context, child, frame, synchronous) =>
-            frame == null ? _buildFallback() : child,
-        errorBuilder: (_, __, ___) => _buildFallback(),
+            frame == null ? _buildFallback(context) : child,
+        errorBuilder: (_, __, ___) => _buildFallback(context),
       );
     }
     if (lower.startsWith('http://')) {
-      return _buildFallback();
+      return _buildFallback(context);
     }
     return Image.file(
       File(trimmed.replaceFirst(RegExp(r'^file://'), '')),
@@ -61,7 +61,7 @@ class ProfilePhotoView extends StatelessWidget {
       height: height,
       cacheWidth: cacheWidth,
       fit: fit,
-      errorBuilder: (_, __, ___) => _buildFallback(),
+      errorBuilder: (_, __, ___) => _buildFallback(context),
     );
   }
 }
@@ -94,7 +94,7 @@ class ProfileAvatar extends StatelessWidget {
       child: Text(
         initial,
         style: TextStyle(
-          color: NexoraColors.textPrimary,
+          color: context.palette.textPrimary,
           fontSize: fontSize,
           fontWeight: FontWeight.w700,
         ),
@@ -107,10 +107,10 @@ class ProfileAvatar extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: NexoraColors.accent,
+        color: context.palette.accent,
         shape: BoxShape.circle,
         border: showBorder
-            ? Border.all(color: NexoraColors.textPrimary, width: 1.3)
+            ? Border.all(color: context.palette.textPrimary, width: 1.3)
             : null,
       ),
       child: ClipOval(
@@ -142,7 +142,7 @@ class ProfileCoverFallback extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: NexoraColors.accent,
+      color: context.palette.accent,
       child: CustomPaint(
         painter: const _EditorialCoverPainter(),
         child: child,

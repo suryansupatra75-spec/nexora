@@ -105,10 +105,10 @@ class _ShimmerBlockState extends State<ShimmerBlock>
                   gradient: LinearGradient(
                     begin: Alignment(x - 1, -.3),
                     end: Alignment(x + 1, .3),
-                    colors: const [
-                      NexoraColors.bgSurfaceElevated,
-                      NexoraColors.bgSurface,
-                      NexoraColors.bgSurfaceElevated,
+                    colors: [
+                      context.palette.bgSurfaceElevated,
+                      context.palette.bgSurface,
+                      context.palette.bgSurfaceElevated,
                     ],
                   ),
                 ),
@@ -136,8 +136,8 @@ void celebrateConnection(BuildContext context) {
               onEnd: () {
                 if (entry.mounted) entry.remove();
               },
-              child: const Material(
-                color: NexoraColors.primary,
+              child: Material(
+                color: context.palette.primary,
                 elevation: 4,
                 borderRadius: BorderRadius.all(Radius.circular(30)),
                 child: Padding(
@@ -147,13 +147,13 @@ void celebrateConnection(BuildContext context) {
                     children: [
                       Icon(
                         Icons.check_circle_rounded,
-                        color: NexoraColors.accent,
+                        color: context.palette.accent,
                       ),
                       SizedBox(width: 8),
                       Text(
                         'Connected',
                         style: TextStyle(
-                          color: NexoraColors.bgSurface,
+                          color: context.palette.bgSurface,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -208,7 +208,7 @@ class NearbyHandoff extends StatelessWidget {
                 child: Transform.scale(scale: .75 + t * .25, child: child),
               ),
               child:
-                  const Icon(Icons.share_rounded, color: NexoraColors.primary),
+                  Icon(Icons.share_rounded, color: context.palette.primary),
             ),
             const SizedBox(width: 10),
             const Flexible(child: Text('Opening nearby sharing…')),

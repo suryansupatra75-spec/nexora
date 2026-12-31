@@ -126,14 +126,14 @@ class _TopOrbToastState extends State<_TopOrbToast>
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(8, 8, 14, 8),
                   decoration: BoxDecoration(
-                    color: NexoraColors.bgSurface,
+                    color: context.palette.bgSurface,
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(
-                      color: NexoraColors.primary.withOpacity(0.45),
+                      color: context.palette.primary.withOpacity(0.45),
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: NexoraColors.textPrimary.withOpacity(0.15),
+                        color: context.palette.textPrimary.withOpacity(0.15),
                         blurRadius: 12,
                         offset: const Offset(0, 6),
                       ),
@@ -146,7 +146,7 @@ class _TopOrbToastState extends State<_TopOrbToast>
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: NexoraColors.primaryHover,
+                            color: context.palette.primaryHover,
                             width: 1.5,
                           ),
                         ),
@@ -168,8 +168,8 @@ class _TopOrbToastState extends State<_TopOrbToast>
                               widget.title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: NexoraColors.textPrimary,
+                              style: TextStyle(
+                                color: context.palette.textPrimary,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -180,8 +180,8 @@ class _TopOrbToastState extends State<_TopOrbToast>
                                 widget.body,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: NexoraColors.textSecondary,
+                                style: TextStyle(
+                                  color: context.palette.textSecondary,
                                   fontSize: 12,
                                 ),
                               ),
@@ -198,13 +198,13 @@ class _TopOrbToastState extends State<_TopOrbToast>
                             vertical: 5,
                           ),
                           decoration: BoxDecoration(
-                            color: NexoraColors.primary.withOpacity(0.18),
+                            color: context.palette.primary.withOpacity(0.18),
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
                             widget.actionLabel!,
-                            style: const TextStyle(
-                              color: NexoraColors.primaryHover,
+                            style: TextStyle(
+                              color: context.palette.primaryHover,
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
                             ),

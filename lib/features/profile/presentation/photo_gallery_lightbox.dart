@@ -108,10 +108,10 @@ class _PhotoGalleryLightboxState extends State<PhotoGalleryLightbox> {
     }
 
     return Scaffold(
-      backgroundColor: NexoraColors.primary,
+      backgroundColor: context.palette.dark ? context.palette.bgCanvas : context.palette.primary,
       appBar: AppBar(
-        backgroundColor: NexoraColors.primary,
-        foregroundColor: NexoraColors.bgSurface,
+        backgroundColor: context.palette.dark ? context.palette.bgCanvas : context.palette.primary,
+        foregroundColor: context.palette.dark ? context.palette.textPrimary : context.palette.bgSurface,
         leading: IconButton(
           tooltip: 'Close',
           onPressed: () => Navigator.of(context).pop(),
@@ -119,8 +119,8 @@ class _PhotoGalleryLightboxState extends State<PhotoGalleryLightbox> {
         ),
         title: Text(
           '${_currentIndex + 1} / ${_photos.length}',
-          style: const TextStyle(
-            color: NexoraColors.bgSurface,
+          style: TextStyle(
+            color: context.palette.dark ? context.palette.textPrimary : context.palette.bgSurface,
             fontSize: 15,
             fontWeight: FontWeight.w500,
           ),
@@ -159,10 +159,10 @@ class _PhotoGalleryLightboxState extends State<PhotoGalleryLightbox> {
                   horizontal: 16,
                   vertical: 12,
                 ),
-                decoration: const BoxDecoration(
-                  color: NexoraColors.bgSurface,
+                decoration: BoxDecoration(
+                  color: context.palette.bgSurface,
                   border: Border(
-                    top: BorderSide(color: NexoraColors.borderSubtle),
+                    top: BorderSide(color: context.palette.borderSubtle),
                   ),
                 ),
                 child: Row(
@@ -184,7 +184,7 @@ class _PhotoGalleryLightboxState extends State<PhotoGalleryLightbox> {
                       _LightboxAction(
                         icon: Icons.delete_outline_rounded,
                         label: 'Remove',
-                        color: NexoraColors.error,
+                        color: context.palette.error,
                         onTap: _handleRemove,
                       ),
                   ],
@@ -202,13 +202,13 @@ class _LightboxAction extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
-    this.color = NexoraColors.textPrimary,
+    this.color,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -220,12 +220,12 @@ class _LightboxAction extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: color, size: 22),
+            Icon(icon, color: color ?? context.palette.textPrimary, size: 22),
             const SizedBox(height: 4),
             Text(
               label,
               style: TextStyle(
-                color: color,
+                color: color ?? context.palette.textPrimary,
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
               ),
@@ -242,18 +242,18 @@ class _MissingPhotoState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
+    return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(
           Icons.broken_image_outlined,
-          color: NexoraColors.bgSurface,
+          color: context.palette.dark ? context.palette.textPrimary : context.palette.bgSurface,
           size: 40,
         ),
         SizedBox(height: 8),
         Text(
           'Photo unavailable',
-          style: TextStyle(color: NexoraColors.bgSurface, fontSize: 13),
+          style: TextStyle(color: context.palette.dark ? context.palette.textPrimary : context.palette.bgSurface, fontSize: 13),
         ),
       ],
     );

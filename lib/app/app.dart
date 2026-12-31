@@ -8,6 +8,7 @@ import '../core/storage/local_store.dart';
 import '../core/supabase/supabase_explore_sync.dart';
 import '../core/supabase/supabase_network_sync.dart';
 import '../core/theme/nexora_theme.dart';
+import '../core/theme/appearance.dart';
 import '../core/widgets/nexora_logo.dart';
 import '../features/auth/data/in_memory_auth_repository.dart';
 import '../features/auth/data/supabase_auth_repository.dart';
@@ -55,6 +56,33 @@ class _NexoraAppState extends State<NexoraApp> {
   late final bool _ownsExploreRepository;
   bool _restoring = false;
   bool _onboardingSeen = true;
+  ThemeMode _mode=ThemeMode.system;
+  bool _modeSelected=false;
+  Future<void> _saving=Future.value();
+
+  Future<void> _loadMode() async {
+    try {
+      final saved=await _localStore.readJson('appearance');
+      if(!mounted||_modeSelected)return;
+      final mode=ThemeMode.values.firstWhere((item)=>item.name==saved?['mode'],orElse:()=>ThemeMode.system,);
+      if(_mode!=mode)setState(()=>_mode=mode);
+    } catch(_){
+      // A missing or corrupt preference follows Android's current setting.
+    }
+  }
+
+  void _selectMode(ThemeMode next){
+    _modeSelected=true;
+    setState(()=>_mode=next);
+    final store=_localStore;
+    _saving=_saving.then((_)async{
+      try{
+        await store.writeJson('appearance',{'mode':next.name});
+      }catch(_){
+        // Keep the selection active for this session if storage fails.
+      }
+    });
+  }
 
   @override
   void initState() {
@@ -67,7 +95,7 @@ class _NexoraAppState extends State<NexoraApp> {
     _ownsNetworkRepository = widget.networkRepository == null;
     _ownsExploreRepository = widget.exploreRepository == null;
 
-    final pendingRestores = <Future<void>>[];
+    final pendingRestores = <Future<void>>[_loadMode()];
 
     final useSupabase =
         SupabaseConfig.isConfigured && SupabaseConfig.isInitialized;
@@ -206,7 +234,10 @@ class _NexoraAppState extends State<NexoraApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return Appearance(mode:_mode,select:_selectMode,child:MaterialApp(
+      themeMode:_mode,
+      darkTheme:NexoraTheme.dark(),
+      themeAnimationDuration:Duration.zero,
       title: 'NEXORA',
       debugShowCheckedModeBanner: false,
       theme: NexoraTheme.editorial(),
@@ -239,6 +270,6 @@ class _NexoraAppState extends State<NexoraApp> {
                 );
               },
             ),
-    );
+    ),);
   }
 }

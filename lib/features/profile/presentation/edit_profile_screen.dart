@@ -234,13 +234,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
+                Text(
                   'Profile sections',
                   style: TextStyle(
                     fontFamily: 'NexoraEditorial',
                     fontSize: 26,
                     fontWeight: FontWeight.w700,
-                    color: NexoraColors.textPrimary,
+                    color: context.palette.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -248,11 +248,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   child: Column(
                     children: [
                       ListTile(
-                        leading: const CircleAvatar(
-                          backgroundColor: NexoraColors.primarySoft,
+                        leading: CircleAvatar(
+                          backgroundColor: context.palette.primarySoft,
                           child: Icon(
                             Icons.photo_library_outlined,
-                            color: NexoraColors.primary,
+                            color: context.palette.primary,
                             size: 21,
                           ),
                         ),
@@ -265,11 +265,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ),
                       const Divider(),
                       ListTile(
-                        leading: const CircleAvatar(
-                          backgroundColor: NexoraColors.primarySoft,
+                        leading: CircleAvatar(
+                          backgroundColor: context.palette.primarySoft,
                           child: Icon(
                             Icons.link_rounded,
-                            color: NexoraColors.primary,
+                            color: context.palette.primary,
                             size: 21,
                           ),
                         ),
@@ -282,11 +282,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ),
                       const Divider(),
                       ListTile(
-                        leading: const CircleAvatar(
-                          backgroundColor: NexoraColors.primarySoft,
+                        leading: CircleAvatar(
+                          backgroundColor: context.palette.primarySoft,
                           child: Icon(
                             Icons.swap_horiz_rounded,
-                            color: NexoraColors.primary,
+                            color: context.palette.primary,
                             size: 21,
                           ),
                         ),
@@ -299,11 +299,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ),
                       const Divider(),
                       ListTile(
-                        leading: const CircleAvatar(
-                          backgroundColor: NexoraColors.primarySoft,
+                        leading: CircleAvatar(
+                          backgroundColor: context.palette.primarySoft,
                           child: Icon(
                             Icons.work_outline_rounded,
-                            color: NexoraColors.primary,
+                            color: context.palette.primary,
                             size: 21,
                           ),
                         ),
@@ -317,11 +317,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ),
                       const Divider(),
                       ListTile(
-                        leading: const CircleAvatar(
-                          backgroundColor: NexoraColors.primarySoft,
+                        leading: CircleAvatar(
+                          backgroundColor: context.palette.primarySoft,
                           child: Icon(
                             Icons.rocket_launch_outlined,
-                            color: NexoraColors.primary,
+                            color: context.palette.primary,
                             size: 21,
                           ),
                         ),
@@ -336,13 +336,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                const Text(
+                Text(
                   'Basic information',
                   style: TextStyle(
                     fontFamily: 'NexoraEditorial',
                     fontSize: 26,
                     fontWeight: FontWeight.w700,
-                    color: NexoraColors.textPrimary,
+                    color: context.palette.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -374,7 +374,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   value: _availabilityTag,
-                  dropdownColor: NexoraColors.bgSurfaceElevated,
+                  dropdownColor: context.palette.bgSurfaceElevated,
                   decoration: const InputDecoration(labelText: 'Availability'),
                   items: _availabilityOptions
                       .map(
@@ -409,7 +409,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   value: _statusLabel,
-                  dropdownColor: NexoraColors.bgSurfaceElevated,
+                  dropdownColor: context.palette.bgSurfaceElevated,
                   decoration: const InputDecoration(labelText: 'Status'),
                   items: _statusOptions
                       .map(

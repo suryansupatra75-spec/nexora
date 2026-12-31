@@ -10,6 +10,19 @@ double _contrast(Color a, Color b) {
 }
 
 void main() {
+  test('dark theme keeps text and controls legible',(){
+    final theme=NexoraTheme.dark();
+    const colors=NexoraPalette(true);
+    expect(theme.brightness,Brightness.dark);
+    expect(theme.scaffoldBackgroundColor,colors.bgCanvas);
+    for(final surface in [colors.bgCanvas,colors.bgSurface,colors.bgSurfaceElevated]){
+      for(final ink in [colors.textPrimary,colors.textSecondary,colors.textMuted,colors.primary,colors.error]){
+        expect(_contrast(ink,surface),greaterThanOrEqualTo(4.5));
+      }
+    }
+    expect(_contrast(colors.textPrimary,colors.accent),greaterThanOrEqualTo(4.5));
+  });
+
   test('editorial typography and surfaces are shared across the app', () {
     final theme = NexoraTheme.editorial();
     expect(theme.brightness, Brightness.light);

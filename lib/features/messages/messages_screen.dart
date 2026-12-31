@@ -83,13 +83,13 @@ class _MessagesScreenState extends State<MessagesScreen> {
                           Container(
                             width: 18,
                             height: 5,
-                            color: NexoraColors.secondary,
+                            color: context.palette.secondary,
                           ),
                           const SizedBox(width: 6),
                           Text(
                             '${connections.length} conversations',
-                            style: const TextStyle(
-                              color: NexoraColors.textSecondary,
+                            style: TextStyle(
+                              color: context.palette.textSecondary,
                               fontWeight: FontWeight.w600,
                               fontSize: 12,
                             ),
@@ -97,10 +97,10 @@ class _MessagesScreenState extends State<MessagesScreen> {
                         ],
                       ),
                       const SizedBox(height: 5),
-                      const Text(
+                      Text(
                         'The inbox.',
                         style: TextStyle(
-                          color: NexoraColors.textPrimary,
+                          color: context.palette.textPrimary,
                           fontFamily: 'NexoraEditorial',
                           fontSize: 31,
                           height: 1.08,
@@ -113,16 +113,16 @@ class _MessagesScreenState extends State<MessagesScreen> {
                 ),
                 Container(
                   decoration: BoxDecoration(
-                    color: NexoraColors.accent,
+                    color: context.palette.accent,
                     borderRadius: BorderRadius.circular(99),
-                    border: Border.all(color: NexoraColors.borderSubtle),
+                    border: Border.all(color: context.palette.borderSubtle),
                   ),
                   padding:
                       const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
                   child: Text(
                     '$unreadTotal unread',
-                    style: const TextStyle(
-                      color: NexoraColors.textPrimary,
+                    style: TextStyle(
+                      color: context.palette.textPrimary,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                     ),
@@ -153,14 +153,14 @@ class _MessagesScreenState extends State<MessagesScreen> {
             ),
           ),
           if (connections.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.all(16),
               child: NexoraStateCard(
                 icon: Icons.chat_bubble_outline_rounded,
                 title: 'No conversations yet',
                 message:
                     'Accept a connection request in Network to start a private conversation.',
-                accentColor: NexoraColors.primary,
+                accentColor: context.palette.primary,
               ),
             )
           else
@@ -195,8 +195,8 @@ class _MessagesScreenState extends State<MessagesScreen> {
                   ),
                   title: Text(
                     member.displayName,
-                    style: const TextStyle(
-                      color: NexoraColors.textPrimary,
+                    style: TextStyle(
+                      color: context.palette.textPrimary,
                       fontWeight: FontWeight.w700,
                       fontSize: 16,
                     ),
@@ -205,8 +205,8 @@ class _MessagesScreenState extends State<MessagesScreen> {
                     lastMessage,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: NexoraColors.textSecondary,
+                    style: TextStyle(
+                      color: context.palette.textSecondary,
                       fontSize: 13,
                     ),
                   ),
@@ -220,13 +220,13 @@ class _MessagesScreenState extends State<MessagesScreen> {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: NexoraColors.primary,
+                            color: context.palette.primary,
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
                             '$unread',
-                            style: const TextStyle(
-                              color: NexoraColors.bgSurface,
+                            style: TextStyle(
+                              color: context.palette.bgSurface,
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
                               fontFeatures: [

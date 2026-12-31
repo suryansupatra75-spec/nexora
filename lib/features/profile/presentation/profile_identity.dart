@@ -87,7 +87,7 @@ class _ConnectionBadgeState extends State<ConnectionBadge> {
           PressFeedback(
             child: ActionChip(
               backgroundColor:
-                  level >= 4 ? NexoraColors.accent : NexoraColors.primarySoft,
+                  level >= 4 ? context.palette.accent : context.palette.primarySoft,
               avatar: Icon(
                 [
                   Icons.person_outline,
@@ -97,7 +97,7 @@ class _ConnectionBadgeState extends State<ConnectionBadge> {
                   Icons.bolt,
                   Icons.auto_awesome,
                 ][level],
-                color: NexoraColors.primary,
+                color: context.palette.primary,
                 size: 18,
               ),
               label: AnimatedSwitcher(
@@ -107,9 +107,9 @@ class _ConnectionBadgeState extends State<ConnectionBadge> {
                 child: Text(
                   'Lv $level · ${titles[level]}',
                   key: ValueKey(level),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: NexoraColors.primary,
+                    color: context.palette.primary,
                   ),
                 ),
               ),
@@ -144,8 +144,8 @@ class _ConnectionBadgeState extends State<ConnectionBadge> {
                               : const Duration(milliseconds: 500),
                           builder: (_, v, __) => LinearProgressIndicator(
                             value: v,
-                            color: NexoraColors.primary,
-                            backgroundColor: NexoraColors.bgSurfaceElevated,
+                            color: context.palette.primary,
+                            backgroundColor: context.palette.bgSurfaceElevated,
                           ),
                         ),
                         for (var i = 0; i < titles.length; i++)
@@ -156,8 +156,8 @@ class _ConnectionBadgeState extends State<ConnectionBadge> {
                                   ? Icons.check_circle
                                   : Icons.lock_outline,
                               color: i <= level
-                                  ? NexoraColors.primary
-                                  : NexoraColors.textMuted,
+                                  ? context.palette.primary
+                                  : context.palette.textMuted,
                             ),
                             title: Text(titles[i]),
                             trailing: Text('${milestones[i]}+'),
@@ -175,8 +175,8 @@ class _ConnectionBadgeState extends State<ConnectionBadge> {
           ),
           Text(
             '${widget.direct ? "1st · " : ""}$count ${count == 1 ? "connection" : "connections"}',
-            style: const TextStyle(
-              color: NexoraColors.textSecondary,
+            style: TextStyle(
+              color: context.palette.textSecondary,
               fontSize: 13,
             ),
           ),

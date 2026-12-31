@@ -108,7 +108,7 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: NexoraColors.bgSurfaceElevated,
+        backgroundColor: context.palette.bgSurfaceElevated,
         title: const Text('Delete opportunity?'),
         content: const Text(
           'This removes your opportunity from Explore permanently.',
@@ -119,7 +119,7 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
             child: const Text('Cancel'),
           ),
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: NexoraColors.error),
+            style: TextButton.styleFrom(foregroundColor: context.palette.error),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Delete'),
           ),
@@ -152,16 +152,16 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.info_outline_rounded,
                   size: 36,
-                  color: NexoraColors.textMuted,
+                  color: context.palette.textMuted,
                 ),
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'Opportunity no longer available',
                   style: TextStyle(
-                    color: NexoraColors.textPrimary,
+                    color: context.palette.textPrimary,
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                   ),
@@ -178,7 +178,7 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
       );
     }
     final isNeed = opp.kind == OpportunityKind.need;
-    final badgeColor = isNeed ? NexoraColors.secondary : NexoraColors.primary;
+    final badgeColor = isNeed ? context.palette.secondary : context.palette.primary;
     final isMine = opp.authorId == widget.currentUserId;
     final isSaved = widget.repository.savedOpportunityIds.contains(opp.id);
     final isInterested =
@@ -195,7 +195,7 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
             onPressed: () => _toggleSaved(opp, isSaved),
             icon: Icon(
               isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-              color: isSaved ? NexoraColors.primary : NexoraColors.textPrimary,
+              color: isSaved ? context.palette.primary : context.palette.textPrimary,
             ),
           ),
           IconButton(
@@ -205,7 +205,7 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
           ),
           if (isMine)
             PopupMenuButton<String>(
-              color: NexoraColors.bgSurfaceElevated,
+              color: context.palette.bgSurfaceElevated,
               onSelected: (value) {
                 if (value == 'edit') {
                   _editOpportunity(opp);
@@ -213,13 +213,13 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
                   _confirmDelete(opp);
                 }
               },
-              itemBuilder: (_) => const [
+              itemBuilder: (_) => [
                 PopupMenuItem(value: 'edit', child: Text('Edit')),
                 PopupMenuItem(
                   value: 'delete',
                   child: Text(
                     'Delete',
-                    style: TextStyle(color: NexoraColors.error),
+                    style: TextStyle(color: context.palette.error),
                   ),
                 ),
               ],
@@ -238,14 +238,14 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
                 ),
                 decoration: BoxDecoration(
                   color: isNeed
-                      ? NexoraColors.accent
+                      ? context.palette.accent
                       : badgeColor.withOpacity(0.14),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   isNeed ? 'I NEED' : 'I OFFER',
-                  style: const TextStyle(
-                    color: NexoraColors.textPrimary,
+                  style: TextStyle(
+                    color: context.palette.textPrimary,
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                   ),
@@ -254,8 +254,8 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
               const SizedBox(width: 10),
               Text(
                 opp.category,
-                style: const TextStyle(
-                  color: NexoraColors.textSecondary,
+                style: TextStyle(
+                  color: context.palette.textSecondary,
                   fontSize: 13,
                 ),
               ),
@@ -264,8 +264,8 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
           const SizedBox(height: 16),
           Container(
             decoration: BoxDecoration(
-              color: NexoraColors.bgSurface,
-              border: Border.all(color: NexoraColors.borderSubtle),
+              color: context.palette.bgSurface,
+              border: Border.all(color: context.palette.borderSubtle),
               borderRadius: BorderRadius.circular(16),
             ),
             padding: const EdgeInsets.all(18),
@@ -275,13 +275,13 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
                 Container(
                   width: 36,
                   height: 5,
-                  color: isNeed ? NexoraColors.secondary : NexoraColors.primary,
+                  color: isNeed ? context.palette.secondary : context.palette.primary,
                 ),
                 const SizedBox(height: 12),
                 Text(
                   opp.title,
-                  style: const TextStyle(
-                    color: NexoraColors.textPrimary,
+                  style: TextStyle(
+                    color: context.palette.textPrimary,
                     fontFamily: 'NexoraEditorial',
                     fontSize: 28,
                     fontWeight: FontWeight.w700,
@@ -295,8 +295,8 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
           const SizedBox(height: 14),
           Text(
             opp.description,
-            style: const TextStyle(
-              color: NexoraColors.textSecondary,
+            style: TextStyle(
+              color: context.palette.textSecondary,
               fontSize: 15,
               height: 1.5,
             ),
@@ -314,13 +314,13 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: NexoraColors.bgSurfaceElevated,
+                        color: context.palette.bgSurfaceElevated,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
                         tag,
-                        style: const TextStyle(
-                          color: NexoraColors.textSecondary,
+                        style: TextStyle(
+                          color: context.palette.textSecondary,
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
                         ),
@@ -351,11 +351,11 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
                 children: [
                   CircleAvatar(
                     radius: 20,
-                    backgroundColor: NexoraColors.bgSurfaceElevated,
+                    backgroundColor: context.palette.bgSurfaceElevated,
                     child: Text(
                       initial,
-                      style: const TextStyle(
-                        color: NexoraColors.textPrimary,
+                      style: TextStyle(
+                        color: context.palette.textPrimary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -367,8 +367,8 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
                       children: [
                         Text(
                           opp.authorName,
-                          style: const TextStyle(
-                            color: NexoraColors.textPrimary,
+                          style: TextStyle(
+                            color: context.palette.textPrimary,
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
                           ),
@@ -377,17 +377,17 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
                           opp.visibleNearby
                               ? 'Visible to nearby members'
                               : 'Feed only',
-                          style: const TextStyle(
-                            color: NexoraColors.textMuted,
+                          style: TextStyle(
+                            color: context.palette.textMuted,
                             fontSize: 12,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const Icon(
+                  Icon(
                     Icons.chevron_right_rounded,
-                    color: NexoraColors.textMuted,
+                    color: context.palette.textMuted,
                   ),
                 ],
               ),

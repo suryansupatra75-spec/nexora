@@ -266,7 +266,7 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
   void _openTileActions(String path, int index) {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: NexoraColors.bgSurfaceElevated,
+      backgroundColor: context.palette.bgSurfaceElevated,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -280,15 +280,15 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: NexoraColors.borderSubtle,
+                  color: context.palette.borderSubtle,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
               const SizedBox(height: 8),
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.account_circle_outlined,
-                  color: NexoraColors.textSecondary,
+                  color: context.palette.textSecondary,
                 ),
                 title: const Text('Set as Profile Photo'),
                 onTap: () {
@@ -297,9 +297,9 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
                 },
               ),
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.panorama_outlined,
-                  color: NexoraColors.textSecondary,
+                  color: context.palette.textSecondary,
                 ),
                 title: const Text('Set as Cover Image'),
                 onTap: () {
@@ -308,9 +308,9 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
                 },
               ),
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.fullscreen_rounded,
-                  color: NexoraColors.textSecondary,
+                  color: context.palette.textSecondary,
                 ),
                 title: const Text('View Full Size'),
                 onTap: () {
@@ -320,13 +320,13 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
               ),
               const Divider(height: 1),
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.delete_outline_rounded,
-                  color: NexoraColors.error,
+                  color: context.palette.error,
                 ),
-                title: const Text(
+                title: Text(
                   'Remove from Gallery',
-                  style: TextStyle(color: NexoraColors.error),
+                  style: TextStyle(color: context.palette.error),
                 ),
                 onTap: () {
                   Navigator.of(sheetContext).pop();
@@ -364,17 +364,17 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
         : _profile.displayName.trim();
 
     return Scaffold(
-      backgroundColor: NexoraColors.bgCanvas,
+      backgroundColor: context.palette.bgCanvas,
       appBar: AppBar(
-        backgroundColor: NexoraColors.bgCanvas,
+        backgroundColor: context.palette.bgCanvas,
         title: const Text('Photos & Cover'),
         actions: [
           TextButton(
             onPressed: _busy ? null : _save,
-            child: const Text(
+            child: Text(
               'Done',
               style: TextStyle(
-                color: NexoraColors.primary,
+                color: context.palette.primary,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -401,12 +401,12 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
             onRemoveAvatar: _profile.avatarUrl != null ? _removeAvatar : null,
           ),
           const SizedBox(height: 8),
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: 4),
             child: Text(
               'Tap cover or photo to choose from your gallery.',
               style: TextStyle(
-                color: NexoraColors.textMuted,
+                color: context.palette.textMuted,
                 fontSize: 12,
               ),
             ),
@@ -414,10 +414,10 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
           const SizedBox(height: 24),
           Row(
             children: [
-              const Text(
+              Text(
                 'Gallery',
                 style: TextStyle(
-                  color: NexoraColors.textPrimary,
+                  color: context.palette.textPrimary,
                   fontFamily: 'NexoraEditorial',
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
@@ -427,14 +427,14 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: NexoraColors.bgSurfaceElevated,
+                  color: context.palette.bgSurfaceElevated,
                   borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: NexoraColors.borderSubtle),
+                  border: Border.all(color: context.palette.borderSubtle),
                 ),
                 child: Text(
                   '${photos.length} / $_maxGalleryCount',
-                  style: const TextStyle(
-                    color: NexoraColors.textSecondary,
+                  style: TextStyle(
+                    color: context.palette.textSecondary,
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
                   ),
@@ -474,9 +474,9 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
             },
           ),
           const SizedBox(height: 20),
-          const Text(
+          Text(
             'JPG, PNG, or WebP · Max 8 MB each · Stored privately on device.',
-            style: TextStyle(color: NexoraColors.textMuted, fontSize: 12),
+            style: TextStyle(color: context.palette.textMuted, fontSize: 12),
           ),
         ],
       ),
@@ -511,9 +511,9 @@ class _LivePreviewCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: NexoraColors.bgSurface,
+        color: context.palette.bgSurface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: NexoraColors.borderSubtle),
+        border: Border.all(color: context.palette.borderSubtle),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -548,7 +548,7 @@ class _LivePreviewCard extends StatelessWidget {
                               end: Alignment.bottomCenter,
                               colors: [
                                 Colors.transparent,
-                                NexoraColors.bgCanvas.withOpacity(0.16),
+                                context.palette.bgCanvas.withOpacity(0.16),
                               ],
                             ),
                           ),
@@ -589,8 +589,8 @@ class _LivePreviewCard extends StatelessWidget {
                       children: [
                         Container(
                           padding: const EdgeInsets.all(3),
-                          decoration: const BoxDecoration(
-                            color: NexoraColors.bgSurface,
+                          decoration: BoxDecoration(
+                            color: context.palette.bgSurface,
                             shape: BoxShape.circle,
                           ),
                           child: ProfileAvatar(
@@ -607,17 +607,17 @@ class _LivePreviewCard extends StatelessWidget {
                             width: 24,
                             height: 24,
                             decoration: BoxDecoration(
-                              color: NexoraColors.bgSurfaceElevated,
+                              color: context.palette.bgSurfaceElevated,
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: NexoraColors.bgSurface,
+                                color: context.palette.bgSurface,
                                 width: 2,
                               ),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.camera_alt_outlined,
                               size: 12,
-                              color: NexoraColors.textPrimary,
+                              color: context.palette.textPrimary,
                             ),
                           ),
                         ),
@@ -640,8 +640,8 @@ class _LivePreviewCard extends StatelessWidget {
                         safeName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: NexoraColors.textPrimary,
+                        style: TextStyle(
+                          color: context.palette.textPrimary,
                           fontFamily: 'NexoraEditorial',
                           fontSize: 22,
                           fontWeight: FontWeight.w700,
@@ -652,8 +652,8 @@ class _LivePreviewCard extends StatelessWidget {
                         '@${profile.effectiveHandle}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: NexoraColors.textMuted,
+                        style: TextStyle(
+                          color: context.palette.textMuted,
                           fontSize: 12,
                         ),
                       ),
@@ -663,10 +663,10 @@ class _LivePreviewCard extends StatelessWidget {
                 if (onRemoveAvatar != null)
                   TextButton(
                     onPressed: busy ? null : onRemoveAvatar,
-                    child: const Text(
+                    child: Text(
                       'Remove photo',
                       style: TextStyle(
-                        color: NexoraColors.textSecondary,
+                        color: context.palette.textSecondary,
                         fontSize: 12,
                       ),
                     ),
@@ -694,7 +694,7 @@ class _SmallOverlayPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: NexoraColors.bgSurface,
+      color: context.palette.bgSurface,
       borderRadius: BorderRadius.circular(999),
       child: InkWell(
         borderRadius: BorderRadius.circular(999),
@@ -704,12 +704,12 @@ class _SmallOverlayPill extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 13, color: NexoraColors.textPrimary),
+              Icon(icon, size: 13, color: context.palette.textPrimary),
               const SizedBox(width: 4),
               Text(
                 label,
-                style: const TextStyle(
-                  color: NexoraColors.textPrimary,
+                style: TextStyle(
+                  color: context.palette.textPrimary,
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
                 ),
@@ -738,7 +738,7 @@ class _GalleryTile extends StatelessWidget {
     final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2.0;
     final thumbCacheWidth = (140 * dpr).round();
     return Material(
-      color: NexoraColors.bgSurface,
+      color: context.palette.bgSurface,
       borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -763,7 +763,7 @@ class _GalleryTile extends StatelessWidget {
                     end: Alignment.bottomCenter,
                     colors: [
                       Colors.transparent,
-                      NexoraColors.bgCanvas.withOpacity(0.5),
+                      context.palette.bgCanvas.withOpacity(0.5),
                     ],
                   ),
                 ),
@@ -777,14 +777,14 @@ class _GalleryTile extends StatelessWidget {
                 child: Container(
                   width: 24,
                   height: 24,
-                  decoration: const BoxDecoration(
-                    color: NexoraColors.bgSurface,
+                  decoration: BoxDecoration(
+                    color: context.palette.bgSurface,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.close_rounded,
                     size: 14,
-                    color: NexoraColors.textPrimary,
+                    color: context.palette.textPrimary,
                   ),
                 ),
               ),
@@ -795,7 +795,7 @@ class _GalleryTile extends StatelessWidget {
               child: Icon(
                 Icons.more_horiz_rounded,
                 size: 16,
-                color: NexoraColors.textPrimary.withOpacity(0.85),
+                color: context.palette.textPrimary.withOpacity(0.85),
               ),
             ),
           ],
@@ -813,7 +813,7 @@ class _EmptyGallerySlot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: NexoraColors.bgSurface,
+      color: context.palette.bgSurface,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
@@ -821,21 +821,21 @@ class _EmptyGallerySlot extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: NexoraColors.borderSubtle),
+            border: Border.all(color: context.palette.borderSubtle),
           ),
-          child: const Column(
+          child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
                 Icons.add_photo_alternate_outlined,
-                color: NexoraColors.textSecondary,
+                color: context.palette.textSecondary,
                 size: 24,
               ),
               SizedBox(height: 6),
               Text(
                 'Add',
                 style: TextStyle(
-                  color: NexoraColors.textSecondary,
+                  color: context.palette.textSecondary,
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                 ),
@@ -859,32 +859,32 @@ class _ErrorBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
       decoration: BoxDecoration(
-        color: NexoraColors.error.withOpacity(0.12),
+        color: context.palette.error.withOpacity(0.12),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: NexoraColors.error.withOpacity(0.32)),
+        border: Border.all(color: context.palette.error.withOpacity(0.32)),
       ),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.error_outline_rounded,
             size: 18,
-            color: NexoraColors.error,
+            color: context.palette.error,
           ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(color: NexoraColors.error, fontSize: 12),
+              style: TextStyle(color: context.palette.error, fontSize: 12),
             ),
           ),
           IconButton(
             visualDensity: VisualDensity.compact,
             tooltip: 'Dismiss',
             onPressed: onDismiss,
-            icon: const Icon(
+            icon: Icon(
               Icons.close_rounded,
               size: 16,
-              color: NexoraColors.error,
+              color: context.palette.error,
             ),
           ),
         ],

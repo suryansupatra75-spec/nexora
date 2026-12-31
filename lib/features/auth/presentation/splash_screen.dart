@@ -52,7 +52,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: NexoraColors.bgCanvas,
+      backgroundColor: context.palette.bgCanvas,
       body: SafeArea(
         child: Center(
           child: Padding(
@@ -61,7 +61,7 @@ class _SplashScreenState extends State<SplashScreen>
               opacity: _fade,
               child: ScaleTransition(
                 scale: _scale,
-                child: const Column(
+                child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     NexoraLogo(size: 72),
@@ -69,7 +69,7 @@ class _SplashScreenState extends State<SplashScreen>
                     Text(
                       'NEXORA',
                       style: TextStyle(
-                        color: NexoraColors.textPrimary,
+                        color: context.palette.textPrimary,
                         fontFamily: 'NexoraPoster',
                         fontSize: 58,
                         fontWeight: FontWeight.w700,
@@ -82,7 +82,7 @@ class _SplashScreenState extends State<SplashScreen>
                       'Meet the right people in the same room.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: NexoraColors.textSecondary,
+                        color: context.palette.textSecondary,
                         fontSize: 14,
                         fontWeight: FontWeight.w400,
                         letterSpacing: -0.05,

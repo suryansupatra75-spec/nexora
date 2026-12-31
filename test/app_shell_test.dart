@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/app/app.dart';
 import 'package:nexora/features/nearby/widgets/living_radar_orbs.dart';
@@ -98,6 +98,53 @@ AuthRepository _authenticatedRepo() => InMemoryAuthRepository(
     );
 
 void main() {
+  testWidgets('appearance follows Android, overrides persist and all tabs stay usable', (tester) async {
+    final platform=tester.binding.platformDispatcher;
+    addTearDown(platform.clearPlatformBrightnessTestValue);
+    platform.platformBrightnessTestValue=Brightness.light;
+    final store=InMemoryLocalStore();
+    Future<void> launch() async{
+      await tester.pumpWidget(NexoraApp(bleService:_FakeBleService(),localStore:store,authRepository:_authenticatedRepo(),));
+      await tester.pumpAndSettle();
+    }
+    Future<void> tap(String label)async{
+      await tester.tap(find.text(label).last);
+      await tester.pumpAndSettle();
+    }
+    Future<void> settings()async{
+      await tap('Profile');
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+    }
+    Brightness brightness()=>Theme.of(tester.element(find.byType(Scaffold).last)).brightness;
+    await launch();
+    expect(brightness(),Brightness.light);
+    await settings();
+    expect(find.text('Follow system'),findsOneWidget);
+    await tap('Dark');
+    expect(brightness(),Brightness.dark);
+    expect((await store.readJson('appearance'))?['mode'],'dark');
+    await tester.pumpWidget(const SizedBox.shrink());
+    await launch();
+    expect(brightness(),Brightness.dark);
+    for(final tab in ['Explore','Network','Messages','Nearby']){
+      await tap(tab);
+      expect(brightness(),Brightness.dark);
+      expect(tester.takeException(),isNull);
+    }
+    await settings();
+    platform.platformBrightnessTestValue=Brightness.dark;
+    await tap('Light');
+    expect(brightness(),Brightness.light);
+    await tap('Follow system');
+    expect(brightness(),Brightness.dark);
+    platform.platformBrightnessTestValue=Brightness.light;
+    await tester.pumpAndSettle();
+    expect(brightness(),Brightness.light);
+    expect((await store.readJson('appearance'))?['mode'],'system');
+  });
+
+
   testWidgets('pulling down refreshes Nearby without enabling discovery', (
     tester,
   ) async {

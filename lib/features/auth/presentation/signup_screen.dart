@@ -85,7 +85,7 @@ class _SignupScreenState extends State<SignupScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Row(
+                Row(
                   children: [
                     NexoraLogo(size: 32),
                     SizedBox(width: 8),
@@ -93,7 +93,7 @@ class _SignupScreenState extends State<SignupScreen> {
                       'NEXORA.',
                       style: TextStyle(
                         fontFamily: 'NexoraPoster',
-                        color: NexoraColors.textPrimary,
+                        color: context.palette.textPrimary,
                         fontSize: 25,
                         fontWeight: FontWeight.w700,
                       ),
@@ -101,10 +101,10 @@ class _SignupScreenState extends State<SignupScreen> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   'Create account',
                   style: TextStyle(
-                    color: NexoraColors.textPrimary,
+                    color: context.palette.textPrimary,
                     fontFamily: 'NexoraEditorial',
                     fontSize: 38,
                     fontWeight: FontWeight.w700,
@@ -113,10 +113,10 @@ class _SignupScreenState extends State<SignupScreen> {
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'Start privately — discovery stays off until you enable it.',
                   style: TextStyle(
-                    color: NexoraColors.textSecondary,
+                    color: context.palette.textSecondary,
                     fontSize: 14,
                     height: 1.45,
                   ),
@@ -126,13 +126,13 @@ class _SignupScreenState extends State<SignupScreen> {
                   controller: _nameController,
                   textInputAction: TextInputAction.next,
                   validator: InputValidators.displayName,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Full Name',
                     hintText: 'Your display name',
                     prefixIcon: Icon(
                       Icons.person_outline_rounded,
                       size: 20,
-                      color: NexoraColors.textMuted,
+                      color: context.palette.textMuted,
                     ),
                   ),
                 ),
@@ -142,13 +142,13 @@ class _SignupScreenState extends State<SignupScreen> {
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   validator: InputValidators.email,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Email',
                     hintText: 'you@example.com',
                     prefixIcon: Icon(
                       Icons.mail_outline_rounded,
                       size: 20,
-                      color: NexoraColors.textMuted,
+                      color: context.palette.textMuted,
                     ),
                   ),
                 ),
@@ -163,16 +163,16 @@ class _SignupScreenState extends State<SignupScreen> {
                   decoration: InputDecoration(
                     labelText: 'Password',
                     hintText: '8+ characters',
-                    prefixIcon: const Icon(
+                    prefixIcon: Icon(
                       Icons.lock_outline_rounded,
                       size: 20,
-                      color: NexoraColors.textMuted,
+                      color: context.palette.textMuted,
                     ),
                     suffixIcon: IconButton(
                       onPressed: () {
                         setState(() => _obscurePassword = !_obscurePassword);
                       },
-                      color: NexoraColors.textMuted,
+                      color: context.palette.textMuted,
                       icon: Icon(
                         _obscurePassword
                             ? Icons.visibility_outlined
@@ -191,11 +191,11 @@ class _SignupScreenState extends State<SignupScreen> {
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: NexoraColors.bgSurface,
+                    color: context.palette.bgSurface,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: NexoraColors.borderSubtle),
+                    border: Border.all(color: context.palette.borderSubtle),
                   ),
-                  child: const Row(
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Padding(
@@ -203,7 +203,7 @@ class _SignupScreenState extends State<SignupScreen> {
                         child: Icon(
                           Icons.shield_outlined,
                           size: 16,
-                          color: NexoraColors.textSecondary,
+                          color: context.palette.textSecondary,
                         ),
                       ),
                       SizedBox(width: 8),
@@ -211,7 +211,7 @@ class _SignupScreenState extends State<SignupScreen> {
                         child: Text(
                           'Your email is never shown on your public profile.',
                           style: TextStyle(
-                            color: NexoraColors.textSecondary,
+                            color: context.palette.textSecondary,
                             fontSize: 12,
                             height: 1.35,
                           ),
@@ -228,29 +228,29 @@ class _SignupScreenState extends State<SignupScreen> {
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: NexoraColors.error.withOpacity(0.10),
+                      color: context.palette.error.withOpacity(0.10),
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
-                        color: NexoraColors.error.withOpacity(0.28),
+                        color: context.palette.error.withOpacity(0.28),
                       ),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.only(top: 1),
                           child: Icon(
                             Icons.error_outline_rounded,
                             size: 16,
-                            color: NexoraColors.error,
+                            color: context.palette.error,
                           ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             _error!,
-                            style: const TextStyle(
-                              color: NexoraColors.error,
+                            style: TextStyle(
+                              color: context.palette.error,
                               fontSize: 13,
                               height: 1.35,
                             ),
@@ -267,12 +267,12 @@ class _SignupScreenState extends State<SignupScreen> {
                   ),
                   onPressed: _submitting ? null : _submit,
                   child: _submitting
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: NexoraColors.bgSurface,
+                            color: context.palette.bgSurface,
                           ),
                         )
                       : const Text('Create Account'),
@@ -281,10 +281,10 @@ class _SignupScreenState extends State<SignupScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text(
+                    Text(
                       'Already have an account?',
                       style: TextStyle(
-                        color: NexoraColors.textSecondary,
+                        color: context.palette.textSecondary,
                         fontSize: 14,
                       ),
                     ),
@@ -319,10 +319,10 @@ class _PasswordStrengthBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color activeColor = switch (strength) {
-      1 => NexoraColors.error,
-      2 => NexoraColors.warning,
-      3 => NexoraColors.success,
-      _ => NexoraColors.borderSubtle,
+      1 => context.palette.error,
+      2 => context.palette.warning,
+      3 => context.palette.success,
+      _ => context.palette.borderSubtle,
     };
     final String label = switch (strength) {
       1 => 'Weak',
@@ -342,7 +342,7 @@ class _PasswordStrengthBar extends StatelessWidget {
                   height: 3,
                   margin: EdgeInsets.only(right: index < 2 ? 4 : 0),
                   decoration: BoxDecoration(
-                    color: filled ? activeColor : NexoraColors.borderSubtle,
+                    color: filled ? activeColor : context.palette.borderSubtle,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -354,7 +354,7 @@ class _PasswordStrengthBar extends StatelessWidget {
         Text(
           label,
           style: TextStyle(
-            color: strength == 0 ? NexoraColors.textMuted : activeColor,
+            color: strength == 0 ? context.palette.textMuted : activeColor,
             fontSize: 11,
             fontWeight: FontWeight.w500,
             fontFeatures: const [FontFeature.tabularFigures()],

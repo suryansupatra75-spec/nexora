@@ -20,7 +20,7 @@ Future<bool> showSafetyActionSheet({
 }) async {
   final result = await showModalBottomSheet<String>(
     context: context,
-    backgroundColor: NexoraColors.bgSurfaceElevated,
+    backgroundColor: context.palette.bgSurfaceElevated,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
@@ -33,8 +33,8 @@ Future<bool> showSafetyActionSheet({
             children: [
               Text(
                 member.displayName,
-                style: const TextStyle(
-                  color: NexoraColors.textPrimary,
+                style: TextStyle(
+                  color: context.palette.textPrimary,
                   fontSize: 22,
                   fontFamily: 'NexoraEditorial',
                   fontWeight: FontWeight.w700,
@@ -42,21 +42,21 @@ Future<bool> showSafetyActionSheet({
               ),
               const SizedBox(height: 12),
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.flag_outlined,
-                  color: NexoraColors.warning,
+                  color: context.palette.warning,
                 ),
                 title: const Text('Report User'),
                 onTap: () => Navigator.of(sheetContext).pop('report'),
               ),
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.block_rounded,
-                  color: NexoraColors.error,
+                  color: context.palette.error,
                 ),
-                title: const Text(
+                title: Text(
                   'Block User',
-                  style: TextStyle(color: NexoraColors.error),
+                  style: TextStyle(color: context.palette.error),
                 ),
                 onTap: () => Navigator.of(sheetContext).pop('block'),
               ),
@@ -151,7 +151,7 @@ class _ReportUserDialogState extends State<_ReportUserDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: NexoraColors.bgSurfaceElevated,
+      backgroundColor: context.palette.bgSurfaceElevated,
       title: Text('Report ${widget.memberName}'),
       content: SingleChildScrollView(
         child: Column(
