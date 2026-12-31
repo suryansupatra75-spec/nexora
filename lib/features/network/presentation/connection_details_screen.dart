@@ -245,8 +245,9 @@ class _ConnectionDetailsScreenState extends State<ConnectionDetailsScreen> {
                 Card(
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    side:
-                        BorderSide(color: context.palette.error.withOpacity(0.4)),
+                    side: BorderSide(
+                      color: context.palette.error.withOpacity(0.4),
+                    ),
                   ),
                   child: ListTile(
                     leading: Icon(

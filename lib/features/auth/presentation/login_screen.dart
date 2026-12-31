@@ -69,8 +69,8 @@ class _LoginScreenState extends State<LoginScreen> {
               children: [
                 Row(
                   children: [
-                    NexoraLogo(size: 32),
-                    SizedBox(width: 8),
+                    const NexoraLogo(size: 32),
+                    const SizedBox(width: 8),
                     Text(
                       'NEXORA.',
                       style: TextStyle(
@@ -245,7 +245,7 @@ class _InlineErrorBanner extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: EdgeInsets.only(top: 1),
+            padding: const EdgeInsets.only(top: 1),
             child: Icon(
               Icons.error_outline_rounded,
               size: 16,

@@ -450,7 +450,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             )
                           else if (isReq && isDeclined)
                             Padding(
-                              padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                               child: Align(
                                 alignment: Alignment.centerLeft,
                                 child: Text(

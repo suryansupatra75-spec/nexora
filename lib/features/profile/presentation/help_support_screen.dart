@@ -55,7 +55,7 @@ class HelpSupportScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
           Padding(
-            padding: EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.only(bottom: 12),
             child: Text(
               'Frequently Asked Questions',
               style: TextStyle(
@@ -125,14 +125,14 @@ class HelpSupportScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding: EdgeInsets.only(top: 1),
+                  padding: const EdgeInsets.only(top: 1),
                   child: Icon(
                     Icons.privacy_tip_outlined,
                     size: 18,
                     color: context.palette.textSecondary,
                   ),
                 ),
-                SizedBox(width: 10),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'Discovery stays off until you enable it. Check Privacy & '

@@ -100,7 +100,7 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
             boxShadow: [
               BoxShadow(
                 color: context.palette.primary,
-                offset: Offset(1.5, 2),
+                offset: const Offset(1.5, 2),
                 blurRadius: 0,
               ),
             ],
@@ -155,8 +155,9 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
             for (var i = 0; i < total; i++)
               _buildOrbAvatar(
                 signal: visibleSignals[i],
-                accent:
-                    i.isEven ? context.palette.secondary : context.palette.bgSurface,
+                accent: i.isEven
+                    ? context.palette.secondary
+                    : context.palette.bgSurface,
                 orbSize: orbSize,
                 cacheWidth: cacheWidth,
               ),
@@ -172,7 +173,8 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
                   child: AnimatedBuilder(
                     animation: _controller,
                     builder: (context, _) => CustomPaint(
-                      painter: _RadarDialPainter(colors:context.palette,
+                      painter: _RadarDialPainter(
+                        colors: context.palette,
                         active: widget.isActive,
                         animating: _shouldAnimate,
                         progress: (_controller.value * 4) % 1.0,
@@ -238,7 +240,8 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
 
 class _RadarDialPainter extends CustomPainter {
   final NexoraPalette colors;
-  const _RadarDialPainter({required this.colors,
+  const _RadarDialPainter({
+    required this.colors,
     required this.active,
     required this.animating,
     required this.progress,
@@ -331,7 +334,8 @@ class _RadarDialPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _RadarDialPainter oldDelegate) =>
-      colors.dark != oldDelegate.colors.dark || active != oldDelegate.active ||
+      colors.dark != oldDelegate.colors.dark ||
+      active != oldDelegate.active ||
       animating != oldDelegate.animating ||
       progress != oldDelegate.progress;
 }

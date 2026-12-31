@@ -402,7 +402,7 @@ class _ProfileMediaScreenState extends State<ProfileMediaScreen> {
           ),
           const SizedBox(height: 8),
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text(
               'Tap cover or photo to choose from your gallery.',
               style: TextStyle(
@@ -831,7 +831,7 @@ class _EmptyGallerySlot extends StatelessWidget {
                 color: context.palette.textSecondary,
                 size: 24,
               ),
-              SizedBox(height: 6),
+              const SizedBox(height: 6),
               Text(
                 'Add',
                 style: TextStyle(

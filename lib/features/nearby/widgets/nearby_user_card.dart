@@ -157,7 +157,7 @@ class NearbyUserCard extends StatelessWidget {
                                   color: context.palette.textMuted,
                                   fontSize: 11,
                                   fontWeight: FontWeight.w500,
-                                  fontFeatures: [
+                                  fontFeatures: const [
                                     FontFeature.tabularFigures(),
                                   ],
                                 ),

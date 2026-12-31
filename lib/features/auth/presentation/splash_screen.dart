@@ -64,8 +64,8 @@ class _SplashScreenState extends State<SplashScreen>
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    NexoraLogo(size: 72),
-                    SizedBox(height: 20),
+                    const NexoraLogo(size: 72),
+                    const SizedBox(height: 20),
                     Text(
                       'NEXORA',
                       style: TextStyle(
@@ -77,7 +77,7 @@ class _SplashScreenState extends State<SplashScreen>
                         height: 1.2,
                       ),
                     ),
-                    SizedBox(height: 10),
+                    const SizedBox(height: 10),
                     Text(
                       'Meet the right people in the same room.',
                       textAlign: TextAlign.center,

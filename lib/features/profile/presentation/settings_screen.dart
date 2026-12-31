@@ -195,10 +195,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if(Appearance.of(context)!=null)...[
+          if (Appearance.of(context) != null) ...[
             const _GroupTitle('Appearance'),
             const AppearancePicker(),
-            const SizedBox(height:16),
+            const SizedBox(height: 16),
           ],
           const _GroupTitle('Account'),
           Card(

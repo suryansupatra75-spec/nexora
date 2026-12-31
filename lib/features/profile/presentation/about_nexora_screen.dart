@@ -48,7 +48,7 @@ class AboutNexoraScreen extends StatelessWidget {
               color: context.palette.textMuted,
               fontSize: 12,
               fontWeight: FontWeight.w500,
-              fontFeatures: [FontFeature.tabularFigures()],
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
           const SizedBox(height: 16),
@@ -65,7 +65,7 @@ class AboutNexoraScreen extends StatelessWidget {
           ),
           const SizedBox(height: 28),
           Padding(
-            padding: EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.only(bottom: 8),
             child: Text(
               'Privacy-First Principles',
               style: TextStyle(

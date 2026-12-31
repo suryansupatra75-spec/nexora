@@ -177,14 +177,14 @@ class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
                 filled: true,
                 fillColor: context.palette.bgSurface,
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(10)),
+                  borderRadius: const BorderRadius.all(Radius.circular(10)),
                   borderSide: BorderSide(
                     color: context.palette.primary,
                     width: 1.1,
                   ),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(10)),
+                  borderRadius: const BorderRadius.all(Radius.circular(10)),
                   borderSide: BorderSide(
                     color: context.palette.primary,
                     width: 1.7,
@@ -194,7 +194,7 @@ class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
             ),
           ),
           Padding(
-            padding: EdgeInsets.fromLTRB(18, 4, 18, 14),
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 14),
             child: Row(
               children: [
                 Icon(
@@ -202,7 +202,7 @@ class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
                   color: context.palette.primary,
                   size: 15,
                 ),
-                SizedBox(width: 7),
+                const SizedBox(width: 7),
                 Expanded(
                   child: Text(
                     'Encounter timestamps are saved on this phone.',
@@ -285,8 +285,8 @@ class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Divider(
-                                    color:
-                                        context.palette.primary.withOpacity(0.3),
+                                    color: context.palette.primary
+                                        .withOpacity(0.3),
                                   ),
                                 ),
                               ],

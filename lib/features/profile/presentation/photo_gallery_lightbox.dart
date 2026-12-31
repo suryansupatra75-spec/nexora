@@ -108,10 +108,16 @@ class _PhotoGalleryLightboxState extends State<PhotoGalleryLightbox> {
     }
 
     return Scaffold(
-      backgroundColor: context.palette.dark ? context.palette.bgCanvas : context.palette.primary,
+      backgroundColor: context.palette.dark
+          ? context.palette.bgCanvas
+          : context.palette.primary,
       appBar: AppBar(
-        backgroundColor: context.palette.dark ? context.palette.bgCanvas : context.palette.primary,
-        foregroundColor: context.palette.dark ? context.palette.textPrimary : context.palette.bgSurface,
+        backgroundColor: context.palette.dark
+            ? context.palette.bgCanvas
+            : context.palette.primary,
+        foregroundColor: context.palette.dark
+            ? context.palette.textPrimary
+            : context.palette.bgSurface,
         leading: IconButton(
           tooltip: 'Close',
           onPressed: () => Navigator.of(context).pop(),
@@ -120,7 +126,9 @@ class _PhotoGalleryLightboxState extends State<PhotoGalleryLightbox> {
         title: Text(
           '${_currentIndex + 1} / ${_photos.length}',
           style: TextStyle(
-            color: context.palette.dark ? context.palette.textPrimary : context.palette.bgSurface,
+            color: context.palette.dark
+                ? context.palette.textPrimary
+                : context.palette.bgSurface,
             fontSize: 15,
             fontWeight: FontWeight.w500,
           ),
@@ -247,13 +255,20 @@ class _MissingPhotoState extends StatelessWidget {
       children: [
         Icon(
           Icons.broken_image_outlined,
-          color: context.palette.dark ? context.palette.textPrimary : context.palette.bgSurface,
+          color: context.palette.dark
+              ? context.palette.textPrimary
+              : context.palette.bgSurface,
           size: 40,
         ),
-        SizedBox(height: 8),
+        const SizedBox(height: 8),
         Text(
           'Photo unavailable',
-          style: TextStyle(color: context.palette.dark ? context.palette.textPrimary : context.palette.bgSurface, fontSize: 13),
+          style: TextStyle(
+            color: context.palette.dark
+                ? context.palette.textPrimary
+                : context.palette.bgSurface,
+            fontSize: 13,
+          ),
         ),
       ],
     );

@@ -154,7 +154,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
           ),
           if (connections.isEmpty)
             Padding(
-              padding: EdgeInsets.all(16),
+              padding: const EdgeInsets.all(16),
               child: NexoraStateCard(
                 icon: Icons.chat_bubble_outline_rounded,
                 title: 'No conversations yet',
@@ -229,7 +229,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                               color: context.palette.bgSurface,
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              fontFeatures: [
+                              fontFeatures: const [
                                 FontFeature.tabularFigures(),
                               ],
                             ),

@@ -86,8 +86,9 @@ class _ConnectionBadgeState extends State<ConnectionBadge> {
         children: [
           PressFeedback(
             child: ActionChip(
-              backgroundColor:
-                  level >= 4 ? context.palette.accent : context.palette.primarySoft,
+              backgroundColor: level >= 4
+                  ? context.palette.accent
+                  : context.palette.primarySoft,
               avatar: Icon(
                 [
                   Icons.person_outline,

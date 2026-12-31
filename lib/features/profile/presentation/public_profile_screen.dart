@@ -338,7 +338,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                         Icons.lock_outline_rounded,
                         color: context.palette.textSecondary,
                       ),
-                      SizedBox(width: 12),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           'This profile is private. '

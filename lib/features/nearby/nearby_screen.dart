@@ -1120,7 +1120,7 @@ class NearbyScreenState extends State<NearbyScreen>
               boxShadow: [
                 BoxShadow(
                   color: context.palette.primary,
-                  offset: Offset(3, 4),
+                  offset: const Offset(3, 4),
                   blurRadius: 0,
                 ),
               ],
@@ -1224,7 +1224,7 @@ class NearbyScreenState extends State<NearbyScreen>
                             color: context.palette.primary,
                             size: 16,
                           ),
-                          SizedBox(width: 7),
+                          const SizedBox(width: 7),
                           Expanded(
                             child: Text(
                               'Uses rotating temporary IDs. '
@@ -1249,7 +1249,8 @@ class NearbyScreenState extends State<NearbyScreen>
                                 foregroundColor: context.palette.bgSurface,
                                 disabledBackgroundColor:
                                     context.palette.bgSurfaceElevated,
-                                disabledForegroundColor: context.palette.textMuted,
+                                disabledForegroundColor:
+                                    context.palette.textMuted,
                                 minimumSize: const Size(48, 52),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(11),
@@ -1456,7 +1457,7 @@ class NearbyScreenState extends State<NearbyScreen>
               child: ListTile(
                 leading: CircleAvatar(
                   backgroundColor: context.palette.bgSurfaceElevated,
-                  child: SizedBox(
+                  child: const SizedBox(
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),

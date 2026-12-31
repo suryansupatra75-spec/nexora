@@ -139,9 +139,10 @@ void celebrateConnection(BuildContext context) {
               child: Material(
                 color: context.palette.primary,
                 elevation: 4,
-                borderRadius: BorderRadius.all(Radius.circular(30)),
+                borderRadius: const BorderRadius.all(Radius.circular(30)),
                 child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -149,7 +150,7 @@ void celebrateConnection(BuildContext context) {
                         Icons.check_circle_rounded,
                         color: context.palette.accent,
                       ),
-                      SizedBox(width: 8),
+                      const SizedBox(width: 8),
                       Text(
                         'Connected',
                         style: TextStyle(
@@ -207,8 +208,7 @@ class NearbyHandoff extends StatelessWidget {
                 offset: Offset((t - 1) * 18, 0),
                 child: Transform.scale(scale: .75 + t * .25, child: child),
               ),
-              child:
-                  Icon(Icons.share_rounded, color: context.palette.primary),
+              child: Icon(Icons.share_rounded, color: context.palette.primary),
             ),
             const SizedBox(width: 10),
             const Flexible(child: Text('Opening nearby sharing…')),

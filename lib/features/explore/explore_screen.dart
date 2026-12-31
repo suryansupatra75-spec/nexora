@@ -208,7 +208,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: context.palette.textPrimary),
                 boxShadow: [
-                  BoxShadow(color: context.palette.primary, offset: Offset(3, 3)),
+                  BoxShadow(
+                    color: context.palette.primary,
+                    offset: const Offset(3, 3),
+                  ),
                 ],
               ),
               child: Row(
@@ -228,7 +231,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                             letterSpacing: -1.1,
                           ),
                         ),
-                        SizedBox(height: 7),
+                        const SizedBox(height: 7),
                         Text(
                           'Find a collaborator or offer what you do best.',
                           style: TextStyle(
@@ -411,8 +414,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 final badgeBg = isNeed
                     ? context.palette.accent
                     : context.palette.primary.withOpacity(0.12);
-                final badgeFg =
-                    isNeed ? context.palette.textPrimary : context.palette.primary;
+                final badgeFg = isNeed
+                    ? context.palette.textPrimary
+                    : context.palette.primary;
                 final isMine = opp.authorId == widget.currentUserId;
                 final hasInterest = interested.contains(opp.id);
                 final isSaved = saved.contains(opp.id);

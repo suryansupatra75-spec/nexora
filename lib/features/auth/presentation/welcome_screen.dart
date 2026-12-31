@@ -69,13 +69,17 @@ class WelcomeScreen extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: context.palette.bgSurface,
                           borderRadius: BorderRadius.circular(24),
-                          border: Border.all(color: context.palette.borderSubtle),
+                          border:
+                              Border.all(color: context.palette.borderSubtle),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.bluetooth_disabled_rounded, size: 14),
-                            SizedBox(width: 5),
+                            const Icon(
+                              Icons.bluetooth_disabled_rounded,
+                              size: 14,
+                            ),
+                            const SizedBox(width: 5),
                             Text(
                               'Discovery off',
                               style: TextStyle(
@@ -117,7 +121,7 @@ class WelcomeScreen extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        SizedBox(width: 13),
+                        const SizedBox(width: 13),
                         Text(
                           'REAL.',
                           style: TextStyle(
@@ -203,7 +207,7 @@ class WelcomeScreen extends StatelessWidget {
                         color: context.palette.textSecondary,
                         size: 15,
                       ),
-                      SizedBox(width: 6),
+                      const SizedBox(width: 6),
                       Flexible(
                         child: Text(
                           'Discovery is always OFF by default.',

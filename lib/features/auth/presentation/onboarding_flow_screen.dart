@@ -22,58 +22,60 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
   int _currentIndex = 0;
 
   List<_OnboardingStep> get _steps => <_OnboardingStep>[
-    _OnboardingStep(
-      icon: Icons.radar_rounded,
-      accent: context.palette.primary,
-      title: 'Discover People',
-      subtitle: 'Opt-in BLE proximity radar surfaces relevant people nearby '
-          'using rotating temporary IDs—privacy first.',
-      highlights: [
-        _StepHighlight(
-          icon: Icons.bluetooth_searching_rounded,
-          label: 'Discovery stays off until you enable it',
+        _OnboardingStep(
+          icon: Icons.radar_rounded,
+          accent: context.palette.primary,
+          title: 'Discover People',
+          subtitle:
+              'Opt-in BLE proximity radar surfaces relevant people nearby '
+              'using rotating temporary IDs—privacy first.',
+          highlights: [
+            const _StepHighlight(
+              icon: Icons.bluetooth_searching_rounded,
+              label: 'Discovery stays off until you enable it',
+            ),
+            const _StepHighlight(
+              icon: Icons.shield_outlined,
+              label: 'Rotating IDs reduce persistent device tracking',
+            ),
+          ],
         ),
-        _StepHighlight(
-          icon: Icons.shield_outlined,
-          label: 'Rotating IDs reduce persistent device tracking',
+        _OnboardingStep(
+          icon: Icons.explore_outlined,
+          accent: context.palette.accent,
+          title: 'Discover Opportunities',
+          subtitle:
+              'Post concise I NEED and I OFFER cards to find collaborators, '
+              'mentors, and projects right around you.',
+          highlights: [
+            const _StepHighlight(
+              icon: Icons.handshake_outlined,
+              label: 'Clear I NEED and I OFFER intent tags',
+            ),
+            const _StepHighlight(
+              icon: Icons.layers_outlined,
+              label: 'Built for founders, builders, and mentors',
+            ),
+          ],
         ),
-      ],
-    ),
-    _OnboardingStep(
-      icon: Icons.explore_outlined,
-      accent: context.palette.accent,
-      title: 'Discover Opportunities',
-      subtitle: 'Post concise I NEED and I OFFER cards to find collaborators, '
-          'mentors, and projects right around you.',
-      highlights: [
-        _StepHighlight(
-          icon: Icons.handshake_outlined,
-          label: 'Clear I NEED and I OFFER intent tags',
+        _OnboardingStep(
+          icon: Icons.swap_horiz_rounded,
+          accent: context.palette.secondary,
+          title: 'Exchange Skills',
+          subtitle: 'Share what you can teach and what you want to learn so '
+              'matching can surface complementary peers.',
+          highlights: [
+            const _StepHighlight(
+              icon: Icons.school_outlined,
+              label: 'Teach what you know in focused sessions',
+            ),
+            const _StepHighlight(
+              icon: Icons.compare_arrows_rounded,
+              label: 'Surface reciprocal skill exchange matches',
+            ),
+          ],
         ),
-        _StepHighlight(
-          icon: Icons.layers_outlined,
-          label: 'Built for founders, builders, and mentors',
-        ),
-      ],
-    ),
-    _OnboardingStep(
-      icon: Icons.swap_horiz_rounded,
-      accent: context.palette.secondary,
-      title: 'Exchange Skills',
-      subtitle: 'Share what you can teach and what you want to learn so '
-          'matching can surface complementary peers.',
-      highlights: [
-        _StepHighlight(
-          icon: Icons.school_outlined,
-          label: 'Teach what you know in focused sessions',
-        ),
-        _StepHighlight(
-          icon: Icons.compare_arrows_rounded,
-          label: 'Surface reciprocal skill exchange matches',
-        ),
-      ],
-    ),
-  ];
+      ];
 
   @override
   void dispose() {
@@ -336,7 +338,9 @@ class _PageIndicator extends StatelessWidget {
           width: isActive ? 22 : 6,
           height: 6,
           decoration: BoxDecoration(
-            color: isActive ? context.palette.primary : context.palette.borderSubtle,
+            color: isActive
+                ? context.palette.primary
+                : context.palette.borderSubtle,
             borderRadius: BorderRadius.circular(999),
           ),
         );

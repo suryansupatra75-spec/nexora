@@ -303,7 +303,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
                             letterSpacing: -.9,
                           ),
                         ),
-                        SizedBox(height: 6),
+                        const SizedBox(height: 6),
                         Text(
                           'People you meet. Connections you keep.',
                           style: TextStyle(

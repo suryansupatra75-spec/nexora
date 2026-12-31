@@ -139,7 +139,7 @@ class _SkillExchangeScreenState extends State<SkillExchangeScreen> {
                           height: 1.05,
                         ),
                       ),
-                      SizedBox(height: 6),
+                      const SizedBox(height: 6),
                       Text(
                         'Match what you know with what you want to learn.',
                         style: TextStyle(

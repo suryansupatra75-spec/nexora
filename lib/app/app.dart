@@ -56,29 +56,32 @@ class _NexoraAppState extends State<NexoraApp> {
   late final bool _ownsExploreRepository;
   bool _restoring = false;
   bool _onboardingSeen = true;
-  ThemeMode _mode=ThemeMode.system;
-  bool _modeSelected=false;
-  Future<void> _saving=Future.value();
+  ThemeMode _mode = ThemeMode.system;
+  bool _modeSelected = false;
+  Future<void> _saving = Future.value();
 
   Future<void> _loadMode() async {
     try {
-      final saved=await _localStore.readJson('appearance');
-      if(!mounted||_modeSelected)return;
-      final mode=ThemeMode.values.firstWhere((item)=>item.name==saved?['mode'],orElse:()=>ThemeMode.system,);
-      if(_mode!=mode)setState(()=>_mode=mode);
-    } catch(_){
+      final saved = await _localStore.readJson('appearance');
+      if (!mounted || _modeSelected) return;
+      final mode = ThemeMode.values.firstWhere(
+        (item) => item.name == saved?['mode'],
+        orElse: () => ThemeMode.system,
+      );
+      if (_mode != mode) setState(() => _mode = mode);
+    } catch (_) {
       // A missing or corrupt preference follows Android's current setting.
     }
   }
 
-  void _selectMode(ThemeMode next){
-    _modeSelected=true;
-    setState(()=>_mode=next);
-    final store=_localStore;
-    _saving=_saving.then((_)async{
-      try{
-        await store.writeJson('appearance',{'mode':next.name});
-      }catch(_){
+  void _selectMode(ThemeMode next) {
+    _modeSelected = true;
+    setState(() => _mode = next);
+    final store = _localStore;
+    _saving = _saving.then((_) async {
+      try {
+        await store.writeJson('appearance', {'mode': next.name});
+      } catch (_) {
         // Keep the selection active for this session if storage fails.
       }
     });
@@ -234,42 +237,46 @@ class _NexoraAppState extends State<NexoraApp> {
 
   @override
   Widget build(BuildContext context) {
-    return Appearance(mode:_mode,select:_selectMode,child:MaterialApp(
-      themeMode:_mode,
-      darkTheme:NexoraTheme.dark(),
-      themeAnimationDuration:Duration.zero,
-      title: 'NEXORA',
-      debugShowCheckedModeBanner: false,
-      theme: NexoraTheme.editorial(),
-      home: _restoring
-          ? const SplashScreen()
-          : StreamBuilder<AuthUser?>(
-              stream: _authRepository.authStateChanges,
-              initialData: _authRepository.currentUser,
-              builder: (context, snapshot) {
-                final user = snapshot.data;
-                if (user == null) {
-                  if (!_onboardingSeen) {
-                    return OnboardingFlowScreen(
-                      onComplete: _completeOnboarding,
-                    );
+    return Appearance(
+      mode: _mode,
+      select: _selectMode,
+      child: MaterialApp(
+        themeMode: _mode,
+        darkTheme: NexoraTheme.dark(),
+        themeAnimationDuration: Duration.zero,
+        title: 'NEXORA',
+        debugShowCheckedModeBanner: false,
+        theme: NexoraTheme.editorial(),
+        home: _restoring
+            ? const SplashScreen()
+            : StreamBuilder<AuthUser?>(
+                stream: _authRepository.authStateChanges,
+                initialData: _authRepository.currentUser,
+                builder: (context, snapshot) {
+                  final user = snapshot.data;
+                  if (user == null) {
+                    if (!_onboardingSeen) {
+                      return OnboardingFlowScreen(
+                        onComplete: _completeOnboarding,
+                      );
+                    }
+                    return WelcomeScreen(authRepository: _authRepository);
                   }
-                  return WelcomeScreen(authRepository: _authRepository);
-                }
-                return NexoraEntrance(
-                  key: ValueKey(user.id),
-                  child: NexoraAppShell(
-                    bleService: _bleService,
-                    localStore: _localStore,
-                    authRepository: _authRepository,
-                    networkRepository: _networkRepository,
-                    exploreRepository: _exploreRepository,
-                    user: user,
-                    mediaPickerService: _mediaPickerService,
-                  ),
-                );
-              },
-            ),
-    ),);
+                  return NexoraEntrance(
+                    key: ValueKey(user.id),
+                    child: NexoraAppShell(
+                      bleService: _bleService,
+                      localStore: _localStore,
+                      authRepository: _authRepository,
+                      networkRepository: _networkRepository,
+                      exploreRepository: _exploreRepository,
+                      user: user,
+                      mediaPickerService: _mediaPickerService,
+                    ),
+                  );
+                },
+              ),
+      ),
+    );
   }
 }

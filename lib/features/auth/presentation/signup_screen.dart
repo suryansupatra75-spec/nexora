@@ -87,8 +87,8 @@ class _SignupScreenState extends State<SignupScreen> {
               children: [
                 Row(
                   children: [
-                    NexoraLogo(size: 32),
-                    SizedBox(width: 8),
+                    const NexoraLogo(size: 32),
+                    const SizedBox(width: 8),
                     Text(
                       'NEXORA.',
                       style: TextStyle(
@@ -199,14 +199,14 @@ class _SignupScreenState extends State<SignupScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Padding(
-                        padding: EdgeInsets.only(top: 1),
+                        padding: const EdgeInsets.only(top: 1),
                         child: Icon(
                           Icons.shield_outlined,
                           size: 16,
                           color: context.palette.textSecondary,
                         ),
                       ),
-                      SizedBox(width: 8),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Your email is never shown on your public profile.',
@@ -238,7 +238,7 @@ class _SignupScreenState extends State<SignupScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Padding(
-                          padding: EdgeInsets.only(top: 1),
+                          padding: const EdgeInsets.only(top: 1),
                           child: Icon(
                             Icons.error_outline_rounded,
                             size: 16,

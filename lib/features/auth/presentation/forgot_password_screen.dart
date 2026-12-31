@@ -167,7 +167,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Padding(
-                            padding: EdgeInsets.only(top: 1),
+                            padding: const EdgeInsets.only(top: 1),
                             child: Icon(
                               Icons.error_outline_rounded,
                               size: 16,

@@ -216,7 +216,8 @@ class _CreateOpportunityScreenState extends State<CreateOpportunityScreen> {
                       child: ChoiceChip(
                         label: const Center(child: Text('I OFFER')),
                         selected: _kind == OpportunityKind.offer,
-                        selectedColor: context.palette.primary.withOpacity(0.24),
+                        selectedColor:
+                            context.palette.primary.withOpacity(0.24),
                         onSelected: (_) {
                           setState(() => _kind = OpportunityKind.offer);
                         },

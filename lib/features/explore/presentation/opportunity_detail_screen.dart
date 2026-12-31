@@ -178,7 +178,8 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
       );
     }
     final isNeed = opp.kind == OpportunityKind.need;
-    final badgeColor = isNeed ? context.palette.secondary : context.palette.primary;
+    final badgeColor =
+        isNeed ? context.palette.secondary : context.palette.primary;
     final isMine = opp.authorId == widget.currentUserId;
     final isSaved = widget.repository.savedOpportunityIds.contains(opp.id);
     final isInterested =
@@ -195,7 +196,9 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
             onPressed: () => _toggleSaved(opp, isSaved),
             icon: Icon(
               isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-              color: isSaved ? context.palette.primary : context.palette.textPrimary,
+              color: isSaved
+                  ? context.palette.primary
+                  : context.palette.textPrimary,
             ),
           ),
           IconButton(
@@ -214,7 +217,7 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
                 }
               },
               itemBuilder: (_) => [
-                PopupMenuItem(value: 'edit', child: Text('Edit')),
+                const PopupMenuItem(value: 'edit', child: Text('Edit')),
                 PopupMenuItem(
                   value: 'delete',
                   child: Text(
@@ -275,7 +278,9 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
                 Container(
                   width: 36,
                   height: 5,
-                  color: isNeed ? context.palette.secondary : context.palette.primary,
+                  color: isNeed
+                      ? context.palette.secondary
+                      : context.palette.primary,
                 ),
                 const SizedBox(height: 12),
                 Text(

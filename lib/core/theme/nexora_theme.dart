@@ -15,7 +15,8 @@ abstract final class NexoraTheme {
     final colors = NexoraPalette(dark);
     final brightness = dark ? Brightness.dark : Brightness.light;
     final icons = dark ? Brightness.light : Brightness.dark;
-    final colorScheme = (dark ? const ColorScheme.dark() : const ColorScheme.light()).copyWith(
+    final colorScheme =
+        (dark ? const ColorScheme.dark() : const ColorScheme.light()).copyWith(
       primary: colors.primary,
       onPrimary: colors.bgSurface,
       primaryContainer: colors.primarySoft,
@@ -213,8 +214,8 @@ abstract final class NexoraTheme {
         selectedColor: colors.accent,
         disabledColor: colors.bgSurfaceElevated,
         side: BorderSide(color: colors.borderSubtle),
-        shape: StadiumBorder(),
-        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        shape: const StadiumBorder(),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         labelStyle: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w700,
@@ -279,7 +280,7 @@ abstract final class NexoraTheme {
         backgroundColor: colors.bgSurface,
         modalBackgroundColor: colors.bgSurface,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
+        shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
       ),
@@ -296,7 +297,7 @@ abstract final class NexoraTheme {
       listTileTheme: ListTileThemeData(
         iconColor: colors.primary,
         textColor: colors.textPrimary,
-        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       ),
       dividerTheme: DividerThemeData(
         color: colors.borderSubtle,
@@ -331,18 +332,21 @@ abstract final class NexoraTheme {
           return TextStyle(
             fontSize: 10,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: dark ? (selected ? colors.textPrimary : colors.textMuted) : (selected ? colors.bgSurface : colors.sage),
+            color: dark
+                ? (selected ? colors.textPrimary : colors.textMuted)
+                : (selected ? colors.bgSurface : colors.sage),
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
             size: 22,
-            color: dark ? (selected ? colors.bgCanvas : colors.textPrimary) : (selected ? colors.textPrimary : colors.bgSurface),
+            color: dark
+                ? (selected ? colors.bgCanvas : colors.textPrimary)
+                : (selected ? colors.textPrimary : colors.bgSurface),
           );
         }),
       ),
     );
   }
-
 }

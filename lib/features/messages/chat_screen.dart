@@ -237,8 +237,7 @@ class _ChatScreenState extends State<ChatScreen> {
       appBar: AppBar(
         backgroundColor: context.palette.bgSurface,
         elevation: 0,
-        shape:
-            Border(bottom: BorderSide(color: context.palette.borderSubtle)),
+        shape: Border(bottom: BorderSide(color: context.palette.borderSubtle)),
         title: Row(
           children: [
             ProfileAvatar(
@@ -313,7 +312,7 @@ class _ChatScreenState extends State<ChatScreen> {
             child: isBlocked
                 ? Center(
                     child: Padding(
-                      padding: EdgeInsets.all(24),
+                      padding: const EdgeInsets.all(24),
                       child: NexoraStateCard(
                         icon: Icons.block_rounded,
                         title: 'User blocked',
@@ -326,7 +325,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 : messages.isEmpty
                     ? Center(
                         child: Padding(
-                          padding: EdgeInsets.all(24),
+                          padding: const EdgeInsets.all(24),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -335,7 +334,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                 size: 40,
                                 color: context.palette.primary,
                               ),
-                              SizedBox(height: 12),
+                              const SizedBox(height: 12),
                               Text(
                                 'Say hello and start a meaningful conversation.',
                                 textAlign: TextAlign.center,
@@ -406,7 +405,8 @@ class _ChatScreenState extends State<ChatScreen> {
                                       border: isMine
                                           ? null
                                           : Border.all(
-                                              color: context.palette.borderSubtle,
+                                              color:
+                                                  context.palette.borderSubtle,
                                             ),
                                     ),
                                     child: file != null

@@ -551,7 +551,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           size: 13,
                           color: context.palette.textMuted,
                         ),
-                        SizedBox(width: 6),
+                        const SizedBox(width: 6),
                         Text(
                           'Profile is private · Hidden from others',
                           style: TextStyle(
@@ -724,7 +724,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         height: 112,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: context.palette.borderSubtle),
+                          border:
+                              Border.all(color: context.palette.borderSubtle),
                         ),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -734,7 +735,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               color: context.palette.textSecondary,
                               size: 24,
                             ),
-                            SizedBox(height: 6),
+                            const SizedBox(height: 6),
                             Text(
                               'Add photos',
                               style: TextStyle(
@@ -1152,7 +1153,7 @@ class _CompletionMeter extends StatelessWidget {
                         color: context.palette.textPrimary,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        fontFeatures: [FontFeature.tabularFigures()],
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ),
