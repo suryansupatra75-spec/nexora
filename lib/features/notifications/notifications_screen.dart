@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/ble/ble_service.dart';
 import '../../core/theme/nexora_colors.dart';
 import '../../core/widgets/state_cards.dart';
+import '../network/data/in_memory_network_repository.dart';
 import '../network/domain/network_models.dart';
 import '../profile/domain/user_profile.dart';
 
@@ -233,7 +234,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             ),
         ],
       ),
-      body: ListView(
+      body: RefreshIndicator(
+        onRefresh: () async {
+          if (repo is InMemoryNetworkRepository) await repo.hydrateRemote();
+          if (mounted) setState(() {});
+        },
+        color: NexoraColors.primary,
+        backgroundColor: NexoraColors.accent,
+        child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
@@ -448,6 +457,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               },
             ),
         ],
+      ),
       ),
     );
   }

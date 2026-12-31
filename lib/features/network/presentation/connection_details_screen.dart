@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
+
+import '../../../core/config/supabase_config.dart';
+import '../../../core/supabase/supabase_profile_sync.dart';
 
 import '../../../core/ble/ble_service.dart';
 import '../../../core/theme/nexora_colors.dart';
@@ -12,7 +16,7 @@ import 'safety_sheet.dart';
 
 /// Screen 15 — Connection Details.
 /// Relationship actions execute through [NetworkRepository], never hardcoded.
-class ConnectionDetailsScreen extends StatelessWidget {
+class ConnectionDetailsScreen extends StatefulWidget {
   const ConnectionDetailsScreen({
     super.key,
     required this.member,
@@ -27,6 +31,46 @@ class ConnectionDetailsScreen extends StatelessWidget {
   final NetworkRepository networkRepository;
   final BleService? bleService;
   final UserProfile? currentProfile;
+
+  @override
+  State<ConnectionDetailsScreen> createState() => _ConnectionDetailsScreenState();
+}
+
+class _ConnectionDetailsScreenState extends State<ConnectionDetailsScreen> {
+  ConnectionMember get member => widget.member;
+  NetworkRepository get networkRepository => widget.networkRepository;
+  String get currentUserId => widget.currentUserId;
+  BleService? get bleService => widget.bleService;
+  UserProfile? get currentProfile => widget.currentProfile;
+  UserProfile? _details;
+  bool _loading = false;
+
+  UserProfile _preview(ConnectionMember m) => UserProfile(
+    id: m.id, displayName: m.displayName, headline: m.headline,
+    avatarUrl: m.avatarUrl, bio: m.bio, handle: m.handle,
+    skills: m.skills, interests: m.interests,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final live = networkRepository.memberById(member.id) ?? member;
+    if (_loading || !SupabaseConfig.isInitialized ||
+        live.status != ConnectionStatus.accepted ||
+        networkRepository.blockedUserIds.contains(live.id)) return;
+    setState(() => _loading = true);
+    final result = await SupabaseProfileSync(client: Supabase.instance.client)
+        .fetchPeerProfile(fallback: _preview(live));
+    if (!mounted) return;
+    setState(() {
+      _details = result;
+      _loading = false;
+    });
+  }
 
   Future<void> _openSafety(
     BuildContext context,
@@ -48,6 +92,9 @@ class ConnectionDetailsScreen extends StatelessWidget {
       stream: networkRepository.changes,
       builder: (context, _) {
         final live = networkRepository.memberById(member.id) ?? member;
+        final visible = live.status == ConnectionStatus.accepted &&
+            !networkRepository.blockedUserIds.contains(live.id);
+        final shared = visible ? _details ?? _preview(live) : null;
         return Scaffold(
           appBar: AppBar(
             title: const Text('Connection'),
@@ -59,7 +106,12 @@ class ConnectionDetailsScreen extends StatelessWidget {
               ),
             ],
           ),
-          body: ListView(
+          body: RefreshIndicator(
+            color: NexoraColors.primary,
+            backgroundColor: NexoraColors.accent,
+            onRefresh: _refresh,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
             children: [
               Card(
@@ -78,13 +130,13 @@ class ConnectionDetailsScreen extends StatelessWidget {
                       const SizedBox(height: 16),
                       ProfileAvatar(
                         name: live.displayName,
-                        source: live.avatarUrl,
+                        source: shared?.avatarUrl ?? live.avatarUrl,
                         size: 72,
                         fontSize: 26,
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        live.displayName,
+                        shared?.displayName ?? live.displayName,
                         style: const TextStyle(
                           color: NexoraColors.textPrimary,
                           fontFamily: 'NexoraEditorial',
@@ -144,16 +196,7 @@ class ConnectionDetailsScreen extends StatelessWidget {
                                         final current = networkRepository
                                                 .memberById(member.id) ??
                                             live;
-                                        final profile = UserProfile(
-                                          id: current.id,
-                                          displayName: current.displayName,
-                                          headline: current.headline,
-                                          avatarUrl: current.avatarUrl,
-                                          bio: current.bio,
-                                          handle: current.handle,
-                                          skills: current.skills,
-                                          interests: current.interests,
-                                        );
+                                        final profile = shared ?? _preview(current);
                                         return PublicProfileScreen(
                                           profile: profile,
                                           connectionState:
@@ -188,6 +231,8 @@ class ConnectionDetailsScreen extends StatelessWidget {
                   ),
                 ),
               ),
+              if (_loading) const LinearProgressIndicator(),
+              if (shared != null) ProfilePortfolio(profile: shared),
               const SizedBox(height: 16),
               Card(
                 shape: RoundedRectangleBorder(
@@ -207,6 +252,7 @@ class ConnectionDetailsScreen extends StatelessWidget {
                 ),
               ),
             ],
+          ),
           ),
         );
       },

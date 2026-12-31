@@ -17,6 +17,7 @@ class PublicProfileScreen extends StatefulWidget {
   const PublicProfileScreen({
     super.key,
     required this.profile,
+    this.localPreview = false,
     this.connectionState = NearbyConnectionState.none,
     this.onConnect,
     this.onDecline,
@@ -25,6 +26,7 @@ class PublicProfileScreen extends StatefulWidget {
   });
 
   final UserProfile profile;
+  final bool localPreview;
   final NearbyConnectionState connectionState;
   final VoidCallback? onConnect;
   final VoidCallback? onDecline;
@@ -61,11 +63,11 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
   }
 
   Future<void> _hydrateFromSupabase() async {
-    if (!SupabaseConfig.isInitialized) return;
+    if (widget.localPreview || !SupabaseConfig.isInitialized) return;
     final current = widget.profile;
     final sync = SupabaseProfileSync(client: Supabase.instance.client);
     final remote = await sync.fetchPeerProfile(fallback: current);
-    if (remote != null && mounted) {
+    if (mounted && widget.profile.id == current.id) {
       setState(() => _hydrated = remote);
     }
   }
@@ -81,24 +83,10 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
     );
   }
 
-  Future<void> _copyLink(BuildContext context, String url) async {
-    await Clipboard.setData(ClipboardData(text: url));
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Link copied')),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final trimmedName = profile.displayName.trim();
     final safeName = trimmedName.isEmpty ? 'NEXORA Member' : trimmedName;
-    final visibleLinks = profile.publicSocialLinks;
-    final visibleProjects = profile.publicProjects;
-    final hasExperience = profile.showExperience &&
-        (profile.experienceSummary.isNotEmpty ||
-            profile.experiences.isNotEmpty ||
-            profile.education.isNotEmpty);
     final isConnected = connectionState == NearbyConnectionState.connected;
     final isIncoming = connectionState == NearbyConnectionState.incoming;
     final canTapConnect =
@@ -107,13 +95,6 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
       if (profile.availabilityTag.isNotEmpty) profile.availabilityTag,
       if (profile.roleLabel.isNotEmpty) profile.roleLabel,
       if (profile.statusLabel.isNotEmpty) profile.statusLabel,
-    ];
-    final seenSkills = <String>{
-      for (final skill in profile.skills) skill.toLowerCase(),
-    };
-    final uniqueInterests = <String>[
-      for (final interest in profile.interests)
-        if (!seenSkills.contains(interest.toLowerCase())) interest,
     ];
     final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2.0;
     final thumbCacheWidth = (96 * dpr).round();
@@ -133,7 +114,12 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
             ),
         ],
       ),
-      body: ListView(
+      body: RefreshIndicator(
+        onRefresh: _hydrateFromSupabase,
+        color: NexoraColors.primary,
+        backgroundColor: NexoraColors.accent,
+        child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           SizedBox(
@@ -407,6 +393,49 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                       ),
                     ),
                   ],
+                  ProfilePortfolio(profile: profile),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    ),
+    );
+  }
+}
+
+class ProfilePortfolio extends StatelessWidget {
+  const ProfilePortfolio({super.key, required this.profile});
+  final UserProfile profile;
+
+  Future<void> _copyLink(BuildContext context, String url) async {
+    await Clipboard.setData(ClipboardData(text: url));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Link copied')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!profile.isPublic) return const SizedBox.shrink();
+    final visibleLinks = profile.publicSocialLinks;
+    final visibleProjects = profile.publicProjects;
+    final hasExperience = profile.showExperience &&
+        (profile.experienceSummary.isNotEmpty ||
+            profile.experiences.isNotEmpty ||
+            profile.education.isNotEmpty);
+    final seenSkills = <String>{
+      for (final skill in profile.skills) skill.toLowerCase(),
+    };
+    final uniqueInterests = <String>[
+      for (final interest in profile.interests)
+        if (!seenSkills.contains(interest.toLowerCase())) interest,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
                   if (profile.skills.isNotEmpty) ...[
                     const SizedBox(height: 22),
                     const _SectionTitle('Skills'),
@@ -417,6 +446,16 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                       children: profile.skills
                           .map((skill) => _QuietPill(label: skill))
                           .toList(growable: false),
+                    ),
+                  ],
+                  if (profile.wantedSkills.isNotEmpty) ...[
+                    const SizedBox(height: 22),
+                    const _SectionTitle('Learning'),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [for (final skill in profile.wantedSkills) _QuietPill(label: skill)],
                     ),
                   ],
                   if (uniqueInterests.isNotEmpty) ...[
@@ -491,12 +530,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                     ],
                     const Divider(height: 1),
                   ],
-                ],
-              ),
-            ),
-          ],
-        ],
-      ),
+      ],
     );
   }
 }
@@ -680,6 +714,15 @@ class _ProjectCard extends StatelessWidget {
                   ),
                 ),
               ],
+              if (entry.projectUrl.isNotEmpty || entry.repoUrl.isNotEmpty)
+                Wrap(
+                  children: [
+                    if (entry.projectUrl.isNotEmpty)
+                      TextButton.icon(onPressed: () => onCopyUrl(entry.projectUrl), icon: const Icon(Icons.copy, size: 15), label: const Text('Copy project link')),
+                    if (entry.repoUrl.isNotEmpty)
+                      TextButton.icon(onPressed: () => onCopyUrl(entry.repoUrl), icon: const Icon(Icons.code, size: 16), label: const Text('Copy repository')),
+                  ],
+                ),
               if (entry.technologies.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Wrap(

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:uuid/uuid.dart';
+
 import '../../../core/storage/local_store.dart';
 import '../domain/auth_models.dart';
 
@@ -90,7 +92,7 @@ class InMemoryAuthRepository implements AuthRepository {
       throw const AuthFailure('An account with this email already exists.');
     }
     final user = AuthUser(
-      id: 'local-${_accounts.length + 1}',
+      id: 'local-${const Uuid().v4().substring(0, 24)}',
       email: key,
       displayName: displayName.trim(),
     );
@@ -130,6 +132,7 @@ class InMemoryAuthRepository implements AuthRepository {
     final active = _currentUser;
     if (active != null) {
       _accounts.remove(active.email);
+      await _localStore?.delete(profileStorageKey(active.id));
     }
     _currentUser = null;
     final store = _localStore;

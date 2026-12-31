@@ -4,6 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/profile/domain/user_profile.dart';
+import 'profile_portfolio.dart';
+
+const _profileFields = '*,social_links(*),experiences(*),education(*),projects(*)';
 
 final RegExp _uuidPattern = RegExp(
   r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-'
@@ -90,7 +93,7 @@ class SupabaseProfileSync {
     final uid = userId.trim();
     if (!isValidUuid(uid)) return null;
     try {
-      final query = client.from('profiles').select().eq('id', uid);
+      final query = client.from('profiles').select(_profileFields).eq('id', uid);
       final row = await query.maybeSingle();
       if (row == null) return null;
 
@@ -101,7 +104,7 @@ class SupabaseProfileSync {
       final remoteApprox = row['show_approx_presence'] as bool?;
       final remoteAutoPause = (row['auto_pause_hours'] as num?)?.toInt();
 
-      return fallback.copyWith(
+      final profile = fallback.copyWith(
         id: uid,
         displayName: remoteName.isNotEmpty ? remoteName : fallback.displayName,
         handle: remoteHandle.isNotEmpty ? remoteHandle : fallback.handle,
@@ -131,15 +134,28 @@ class SupabaseProfileSync {
         showSocialLinks:
             (row['show_social_links'] as bool?) ?? fallback.showSocialLinks,
       );
+      return readPortfolio(profile, row);
     } catch (error) {
       debugPrint('Supabase fetchOwnProfile failed: $error');
       return null;
     }
   }
 
-  Future<void> pushOwnProfile(UserProfile profile) async {
+  Future<void> setDiscovery(String uid, bool enabled) async {
+    if (client.auth.currentUser?.id != uid) return;
+    try {
+      await client.from('profiles').update({'discovery_enabled': enabled}).eq('id', uid);
+    } catch (error) {
+      debugPrint('Discovery sync failed: $error');
+    }
+  }
+
+  Future<bool> pushOwnProfile(
+    UserProfile profile, {
+    Map<String, List<String>> removed = const {},
+  }) async {
     final uid = profile.id.trim();
-    if (!isValidUuid(uid)) return;
+    if (!isValidUuid(uid) || client.auth.currentUser?.id != uid) return false;
     final avatar = profile.avatarUrl;
     final cover = profile.coverUrl;
     final safeAvatar =
@@ -164,7 +180,7 @@ class SupabaseProfileSync {
       'wanted_skills': profile.wantedSkills,
       'interests': profile.interests,
       'networking_goals': profile.networkingGoals,
-      'discovery_enabled': profile.discoveryEnabled,
+      'discovery_enabled': profile.discoveryEnabled && profile.isPublic,
       'show_approx_presence': profile.showApproxPresence,
       'auto_pause_hours': profile.autoPauseHours.clamp(1, 12).toInt(),
       'is_public': profile.isPublic,
@@ -177,9 +193,25 @@ class SupabaseProfileSync {
     };
 
     try {
-      await client.from('profiles').update(payload).eq('id', uid);
+      final sections = portfolioRows(profile);
+      await client.from('profiles').update(payload).eq('id', uid).select('id').single();
+      for (final table in portfolioTables) {
+        final entries = sections[table]!;
+        if (entries.isNotEmpty) {
+          await client.from(table).upsert(entries, onConflict: 'id');
+        }
+        final obsolete = (removed[table] ?? const <String>[])
+            .map((id) => portfolioId(uid, table, id))
+            .where((id) => !entries.any((entry) => entry['id'] == id))
+            .toList();
+        if (obsolete.isNotEmpty) {
+          await client.from(table).delete().eq('user_id', uid).inFilter('id', obsolete);
+        }
+      }
+      return true;
     } catch (error) {
       debugPrint('Supabase pushOwnProfile failed: $error');
+      return false;
     }
   }
 
@@ -194,30 +226,24 @@ class SupabaseProfileSync {
       Map<String, dynamic>? row;
       final id = fallback.id.trim();
       if (isValidUuid(id)) {
-        final query = client.from('profiles').select().eq('id', id);
+        final query = client.from('profiles').select(_profileFields).eq('id', id);
         row = await query.maybeSingle();
       } else {
         final name = fallback.displayName.trim();
         if (name.isEmpty) return null;
         final rows = await client
             .from('profiles')
-            .select()
-            .ilike('display_name', name)
-            .order('updated_at', ascending: false)
-            .limit(1);
-        if (rows.isNotEmpty) {
+            .select(_profileFields)
+            .eq('display_name', name)
+            .limit(2);
+        if (rows.length == 1 && rows.first['id'] != client.auth.currentUser?.id) {
+          final handle = (rows.first['handle'] as String? ?? '').trim();
+          if (handle.isNotEmpty && fallback.handle.isNotEmpty &&
+              handle.toLowerCase() != fallback.handle.toLowerCase()) return null;
           row = rows.first;
         }
       }
       if (row == null) return null;
-
-      List<String> nonEmptyList(Object? raw, List<String> local) {
-        if (raw is List) {
-          final parsed = raw.whereType<String>().toList(growable: false);
-          if (parsed.isNotEmpty) return parsed;
-        }
-        return local;
-      }
 
       final remoteId = (row['id'] as String?)?.trim() ?? '';
       final remoteName = (row['display_name'] as String?)?.trim() ?? '';
@@ -235,26 +261,31 @@ class SupabaseProfileSync {
       final nextAvail =
           remoteAvail.isNotEmpty ? remoteAvail : fallback.availabilityTag;
 
-      return fallback.copyWith(
+      final profile = fallback.copyWith(
         id: isValidUuid(remoteId) ? remoteId : fallback.id,
         displayName: remoteName.isNotEmpty ? remoteName : fallback.displayName,
         handle: nextHandle,
         availabilityTag: nextAvail,
         headline: nextHeadline,
-        bio: remoteBio.isNotEmpty ? remoteBio : fallback.bio,
+        bio: row['show_bio'] == false ? '' : remoteBio,
+        isPublic: row['is_public'] == true,
+        showBio: row['show_bio'] == true,
+        showExperience: row['show_experience'] == true,
+        showProjects: row['show_projects'] == true,
+        showSocialLinks: row['show_social_links'] == true,
         avatarUrl: _pickHttps(row['avatar_url'], fallback.avatarUrl),
         coverUrl: _pickHttps(row['cover_url'], fallback.coverUrl),
         roleLabel: remoteRole.isNotEmpty ? remoteRole : fallback.roleLabel,
         statusLabel:
             remoteStatus.isNotEmpty ? remoteStatus : fallback.statusLabel,
-        experienceSummary:
-            remoteExp.isNotEmpty ? remoteExp : fallback.experienceSummary,
-        skills: nonEmptyList(row['skills'], fallback.skills),
-        wantedSkills: nonEmptyList(row['wanted_skills'], fallback.wantedSkills),
-        interests: nonEmptyList(row['interests'], fallback.interests),
+        experienceSummary: row['show_experience'] == true ? remoteExp : '',
+        skills: _strList(row['skills'], fallback.skills),
+        wantedSkills: _strList(row['wanted_skills'], fallback.wantedSkills),
+        interests: _strList(row['interests'], fallback.interests),
         networkingGoals:
-            nonEmptyList(row['networking_goals'], fallback.networkingGoals),
+            _strList(row['networking_goals'], fallback.networkingGoals),
       );
+      return readPortfolio(profile, row);
     } catch (error) {
       debugPrint('Supabase fetchPeerProfile failed: $error');
       return null;

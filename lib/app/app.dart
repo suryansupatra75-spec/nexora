@@ -8,6 +8,7 @@ import '../core/storage/local_store.dart';
 import '../core/supabase/supabase_explore_sync.dart';
 import '../core/supabase/supabase_network_sync.dart';
 import '../core/theme/nexora_theme.dart';
+import '../core/widgets/nexora_logo.dart';
 import '../features/auth/data/in_memory_auth_repository.dart';
 import '../features/auth/data/supabase_auth_repository.dart';
 import '../features/auth/domain/auth_models.dart';
@@ -174,6 +175,9 @@ class _NexoraAppState extends State<NexoraApp> {
   }
 
   Future<void> _handleDeleteAccountCleanup() async {
+    final uid = _authRepository.currentUser?.id;
+    if (uid != null) await _localStore.delete(profileStorageKey(uid));
+    await _localStore.delete('my_profile');
     try {
       await _bleService.stopDiscovery();
     } catch (_) {}
@@ -216,8 +220,9 @@ class _NexoraAppState extends State<NexoraApp> {
                   }
                   return WelcomeScreen(authRepository: _authRepository);
                 }
-                return NexoraAppShell(
+                return NexoraEntrance(
                   key: ValueKey(user.id),
+                  child: NexoraAppShell(
                   bleService: _bleService,
                   localStore: _localStore,
                   authRepository: _authRepository,
@@ -225,6 +230,7 @@ class _NexoraAppState extends State<NexoraApp> {
                   exploreRepository: _exploreRepository,
                   user: user,
                   mediaPickerService: _mediaPickerService,
+                  ),
                 );
               },
             ),

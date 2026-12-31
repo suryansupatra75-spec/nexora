@@ -278,7 +278,23 @@ class SupabaseNetworkSync {
           ),
         );
       }
-      return result;
+      if (result.isEmpty) return result;
+      final profiles = await client.from('profiles')
+          .select('id,display_name,headline,handle,avatar_url,skills,interests,is_public')
+          .inFilter('id', result.map((m) => m.id).toList());
+      final byId = {for (final row in profiles) row['id']: row};
+      return result.map((member) {
+        final row = byId[member.id];
+        if (row == null || row['is_public'] != true) return member;
+        return member.copyWith(
+          displayName: row['display_name'] as String?,
+          headline: row['headline'] as String?,
+          handle: row['handle'] as String?,
+          avatarUrl: row['avatar_url'] as String?,
+          skills: (row['skills'] as List?)?.whereType<String>().toList(),
+          interests: (row['interests'] as List?)?.whereType<String>().toList(),
+        );
+      }).toList();
     } catch (error) {
       debugPrint('Supabase fetchConnections failed: $error');
       return const <ConnectionMember>[];

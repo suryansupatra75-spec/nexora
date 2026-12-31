@@ -38,13 +38,22 @@ class InMemoryNetworkRepository implements NetworkRepository {
     await restore();
     var changed = false;
     final remote = await sync.fetchConnections(uid);
+    if (uid != _remoteUid) return;
     for (final member in remote) {
       if (_blockedIds.contains(member.id)) continue;
-      if (_members.any((m) => m.id == member.id)) continue;
-      _members.add(member);
+      final index = _members.indexWhere((m) => m.id == member.id);
+      if (index >= 0) {
+        final old = _members[index];
+        if (old.status != ConnectionStatus.pending &&
+            member.status == ConnectionStatus.pending) continue;
+        _members[index] = member.copyWith(ephemeralId: old.ephemeralId);
+      } else {
+        _members.add(member);
+      }
       changed = true;
     }
     final remoteMessages = await sync.fetchMessagesForUser(uid);
+    if (uid != _remoteUid) return;
     for (final msg in remoteMessages) {
       if (_blockedIds.contains(msg.senderId) ||
           _blockedIds.contains(msg.recipientId)) {

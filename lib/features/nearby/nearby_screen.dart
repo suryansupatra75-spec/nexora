@@ -57,10 +57,10 @@ class NearbyScreen extends StatefulWidget {
   final bool isTabVisible;
 
   @override
-  State<NearbyScreen> createState() => _NearbyScreenState();
+  State<NearbyScreen> createState() => NearbyScreenState();
 }
 
-class _NearbyScreenState extends State<NearbyScreen> {
+class NearbyScreenState extends State<NearbyScreen> {
   static const List<String> _filters = [
     'All',
     'Developers',
@@ -78,6 +78,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
   final Set<String> _liveTokens = {};
   final Map<String, UserProfile> _resolvedById = {};
   final Map<String, UserProfile> _remotePeerCache = {};
+  final Map<String, String> _verifiedPeers = {};
   final Set<String> _fetchingPeerKeys = {};
   final _historyChangesController = StreamController<void>.broadcast();
   bool _resolving = false;
@@ -483,7 +484,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
 
   Future<void> _hydratePeerFromSupabase(NearbySignal sig) async {
     if (!SupabaseConfig.isInitialized) return;
-    final key = sig.displayName.trim().toLowerCase();
+    final key = sig.ephemeralId;
     if (key.isEmpty ||
         _remotePeerCache.containsKey(key) ||
         _fetchingPeerKeys.contains(key)) {
@@ -492,6 +493,13 @@ class _NearbyScreenState extends State<NearbyScreen> {
     _fetchingPeerKeys.add(key);
     try {
       final sync = SupabaseProfileSync(client: Supabase.instance.client);
+      final matches = await SupabaseBleTokenService(client: Supabase.instance.client)
+          .resolveTokens([key]);
+      if (!mounted) return;
+      if (matches.length == 1 &&
+          matches.single.displayName.trim() == sig.displayName.trim()) {
+        _verifiedPeers[key] = matches.single.id;
+      }
       final remote = await sync.fetchPeerProfile(
         fallback: _profileFromSignal(sig),
       );
@@ -517,7 +525,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
   }
 
   NearbySignal _withRemoteAvatar(NearbySignal s) {
-    final key = s.displayName.trim().toLowerCase();
+    final key = s.ephemeralId;
     final remoteUrl = _remotePeerCache[key]?.avatarUrl;
     if (remoteUrl != null && remoteUrl.toLowerCase().startsWith('https://')) {
       return s.mergeWith(
@@ -534,7 +542,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
   UserProfile _profileFromSignal(NearbySignal sig) {
     final name = sig.displayName.trim();
     final stableId = 'peer_${name.toLowerCase().replaceAll(' ', '_')}';
-    final remote = _remotePeerCache[name.toLowerCase()];
+    final remote = _remotePeerCache[sig.ephemeralId];
     final localAvatar = sig.avatarPath.isNotEmpty ? sig.avatarPath : null;
     final remoteAvatar = remote?.avatarUrl;
     final hasRemoteHttps = remoteAvatar != null &&
@@ -549,7 +557,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
     final fallbackSkills = remote?.skills ?? const <String>[];
     final fallbackInterests = remote?.interests ?? const <String>[];
     return UserProfile(
-      id: stableId,
+      id: _verifiedPeers[sig.ephemeralId] ?? stableId,
       displayName: sig.displayName,
       headline: sig.headline.isNotEmpty ? sig.headline : fallbackHeadline,
       bio: sig.bio.isNotEmpty ? sig.bio : fallbackBio,
@@ -746,6 +754,20 @@ class _NearbyScreenState extends State<NearbyScreen> {
     );
   }
 
+  Future<void> refresh() async {
+    await _loadStatus();
+    if (!mounted || _state != DiscoveryState.active) return;
+    if (widget.profileResolver != null) await _resolveNearbyProfiles();
+    if (!mounted) return;
+    final peers = _signalsByToken.values
+        .where((signal) => signal.hasPreview && _liveTokens.contains(signal.ephemeralId))
+        .toList();
+    for (final peer in peers) {
+      _remotePeerCache.remove(peer.ephemeralId);
+    }
+    await Future.wait(peers.map(_hydratePeerFromSupabase));
+  }
+
   Future<void> _loadStatus() async {
     try {
       final status = await widget.bleService.getStatus();
@@ -858,7 +880,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
     final blockedIds = widget.networkRepository?.blockedUserIds ?? const {};
     String peerIdOf(NearbySignal s) {
       final slug = s.displayName.trim().toLowerCase().replaceAll(' ', '_');
-      return 'peer_$slug';
+      return _verifiedPeers[s.ephemeralId] ?? 'peer_$slug';
     }
 
     final liveSignals = isActive
@@ -1022,6 +1044,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
         ],
       ),
       body: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         children: [
           Container(

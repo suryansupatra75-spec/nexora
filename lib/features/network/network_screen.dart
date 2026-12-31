@@ -271,6 +271,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Network')),
       body: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
           Padding(

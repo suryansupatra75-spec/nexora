@@ -1,8 +1,30 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/supabase/profile_portfolio.dart';
 import '../../../core/theme/nexora_colors.dart';
 import '../../../core/widgets/state_cards.dart';
 import '../domain/profile_sections.dart';
+
+String? _dateError(String? value, [String? start]) {
+  try {
+    final date = profileDate(value ?? '');
+    final from = profileDate(start ?? '');
+    if (date != null && from != null && date.compareTo(from) < 0) {
+      return 'End must follow start.';
+    }
+    return null;
+  } on FormatException {
+    return 'Use YYYY, YYYY-MM or YYYY-MM-DD.';
+  }
+}
+
+String? _yearError(String? value, [String? start]) {
+  if (value == null || value.trim().isEmpty) return null;
+  final year = int.tryParse(value.trim());
+  if (year == null || year < 1950 || year > 2100) return 'Use 1950 to 2100.';
+  if (year < (int.tryParse(start?.trim() ?? '') ?? 1950)) return 'Check end year.';
+  return null;
+}
 
 int _nextNumericId(Iterable<String> existingIds, String prefix) {
   var maxNum = 0;
@@ -292,6 +314,7 @@ class _AddExperienceDialogState extends State<_AddExperienceDialog> {
               const SizedBox(height: 10),
               TextFormField(
                 controller: _startCtrl,
+                validator: (value) => _dateError(value),
                 decoration: const InputDecoration(
                   labelText: 'Start (e.g., 2024)',
                 ),
@@ -300,6 +323,7 @@ class _AddExperienceDialogState extends State<_AddExperienceDialog> {
               if (!_isCurrent)
                 TextFormField(
                   controller: _endCtrl,
+                validator: (value) => _dateError(value, _startCtrl.text),
                   decoration: const InputDecoration(
                     labelText: 'End (e.g., 2026)',
                   ),
@@ -394,12 +418,14 @@ class _AddEducationDialogState extends State<_AddEducationDialog> {
               const SizedBox(height: 10),
               TextFormField(
                 controller: _startCtrl,
+                validator: (value) => _yearError(value),
                 keyboardType: TextInputType.number,
                 decoration: const InputDecoration(labelText: 'Start Year'),
               ),
               const SizedBox(height: 10),
               TextFormField(
                 controller: _endCtrl,
+                validator: (value) => _yearError(value, _startCtrl.text),
                 keyboardType: TextInputType.number,
                 decoration: const InputDecoration(labelText: 'End Year'),
               ),

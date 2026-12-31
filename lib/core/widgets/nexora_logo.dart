@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../theme/nexora_colors.dart';
 
-/// NEXORA's own interlocking-N mark in flat printed-ink colors.
 class NexoraLogo extends StatelessWidget {
   const NexoraLogo({super.key, this.size = 28});
 
@@ -10,38 +9,78 @@ class NexoraLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    return Image.asset(
+      'assets/brand/nexora.png',
       width: size,
       height: size,
-      child: CustomPaint(painter: _NexoraLogoPainter()),
+      filterQuality: FilterQuality.high,
+      excludeFromSemantics: true,
     );
   }
 }
 
-class _NexoraLogoPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final mark = Paint()
-      ..color = NexoraColors.primary
-      ..strokeWidth = w * .16
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..style = PaintingStyle.stroke;
-    final path = Path()
-      ..moveTo(w * .22, h * .78)
-      ..lineTo(w * .22, h * .22)
-      ..lineTo(w * .78, h * .78)
-      ..lineTo(w * .78, h * .22);
-    canvas.drawPath(path, mark);
-    canvas.drawCircle(
-      Offset(w * .78, h * .22),
-      w * .095,
-      Paint()..color = NexoraColors.secondary,
-    );
-  }
+/// Keep the shell mounted while local data restores behind the entrance.
+class NexoraEntrance extends StatefulWidget {
+  const NexoraEntrance({super.key, required this.child});
+
+  final Widget child;
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  State<NexoraEntrance> createState() => _NexoraEntranceState();
+}
+
+class _NexoraEntranceState extends State<NexoraEntrance> {
+  bool _done = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final animate = !_done && !MediaQuery.disableAnimationsOf(context);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ExcludeSemantics(
+          excluding: animate,
+          child: widget.child,
+        ),
+        if (animate)
+          TweenAnimationBuilder<double>(
+            duration: const Duration(milliseconds: 1080),
+            tween: Tween(begin: 0, end: 1),
+            onEnd: () {
+              if (mounted) setState(() => _done = true);
+            },
+            builder: (context, t, child) {
+              final arrive = const Interval(0, .60, curve: Curves.easeOutBack)
+                  .transform(t);
+              final leave = const Interval(.78, 1, curve: Curves.easeInOut)
+                  .transform(t);
+              return AbsorbPointer(
+                child: Opacity(
+                  opacity: 1 - leave,
+                  child: ColoredBox(
+                    color: NexoraColors.primary,
+                    child: Center(
+                      child: Transform.translate(
+                        offset: Offset(0, 34 * (1 - arrive) - 24 * leave),
+                        child: Transform.scale(
+                          scale: .64 + .36 * arrive,
+                          child: Transform.rotate(
+                            angle: -.19 * (1 - arrive),
+                            child: child,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+            child: Semantics(
+              label: 'Opening Nexora',
+              child: const NexoraLogo(size: 100),
+            ),
+          ),
+      ],
+    );
+  }
 }

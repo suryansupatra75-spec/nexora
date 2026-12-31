@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="512" height="512">
+  <title>Nexora — two paths meeting</title>
+  <rect width="128" height="128" rx="32" fill="#F4C842"/>
+  <g fill="#183C32">
+    <path d="M21 105V41C21 24 41 16 53 29L83 62V41C83 30 92 21 103 21H107V87C107 104 87 112 75 99L45 66V85C45 96 36 105 25 105Z"/>
+  </g>
+  <path d="M36 43L92 85" fill="none" stroke="#F4C842" stroke-linecap="round" stroke-width="6"/>
+  <circle cx="36" cy="43" r="8.5" fill="#FFFBF2"/>
+  <circle cx="92" cy="85" r="8.5" fill="#FFFBF2"/>
+  <circle cx="92" cy="85" r="5" fill="#E05B2E"/>
+</svg>

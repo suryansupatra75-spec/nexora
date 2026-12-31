@@ -2,6 +2,11 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
+// The Android bridge permits only lowercase alphanumerics and underscores,
+// up to 40 characters. UUIDs without hyphens fit in the per-account key.
+String profileStorageKey(String uid) =>
+    'profile_${uid.toLowerCase().replaceAll('-', '')}';
+
 /// Zero-dependency app-private JSON store backed by `LocalStoreBridge.kt`.
 abstract class LocalStore {
   Future<Map<String, dynamic>?> readJson(String key);

@@ -4,7 +4,7 @@ import '../../../core/theme/nexora_colors.dart';
 import '../../../core/widgets/nexora_logo.dart';
 import 'editorial_hero.dart';
 
-/// Three-step swipeable onboarding matching the Stitch Onboarding 01–03 flow.
+/// Button-driven tour. Horizontal drags must not advance a step.
 class OnboardingFlowScreen extends StatefulWidget {
   const OnboardingFlowScreen({
     super.key,
@@ -125,6 +125,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
             ),
             Expanded(
               child: PageView.builder(
+                physics: const NeverScrollableScrollPhysics(),
                 controller: _pageController,
                 itemCount: _steps.length,
                 onPageChanged: (index) {

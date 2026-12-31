@@ -17,9 +17,13 @@ class EditProfileScreen extends StatefulWidget {
     super.key,
     required this.profile,
     this.mediaPickerService,
+    this.onSectionSaved,
+    this.latestProfile,
   });
 
   final UserProfile profile;
+  final ValueChanged<UserProfile>? onSectionSaved;
+  final UserProfile Function()? latestProfile;
   final MediaPickerService? mediaPickerService;
 
   @override
@@ -106,6 +110,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
+  void _commitSection(UserProfile Function(UserProfile) change) {
+    setState(() => _draft = change(_draft));
+    widget.onSectionSaved?.call(change(widget.latestProfile?.call() ?? _draft));
+  }
+
   Future<void> _openSocialLinks() async {
     final updatedLinks = await Navigator.of(context).push<List<SocialLink>>(
       MaterialPageRoute<List<SocialLink>>(
@@ -113,7 +122,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       ),
     );
     if (updatedLinks != null && mounted) {
-      setState(() => _draft = _draft.copyWith(socialLinks: updatedLinks));
+      _commitSection((current) => current.copyWith(socialLinks: updatedLinks));
     }
   }
 
@@ -141,8 +150,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
     if (result != null && mounted) {
       _interestsController.text = result.interests.join(', ');
-      setState(
-        () => _draft = _draft.copyWith(
+      _commitSection(
+        (current) => current.copyWith(
           skills: result.offeredSkills,
           wantedSkills: result.wantedSkills,
           interests: result.interests,
@@ -161,8 +170,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       ),
     );
     if (result != null && mounted) {
-      setState(
-        () => _draft = _draft.copyWith(
+      _commitSection(
+        (current) => current.copyWith(
           experiences: result.experiences,
           education: result.education,
         ),
@@ -179,7 +188,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       ),
     );
     if (result != null && mounted) {
-      setState(() => _draft = _draft.copyWith(projects: result));
+      _commitSection((current) => current.copyWith(projects: result));
     }
   }
 

@@ -6,7 +6,12 @@ import '../../core/theme/nexora_colors.dart';
 import '../auth/domain/auth_models.dart';
 import '../network/domain/network_models.dart';
 import 'domain/user_profile.dart';
+import 'domain/profile_sections.dart';
 import 'presentation/edit_profile_screen.dart';
+import 'presentation/experience_education_screen.dart';
+import 'presentation/project_showcase_screen.dart';
+import 'presentation/skills_interests_screen.dart';
+import 'presentation/social_links_screen.dart';
 import 'presentation/photo_gallery_lightbox.dart';
 import 'presentation/privacy_settings_screen.dart';
 import 'presentation/profile_media_screen.dart';
@@ -44,11 +49,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   UserProfile get _profile => widget.latestProfile?.call() ?? widget.profile;
 
+  Future<void> _editSection<T>(Widget editor, UserProfile Function(T) apply) async {
+    final value = await Navigator.of(context).push<T>(
+      MaterialPageRoute<T>(builder: (_) => editor),
+    );
+    if (mounted && value != null) widget.onProfileChanged(apply(value));
+  }
+
+  Widget _section(IconData icon, String name, List<String> items, VoidCallback edit) {
+    return ListTile(
+      leading: Icon(icon),
+      title: Text(name),
+      subtitle: Text(
+        items.isEmpty ? 'Add details' : items.join(' · '),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: Icon(items.isEmpty ? Icons.add_rounded : Icons.edit_outlined, size: 19),
+      onTap: edit,
+    );
+  }
+
   Future<void> _openEditProfile(BuildContext context) async {
     final updated = await Navigator.of(context).push<UserProfile>(
       MaterialPageRoute<UserProfile>(
         builder: (_) => EditProfileScreen(
           profile: _profile,
+          onSectionSaved: widget.onProfileChanged,
+          latestProfile: () => _profile,
           mediaPickerService: widget.mediaPickerService,
         ),
       ),
@@ -75,7 +103,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _openPublicProfile(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => PublicProfileScreen(profile: _profile),
+        builder: (_) => PublicProfileScreen(profile: _profile, localPreview: true),
       ),
     );
   }
@@ -395,6 +423,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ],
       ),
       body: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           _ProfileHeroHeader(
@@ -505,6 +534,45 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     onTap: () => _openCompletionTarget(context),
                   ),
                 ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          Card(
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              children: [
+                _section(Icons.link_rounded, 'Social Links',
+                  profile.socialLinks.map((l) => l.label).toList(),
+                  () => _editSection<List<SocialLink>>(
+                    SocialLinksScreen(initialLinks: profile.socialLinks),
+                    (links) => _profile.copyWith(socialLinks: links),
+                  ),
+                ),
+                const Divider(),
+                _section(Icons.auto_awesome_mosaic_outlined, 'Skills & Interests',
+                  [...profile.skills, ...profile.wantedSkills, ...profile.interests],
+                  () => _editSection<SkillsInterestsResult>(
+                    SkillsInterestsScreen(initialOffered: profile.skills, initialWanted: profile.wantedSkills, initialInterests: profile.interests),
+                    (result) => _profile.copyWith(skills: result.offeredSkills, wantedSkills: result.wantedSkills, interests: result.interests),
+                  ),
+                ),
+                const Divider(),
+                _section(Icons.work_outline_rounded, 'Experience & Education',
+                  [...profile.experiences.map((e) => e.title), ...profile.education.map((e) => e.institution)],
+                  () => _editSection<ExperienceEducationResult>(
+                    ExperienceEducationScreen(initialExperiences: profile.experiences, initialEducation: profile.education),
+                    (result) => _profile.copyWith(experiences: result.experiences, education: result.education),
+                  ),
+                ),
+                const Divider(),
+                _section(Icons.folder_open_rounded, 'Project Showcase',
+                  profile.projects.map((p) => p.title).toList(),
+                  () => _editSection<List<ProjectEntry>>(
+                    ProjectShowcaseScreen(initialProjects: profile.projects),
+                    (projects) => _profile.copyWith(projects: projects),
+                  ),
+                ),
               ],
             ),
           ),
