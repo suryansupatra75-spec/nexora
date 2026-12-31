@@ -859,7 +859,10 @@ class NearbyScreenState extends State<NearbyScreen>
         final token = SupabaseConfig.isInitialized
             ? (await SupabaseBleTokenService(client: Supabase.instance.client)
                     .issueEphemeralId()
-                    .timeout(const Duration(seconds: 2), onTimeout: () => null) ??
+                    .timeout(
+                      const Duration(seconds: 2),
+                      onTimeout: () => null,
+                    ) ??
                 generateRotatingHexToken())
             : generateRotatingHexToken();
         if (!mounted) return;

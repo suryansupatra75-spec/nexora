@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/core/ble/ble_service.dart';
+import 'package:nexora/core/storage/local_store.dart';
 import 'package:nexora/features/network/data/hybrid_delivery.dart';
 import 'package:nexora/features/network/data/in_memory_network_repository.dart';
 import 'package:nexora/features/network/domain/network_models.dart';
@@ -35,7 +36,28 @@ void main() {
     status: ConnectionStatus.accepted,
   );
   const me = UserProfile(id: 'me', displayName: 'Sam');
-  test('BLE success skips REST and a failed BLE write falls back once', () async {
+  test('failed sends retain retry status after restarting', () async {
+    final store = InMemoryLocalStore();
+    final repo = InMemoryNetworkRepository(
+      initialMembers: [peer],
+      localStore: store,
+    );
+    addTearDown(repo.dispose);
+    await repo.restore();
+    final msg = await repo.sendMessage(
+      currentUserId: me.id,
+      recipientId: peer.id,
+      body: 'Try again',
+    );
+    repo.recordDelivery(msg.id, 'failed');
+    final restored = InMemoryNetworkRepository(localStore: store);
+    addTearDown(restored.dispose);
+    await restored.restore();
+    expect(restored.messagesWith(peer.id).single.delivery, 'failed');
+  });
+
+  test('BLE success skips REST and a failed BLE write falls back once',
+      () async {
     final repo = InMemoryNetworkRepository(initialMembers: [peer]);
     addTearDown(repo.dispose);
     final radio = _Radio();
@@ -46,16 +68,16 @@ void main() {
       body: 'Hi!',
     );
     Future<String> send(DirectMessage message) => deliverMessage(
-      message: message,
-      member: peer,
-      profile: me,
-      ble: radio,
-      onlineSender: (pending) async {
-        expect(pending.id, message.id);
-        writes++;
-        return true;
-      },
-    );
+          message: message,
+          member: peer,
+          profile: me,
+          ble: radio,
+          onlineSender: (pending) async {
+            expect(pending.id, message.id);
+            writes++;
+            return true;
+          },
+        );
     expect(await send(msg), 'delivered');
     expect(writes, 0);
     radio.outcome = 'peer_not_live';
@@ -71,7 +93,8 @@ void main() {
     expect(radio.calls, 2);
   });
 
-  test('fragmented offline chat preserves emoji and deduplicates retries', () async {
+  test('fragmented offline chat preserves emoji and deduplicates retries',
+      () async {
     final repo = InMemoryNetworkRepository(initialMembers: [peer]);
     addTearDown(repo.dispose);
     final original = DirectMessage(

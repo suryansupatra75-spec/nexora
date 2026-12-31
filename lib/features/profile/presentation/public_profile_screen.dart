@@ -352,8 +352,12 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                 ),
               )
             else ...[
-              if(isConnected) ProfilePosts(author:profile.id,),
-              if ((widget.localPreview || isConnected) && profile.galleryPaths.isNotEmpty) ...[
+              if (isConnected)
+                ProfilePosts(
+                  author: profile.id,
+                ),
+              if ((widget.localPreview || isConnected) &&
+                  profile.galleryPaths.isNotEmpty) ...[
                 const SizedBox(height: 22),
                 const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16),

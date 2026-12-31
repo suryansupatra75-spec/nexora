@@ -1,20 +1,19 @@
 import 'dart:async';
 
-
 import 'package:flutter/material.dart';
-
 
 import '../../core/ble/ble_service.dart';
 import '../../core/config/supabase_config.dart';
-import '../network/data/hybrid_delivery.dart';
-import 'chat_attachment.dart';
 import '../../core/supabase/supabase_profile_sync.dart';
 import '../../core/theme/nexora_colors.dart';
 import '../../core/widgets/state_cards.dart';
+import '../network/data/hybrid_delivery.dart';
+import '../network/data/in_memory_network_repository.dart';
 import '../network/domain/network_models.dart';
 import '../network/presentation/safety_sheet.dart';
 import '../profile/domain/user_profile.dart';
 import '../profile/presentation/profile_photo_view.dart';
+import 'chat_attachment.dart';
 
 /// 1:1 private chat thread matching Stitch (`NEXORA - Chat Thread`).
 /// Intentionally renders without the bottom navigation bar.
@@ -81,39 +80,70 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _attach() async {
-    if(_sending)return;
-    setState((){_sending=true;_error=null;});
+    if (_sending) return;
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
     try {
-      if(!SupabaseConfig.isInitialized)throw const FormatException();
-      final recipient=await resolveRecipient(_liveMember);
-      if(recipient==null)throw const FormatException();
-      if(!mounted)return;
-      final file=await ChatAttachment.pick(context,widget.currentUserId,recipient);
-      if(file==null||!mounted)return;
-      final message=await widget.networkRepository.sendMessage(
-        currentUserId:widget.currentUserId,recipientId:widget.member.id,body:file.body,
+      if (!SupabaseConfig.isInitialized) throw const FormatException();
+      final recipient = await resolveRecipient(_liveMember);
+      if (recipient == null) throw const FormatException();
+      if (!mounted) return;
+      final file =
+          await ChatAttachment.pick(context, widget.currentUserId, recipient);
+      if (file == null || !mounted) return;
+      final message = await widget.networkRepository.sendMessage(
+        currentUserId: widget.currentUserId,
+        recipientId: widget.member.id,
+        body: file.body,
       );
       await _deliver(message);
-    }on FormatException{
-      if(mounted)setState(()=>_error='Files require an online, confirmed connection.');
-    }catch(_){
-      if(mounted)setState(()=>_error='Could not share file. Check internet and choose a photo, PDF, DOCX or TXT up to 5 MB.');
-    }finally{
-      if(mounted)setState(()=>_sending=false);
+    } on FormatException {
+      if (mounted) {
+        setState(
+          () => _error = 'Files require an online, confirmed connection.',
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error =
+              'Could not share file. Check internet and choose a photo, PDF, DOCX or TXT up to 5 MB.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
     }
   }
 
   Future<void> _deliver(DirectMessage message) async {
-    if(!mounted||widget.networkRepository.blockedUserIds.contains(widget.member.id))return;
-    setState(()=>_deliveryStatus[message.id]='sending');
-    final status=await deliverMessage(message:message,member:_liveMember,ble:widget.bleService,profile:widget.currentProfile,);
-    if(mounted)setState(()=>_deliveryStatus[message.id]=status);
+    if (!mounted ||
+        widget.networkRepository.blockedUserIds.contains(widget.member.id)) {
+      return;
+    }
+    setState(() => _deliveryStatus[message.id] = 'sending');
+    final repo = widget.networkRepository;
+    final status = await deliverMessage(
+      message: message,
+      member: _liveMember,
+      ble: widget.bleService,
+      profile: widget.currentProfile,
+    );
+    if (repo is InMemoryNetworkRepository) {
+      repo.recordDelivery(message.id, status);
+    }
+    if (mounted) setState(() => _deliveryStatus[message.id] = status);
   }
 
-  Future<void> _retry(DirectMessage message)async{
-    if(_sending)return;
-    setState(()=>_sending=true);
-    try{await _deliver(message);}finally{if(mounted)setState(()=>_sending=false);}
+  Future<void> _retry(DirectMessage message) async {
+    if (_sending) return;
+    setState(() => _sending = true);
+    try {
+      await _deliver(message);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
   Future<void> _send() async {
@@ -130,7 +160,7 @@ class _ChatScreenState extends State<ChatScreen> {
         body: text,
       );
       if (!mounted) return;
-      if(_composerController.text.trim()==text) _composerController.clear();
+      if (_composerController.text.trim() == text) _composerController.clear();
       await _deliver(sent);
     } on NetworkFailure catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -268,18 +298,19 @@ class _ChatScreenState extends State<ChatScreen> {
                         ),
                       )
                     : ListView.builder(
-                        reverse:true,
+                        reverse: true,
                         padding: const EdgeInsets.all(16),
                         itemCount: messages.length,
                         itemBuilder: (context, index) {
-                          final msg = messages[messages.length-1-index];
-                          final file=ChatAttachment.parse(msg.body);
+                          final msg = messages[messages.length - 1 - index];
+                          final file = ChatAttachment.parse(msg.body);
                           final isMine = msg.senderId == widget.currentUserId;
-                          final statusKey =
-                              isMine ? (_deliveryStatus[msg.id] ?? '') : '';
+                          final statusKey = isMine
+                              ? (_deliveryStatus[msg.id] ?? msg.delivery)
+                              : '';
                           final statusLabel = _statusLabelFor(statusKey);
                           return Align(
-                            key:ValueKey(msg.id),
+                            key: ValueKey(msg.id),
                             alignment: isMine
                                 ? Alignment.centerRight
                                 : Alignment.centerLeft,
@@ -317,19 +348,35 @@ class _ChatScreenState extends State<ChatScreen> {
                                             color: NexoraColors.borderSubtle,
                                           ),
                                   ),
-                                  child:file!=null?AttachmentBubble(file:file,color:isMine?NexoraColors.bgSurface:NexoraColors.textPrimary,): Text(
-                                    msg.body,
-                                    style: TextStyle(
-                                      color: isMine
-                                          ? NexoraColors.bgSurface
-                                          : NexoraColors.textPrimary,
-                                      fontSize: 15,
-                                      height: 1.42,
-                                    ),
-                                  ),
+                                  child: file != null
+                                      ? AttachmentBubble(
+                                          file: file,
+                                          color: isMine
+                                              ? NexoraColors.bgSurface
+                                              : NexoraColors.textPrimary,
+                                        )
+                                      : Text(
+                                          msg.body,
+                                          style: TextStyle(
+                                            color: isMine
+                                                ? NexoraColors.bgSurface
+                                                : NexoraColors.textPrimary,
+                                            fontSize: 15,
+                                            height: 1.42,
+                                          ),
+                                        ),
                                 ),
-                                if (const ['failed','offline','paused'].contains(statusKey))
-                                  TextButton.icon(onPressed:_sending?null:()=>_retry(msg),icon:const Icon(Icons.refresh_rounded,size:16),label:const Text('Retry send'),),
+                                if (const ['failed', 'offline', 'paused']
+                                    .contains(statusKey))
+                                  TextButton.icon(
+                                    onPressed:
+                                        _sending ? null : () => _retry(msg),
+                                    icon: const Icon(
+                                      Icons.refresh_rounded,
+                                      size: 16,
+                                    ),
+                                    label: const Text('Retry send'),
+                                  ),
                                 if (statusLabel.isNotEmpty)
                                   Padding(
                                     padding: const EdgeInsets.only(bottom: 10),
@@ -351,7 +398,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         },
                       ),
           ),
-          if(_sending) const LinearProgressIndicator(minHeight:2),
+          if (_sending) const LinearProgressIndicator(minHeight: 2),
           if (_error != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -374,9 +421,9 @@ class _ChatScreenState extends State<ChatScreen> {
                 child: Row(
                   children: [
                     IconButton(
-                        tooltip:'Attach photo or document',
-                        onPressed:_sending?null:_attach,
-                        icon:const Icon(Icons.attach_file_rounded),
+                      tooltip: 'Attach photo or document',
+                      onPressed: _sending ? null : _attach,
+                      icon: const Icon(Icons.attach_file_rounded),
                     ),
                     Expanded(
                       child: TextField(

@@ -24,15 +24,21 @@ bool isOwnAvatarUri(Uri uri, String owner, String endpoint) {
 
 /// Android's private cache can be evicted. Never substitute a cache file
 /// belonging to a different account or an older version of the same photo.
-File? cachedAvatarFile(String source, String owner, String endpoint,
-    {Directory? directory,}) {
+File? cachedAvatarFile(
+  String source,
+  String owner,
+  String endpoint, {
+  Directory? directory,
+}) {
   final uri = Uri.tryParse(source);
   if (uri == null || !isOwnAvatarUri(uri, owner, endpoint)) return null;
   const uuid = Uuid();
   const ns = '6ba7b811-9dad-11d1-80b4-00c04fd430c8';
   final folder = uuid.v5(ns, owner);
   final key = uuid.v5(folder, source);
-  return File('${(directory ?? Directory.systemTemp).path}/nexora-avatar-$folder/$key');
+  return File(
+    '${(directory ?? Directory.systemTemp).path}/nexora-avatar-$folder/$key',
+  );
 }
 
 class AvatarSource {
@@ -67,7 +73,8 @@ class AvatarSource {
       await send(source);
       return;
     }
-    final cached = cachedAvatarFile(source, owner, endpoint, directory: directory);
+    final cached =
+        cachedAvatarFile(source, owner, endpoint, directory: directory);
     if (cached == null) {
       await send(null);
       return;

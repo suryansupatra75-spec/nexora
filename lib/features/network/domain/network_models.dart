@@ -66,6 +66,7 @@ class DirectMessage {
     required this.body,
     required this.createdAt,
     this.isRead = false,
+    this.delivery = '',
   });
 
   final String id;
@@ -75,7 +76,9 @@ class DirectMessage {
   final DateTime createdAt;
   final bool isRead;
 
-  DirectMessage copyWith({bool? isRead}) {
+  final String delivery;
+
+  DirectMessage copyWith({bool? isRead, String? delivery}) {
     return DirectMessage(
       id: id,
       senderId: senderId,
@@ -83,6 +86,7 @@ class DirectMessage {
       body: body,
       createdAt: createdAt,
       isRead: isRead ?? this.isRead,
+      delivery: delivery ?? this.delivery,
     );
   }
 }

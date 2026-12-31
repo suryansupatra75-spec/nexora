@@ -88,7 +88,8 @@ class ProfileAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final trimmed = name.trim();
-    final initial = trimmed.isNotEmpty ? trimmed.characters.first.toUpperCase() : 'N';
+    final initial =
+        trimmed.isNotEmpty ? trimmed.characters.first.toUpperCase() : 'N';
     final fallback = Center(
       child: Text(
         initial,

@@ -175,8 +175,10 @@ class _MessagesScreenState extends State<MessagesScreen> {
                 final thread = widget.networkRepository.messagesWith(
                   member.id,
                 );
-                final lastMessage =
-                    thread.isNotEmpty ? (ChatAttachment.parse(thread.last.body)?.label??thread.last.body) : member.headline;
+                final lastMessage = thread.isNotEmpty
+                    ? (ChatAttachment.parse(thread.last.body)?.label ??
+                        thread.last.body)
+                    : member.headline;
                 final unread = widget.networkRepository.unreadCountFrom(
                   member.id,
                 );

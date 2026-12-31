@@ -36,14 +36,20 @@ class InMemoryNetworkRepository implements NetworkRepository {
   Future<void> hydrateRemote() async {
     final sync = _remoteSync;
     final uid = _remoteUid;
-    if (sync == null || uid == null) { return; }
+    if (sync == null || uid == null) {
+      return;
+    }
     final generation = _generation;
     await restore();
-    if (generation != _generation || uid != _remoteUid) { return; }
+    if (generation != _generation || uid != _remoteUid) {
+      return;
+    }
     _ensureRealtimeMessages(sync, uid);
     var changed = false;
     final remote = await sync.fetchConnections(uid);
-    if (uid != _remoteUid || generation != _generation) { return; }
+    if (uid != _remoteUid || generation != _generation) {
+      return;
+    }
     for (final member in remote) {
       if (_blockedIds.contains(member.id)) continue;
       final index = _members.indexWhere((m) => m.id == member.id);
@@ -53,7 +59,8 @@ class InMemoryNetworkRepository implements NetworkRepository {
             member.status == ConnectionStatus.pending) continue;
         _members[index] = member.copyWith(
           ephemeralId: old.ephemeralId,
-          avatarUrl: old.avatarUrl?.startsWith('/') == true && old.ephemeralId.isNotEmpty
+          avatarUrl: old.avatarUrl?.startsWith('/') == true &&
+                  old.ephemeralId.isNotEmpty
               ? old.avatarUrl
               : member.avatarUrl ?? old.avatarUrl,
           bio: old.bio,
@@ -64,13 +71,26 @@ class InMemoryNetworkRepository implements NetworkRepository {
       changed = true;
     }
     final remoteMessages = await sync.fetchMessagesForUser(uid);
-    if (uid != _remoteUid || generation != _generation) { return; }
+    if (uid != _remoteUid || generation != _generation) {
+      return;
+    }
     for (final msg in remoteMessages) {
       if (_blockedIds.contains(msg.senderId) ||
           _blockedIds.contains(msg.recipientId)) {
         continue;
       }
-      if (_messages.any((m) => m.id == msg.id)) continue;
+      final existing = _messages.indexWhere((m) => m.id == msg.id);
+      if (existing >= 0) {
+        final local = _messages[existing];
+        if (msg.senderId == uid &&
+            local.senderId == uid &&
+            local.body == msg.body &&
+            local.delivery != 'delivered_online') {
+          _messages[existing] = local.copyWith(delivery: 'delivered_online');
+          changed = true;
+        }
+        continue;
+      }
       _messages.add(msg);
       changed = true;
     }
@@ -78,19 +98,27 @@ class InMemoryNetworkRepository implements NetworkRepository {
   }
 
   void _ensureRealtimeMessages(SupabaseNetworkSync sync, String uid) {
-    if (_messagesChannel != null) { return; }
+    if (_messagesChannel != null) {
+      return;
+    }
     final generation = _generation;
     _messagesChannel = sync.subscribeIncomingMessages(
       currentUserId: uid,
       onMessage: (message) {
-        if (generation != _generation || uid != _remoteUid || message.recipientId != uid) { return; }
+        if (generation != _generation ||
+            uid != _remoteUid ||
+            message.recipientId != uid) {
+          return;
+        }
         _handleRealtimeMessage(message);
       },
     );
   }
 
   void _handleRealtimeMessage(DirectMessage msg) {
-    if (_blockedIds.contains(msg.senderId)) { return; }
+    if (_blockedIds.contains(msg.senderId)) {
+      return;
+    }
     if (_messages.any((m) => m.id == msg.id)) return;
     _messages.add(msg);
     final sender = memberById(msg.senderId);
@@ -242,6 +270,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
             senderId: senderId,
             recipientId: recipientId,
             body: body,
+            delivery: item['delivery'] is String ? item['delivery'] : '',
             createdAt: DateTime.tryParse(createdIso) ?? DateTime.now().toUtc(),
             isRead: (item['isRead'] as bool?) ?? false,
           ),
@@ -342,7 +371,9 @@ class InMemoryNetworkRepository implements NetworkRepository {
 
   Future<void> _persist() async {
     final store = _localStore;
-    if (store == null) { return; }
+    if (store == null) {
+      return;
+    }
     try {
       await store.writeJson(storageKey, {
         'members': _members
@@ -370,6 +401,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
                 'senderId': m.senderId,
                 'recipientId': m.recipientId,
                 'body': m.body,
+                'delivery': m.delivery,
                 'createdAtIso': m.createdAt.toUtc().toIso8601String(),
                 'isRead': m.isRead,
               },
@@ -411,7 +443,9 @@ class InMemoryNetworkRepository implements NetworkRepository {
       primary.isNotEmpty ? primary : fallback;
 
   static List<String> _stringList(Object? raw) {
-    if (raw is! List) { return const []; }
+    if (raw is! List) {
+      return const [];
+    }
     return raw
         .map((e) => e.toString().trim())
         .where((e) => e.isNotEmpty)
@@ -570,7 +604,9 @@ class InMemoryNetworkRepository implements NetworkRepository {
   Future<ConnectionStatus> receiveIncomingRequest(
     ConnectionMember member,
   ) async {
-    if (_blockedIds.contains(member.id)) { return ConnectionStatus.rejected; }
+    if (_blockedIds.contains(member.id)) {
+      return ConnectionStatus.rejected;
+    }
     final idx = _members.indexWhere((m) => m.id == member.id);
     if (idx != -1) {
       final existing = _members[idx];
@@ -635,7 +671,9 @@ class InMemoryNetworkRepository implements NetworkRepository {
     String? avatarUrl,
     String ephemeralId = '',
   }) async {
-    if (_blockedIds.contains(memberId)) { return; }
+    if (_blockedIds.contains(memberId)) {
+      return;
+    }
     final idx = _members.indexWhere((m) => m.id == memberId);
     final label = displayName.trim().isNotEmpty ? displayName.trim() : 'Member';
     if (idx == -1) {
@@ -687,7 +725,9 @@ class InMemoryNetworkRepository implements NetworkRepository {
   @override
   Future<void> receiveRequestDeclined(String memberId) async {
     final idx = _members.indexWhere((m) => m.id == memberId);
-    if (idx == -1) { return; }
+    if (idx == -1) {
+      return;
+    }
     final name = _members[idx].displayName;
     _members[idx] = _members[idx].copyWith(status: ConnectionStatus.rejected);
     _addNotification(
@@ -873,7 +913,9 @@ class InMemoryNetworkRepository implements NetworkRepository {
   ) async {
     final targetName = displayName.trim().toLowerCase();
     final token = ephemeralId.trim().toLowerCase();
-    if (targetName.isEmpty || token.isEmpty) { return; }
+    if (targetName.isEmpty || token.isEmpty) {
+      return;
+    }
     final matchingIndices = <int>[];
     for (var i = 0; i < _members.length; i++) {
       if (_members[i].displayName.trim().toLowerCase() == targetName) {
@@ -881,7 +923,9 @@ class InMemoryNetworkRepository implements NetworkRepository {
       }
     }
     // Skip ambiguous display-name matches to avoid hijacking another peer.
-    if (matchingIndices.length != 1) { return; }
+    if (matchingIndices.length != 1) {
+      return;
+    }
     final idx = matchingIndices.first;
     final m = _members[idx];
     if (m.ephemeralId != token) {
@@ -903,18 +947,25 @@ class InMemoryNetworkRepository implements NetworkRepository {
     List<String> interests = const [],
   }) {
     final targetName = displayName.trim().toLowerCase();
-    if (targetName.isEmpty) { return; }
+    if (targetName.isEmpty) {
+      return;
+    }
     final matchingIndices = <int>[];
     for (var i = 0; i < _members.length; i++) {
       if (_members[i].displayName.trim().toLowerCase() == targetName) {
         matchingIndices.add(i);
       }
     }
-    if (matchingIndices.length != 1) { return; }
+    if (matchingIndices.length != 1) {
+      return;
+    }
     final idx = matchingIndices.first;
     final m = _members[idx];
-    if (m.handle.isNotEmpty && handle.isNotEmpty &&
-        m.handle.toLowerCase() != handle.toLowerCase()) { return; }
+    if (m.handle.isNotEmpty &&
+        handle.isNotEmpty &&
+        m.handle.toLowerCase() != handle.toLowerCase()) {
+      return;
+    }
     final nextToken = ephemeralId.trim().toLowerCase();
     final nextAvatar = (avatarUrl != null && avatarUrl.trim().isNotEmpty)
         ? avatarUrl.trim()
@@ -934,7 +985,9 @@ class InMemoryNetworkRepository implements NetworkRepository {
         nextHandle != m.handle ||
         !_listsEqual(nextSkills, m.skills) ||
         !_listsEqual(nextInterests, m.interests);
-    if (!changed) { return; }
+    if (!changed) {
+      return;
+    }
 
     _members[idx] = m.copyWith(
       ephemeralId: finalToken,
@@ -949,9 +1002,13 @@ class InMemoryNetworkRepository implements NetworkRepository {
   }
 
   bool _listsEqual(List<String> a, List<String> b) {
-    if (a.length != b.length) { return false; }
+    if (a.length != b.length) {
+      return false;
+    }
     for (var i = 0; i < a.length; i++) {
-      if (a[i] != b[i]) { return false; }
+      if (a[i] != b[i]) {
+        return false;
+      }
     }
     return true;
   }
@@ -966,17 +1023,24 @@ class InMemoryNetworkRepository implements NetworkRepository {
     String handle = '',
     String? avatarUrl,
   }) async {
-    if (_blockedIds.contains(memberId)) { return; }
+    if (_blockedIds.contains(memberId)) {
+      return;
+    }
     final trimmed = body.trim();
-    if (trimmed.isEmpty || trimmed.length > 2000) { return; }
-    if (messageId != null && _messages.any((m) => m.id == messageId)) { return; }
+    if (trimmed.isEmpty || trimmed.length > 2000) {
+      return;
+    }
+    if (messageId != null && _messages.any((m) => m.id == messageId)) {
+      return;
+    }
     var idx = _members.indexWhere(
       (m) => m.id == memberId && m.status == ConnectionStatus.accepted,
     );
     // A lost acceptance can be repaired for the exact outgoing peer only.
     if (idx == -1) {
       final outIdx = _members.indexWhere(
-        (m) => m.id == memberId &&
+        (m) =>
+            m.id == memberId &&
             m.status == ConnectionStatus.pending &&
             !m.isIncoming,
       );
@@ -987,7 +1051,9 @@ class InMemoryNetworkRepository implements NetworkRepository {
         idx = outIdx;
       }
     }
-    if (idx == -1) { return; }
+    if (idx == -1) {
+      return;
+    }
     final existing = _members[idx];
     final effectiveSenderId = existing.id;
     final cleanHeadline = headline.trim();
@@ -1127,6 +1193,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
 
     final message = DirectMessage(
       id: const Uuid().v4(),
+      delivery: 'offline',
       senderId: currentUserId,
       recipientId: recipientId,
       body: trimmed,
@@ -1137,6 +1204,13 @@ class InMemoryNetworkRepository implements NetworkRepository {
     _notify();
     // Hybrid delivery owns the single network write, using this message ID.
     return message;
+  }
+
+  void recordDelivery(String id, String status) {
+    final index = _messages.indexWhere((m) => m.id == id);
+    if (index < 0 || _changesController.isClosed) return;
+    _messages[index] = _messages[index].copyWith(delivery: status);
+    _notify();
   }
 
   @override

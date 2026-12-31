@@ -244,7 +244,9 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
 
   Future<void> _handlePeerAction(PeerConnectionAction action) async {
     final name = action.displayName.trim();
-    if (name.isEmpty) { return; }
+    if (name.isEmpty) {
+      return;
+    }
     var memberId = 'peer_${name.toLowerCase().replaceAll(' ', '_')}';
     final token = action.senderEphemeralId;
     if (token.isNotEmpty) {
@@ -257,17 +259,29 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
       } else if (_profileSync != null) {
         final matches =
             await SupabaseBleTokenService(client: Supabase.instance.client)
-                .resolveTokens([token]).timeout(const Duration(seconds: 3), onTimeout: () => [],);
-        if (!mounted) { return; }
+                .resolveTokens([token]).timeout(
+          const Duration(seconds: 3),
+          onTimeout: () => [],
+        );
+        if (!mounted) {
+          return;
+        }
         if (matches.length == 1 && matches.single.displayName.trim() == name) {
           memberId = matches.single.id;
         }
       }
     }
-    if (widget.networkRepository.blockedUserIds.contains(memberId)) { return; }
+    if (widget.networkRepository.blockedUserIds.contains(memberId)) {
+      return;
+    }
     final knownPeer = widget.networkRepository.memberById(memberId);
-    if (action.type != 'req' && (knownPeer == null ||
-        (knownPeer.ephemeralId.isNotEmpty && knownPeer.ephemeralId != token && !isValidUuid(memberId)))) { return; }
+    if (action.type != 'req' &&
+        (knownPeer == null ||
+            (knownPeer.ephemeralId.isNotEmpty &&
+                knownPeer.ephemeralId != token &&
+                !isValidUuid(memberId)))) {
+      return;
+    }
     final avatar = action.avatarPath.isNotEmpty ? action.avatarPath : null;
 
     if (action.type == 'req') {
@@ -340,14 +354,24 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         );
       }
     } else if (action.type == 'msg') {
-      if (knownPeer == null || knownPeer.status == ConnectionStatus.rejected ||
-          (knownPeer.status == ConnectionStatus.pending && knownPeer.isIncoming)) { return; }
-      final decoded = _assembler.receive(memberId, action.headline, action.body);
-      if (decoded == null || decoded.body.trim().isEmpty ||
-          decoded.body.startsWith('nxfile:')) { return; }
+      if (knownPeer == null ||
+          knownPeer.status == ConnectionStatus.rejected ||
+          (knownPeer.status == ConnectionStatus.pending &&
+              knownPeer.isIncoming)) {
+        return;
+      }
+      final decoded =
+          _assembler.receive(memberId, action.headline, action.body);
+      if (decoded == null ||
+          decoded.body.trim().isEmpty ||
+          decoded.body.startsWith('nxfile:')) {
+        return;
+      }
       final msgBody = decoded.body.trim();
-      if (decoded.id != null && widget.networkRepository.messagesWith(memberId)
-          .any((message) => message.id == decoded.id)) return;
+      if (decoded.id != null &&
+          widget.networkRepository
+              .messagesWith(memberId)
+              .any((message) => message.id == decoded.id)) return;
       try {
         await widget.networkRepository.receiveIncomingMessage(
           messageId: decoded.id,
@@ -586,7 +610,12 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     );
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => PublicProfileScreen(profile: profile,connectionState:member.status==ConnectionStatus.accepted?NearbyConnectionState.connected:NearbyConnectionState.none,),
+        builder: (_) => PublicProfileScreen(
+          profile: profile,
+          connectionState: member.status == ConnectionStatus.accepted
+              ? NearbyConnectionState.connected
+              : NearbyConnectionState.none,
+        ),
       ),
     );
   }
@@ -650,7 +679,10 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
       extendBody: false,
       body: NexoraRefresh(
         onRefresh: _refresh,
-        child: TabReveal(index:_selectedIndex, child:IndexedStack(index: _selectedIndex, children: screens),),
+        child: TabReveal(
+          index: _selectedIndex,
+          child: IndexedStack(index: _selectedIndex, children: screens),
+        ),
       ),
       bottomNavigationBar: SafeArea(
         top: false,

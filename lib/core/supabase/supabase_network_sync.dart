@@ -138,8 +138,13 @@ class SupabaseNetworkSync {
     } on PostgrestException catch (error) {
       // A previous write may have succeeded before a connection timeout.
       if (error.code != '23505') return null;
-      final prior = await client.from('messages').select('body')
-          .eq('id', messageId).eq('sender_id', from).eq('recipient_id', to).maybeSingle();
+      final prior = await client
+          .from('messages')
+          .select('body')
+          .eq('id', messageId)
+          .eq('sender_id', from)
+          .eq('recipient_id', to)
+          .maybeSingle();
       return prior?['body'] == body.trim() ? messageId : null;
     } catch (error) {
       debugPrint('Supabase sendMessage failed: $error');

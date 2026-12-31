@@ -618,7 +618,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ],
             ),
           ),
-          ProfilePosts(author: widget.user.id, own: true, picker: widget.mediaPickerService,),
+          ProfilePosts(
+            author: widget.user.id,
+            own: true,
+            picker: widget.mediaPickerService,
+          ),
           const SizedBox(height: 20),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
