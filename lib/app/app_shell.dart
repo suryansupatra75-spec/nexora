@@ -69,13 +69,13 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
   Future<void> _writes = Future.value();
 
   Future<void> _cacheProfile() => widget.localStore.writeJson(
-    profileStorageKey(widget.user.id),
-    {
-      ..._profile.toLocalJson(),
-      'needsSync': _dirty,
-      'removed': _removed.map((k, v) => MapEntry(k, v.toList())),
-    },
-  );
+        profileStorageKey(widget.user.id),
+        {
+          ..._profile.toLocalJson(),
+          'needsSync': _dirty,
+          'removed': _removed.map((k, v) => MapEntry(k, v.toList())),
+        },
+      );
 
   void _queueSync() {
     if (_profileSync == null) return;
@@ -89,7 +89,9 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
       }
       if (mounted && _dirty && revision == _revision) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Saved on this phone. Pull down on Profile to retry sync.')),
+          const SnackBar(
+              content: Text(
+                  'Saved on this phone. Pull down on Profile to retry sync.')),
         );
       }
     });
@@ -104,7 +106,8 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         await _nearby.currentState?.refresh();
       } else if (index == 1 && explore is InMemoryExploreRepository) {
         await explore.hydrateRemote();
-      } else if ((index == 2 || index == 3) && network is InMemoryNetworkRepository) {
+      } else if ((index == 2 || index == 3) &&
+          network is InMemoryNetworkRepository) {
         await network.hydrateRemote();
       } else if (index == 4) {
         if (_dirty) _queueSync();
@@ -115,7 +118,8 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not refresh. Pull down to retry.')),
+          const SnackBar(
+              content: Text('Could not refresh. Pull down to retry.')),
         );
       }
     }
@@ -217,8 +221,9 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
       if (known.length == 1) {
         memberId = known.single.id;
       } else {
-        final matches = await SupabaseBleTokenService(client: Supabase.instance.client)
-            .resolveTokens([token]);
+        final matches =
+            await SupabaseBleTokenService(client: Supabase.instance.client)
+                .resolveTokens([token]);
         if (!mounted) return;
         if (matches.length == 1 && matches.single.displayName.trim() == name) {
           memberId = matches.single.id;
@@ -337,14 +342,17 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
   }
 
   Future<void> _loadLocalProfile() async {
-    final cached = await widget.localStore.readJson(profileStorageKey(widget.user.id));
+    final cached =
+        await widget.localStore.readJson(profileStorageKey(widget.user.id));
     final json = cached ?? await widget.localStore.readJson('my_profile');
     if (json == null || !mounted || _revision != 0) return;
     final loaded = UserProfile.fromLocalJson(json);
     if (loaded.id.isNotEmpty && loaded.id != widget.user.id) return;
     if (cached == null && loaded.id != widget.user.id) return;
-    _dirty = _profileSync != null && (json['needsSync'] == true ||
-        (cached == null && portfolioIds(loaded).values.any((ids) => ids.isNotEmpty)));
+    _dirty = _profileSync != null &&
+        (json['needsSync'] == true ||
+            (cached == null &&
+                portfolioIds(loaded).values.any((ids) => ids.isNotEmpty)));
     final pending = json['removed'];
     if (pending is Map) {
       for (final table in portfolioTables) {
@@ -387,7 +395,8 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
       fallback: _profile,
     );
     if (remote == null || !mounted || revision != _revision || _dirty) return;
-    setState(() => _profile = remote.copyWith(discoveryEnabled: _profile.discoveryEnabled));
+    setState(() => _profile =
+        remote.copyWith(discoveryEnabled: _profile.discoveryEnabled));
     _cacheProfile();
     try {
       await widget.bleService.updatePublicPreview(
@@ -434,8 +443,8 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     _dirty = false;
     _removed.clear();
     setState(() => _profile = resolved.copyWith(
-      discoveryEnabled: _profile.discoveryEnabled,
-    ));
+          discoveryEnabled: _profile.discoveryEnabled,
+        ));
     await _cacheProfile();
   }
 
@@ -448,7 +457,8 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
       final newIds = portfolioIds(next);
       for (final table in portfolioTables) {
         final removed = _removed.putIfAbsent(table, () => <String>{});
-        removed.addAll(oldIds[table]!.where((id) => !newIds[table]!.contains(id)));
+        removed
+            .addAll(oldIds[table]!.where((id) => !newIds[table]!.contains(id)));
         removed.removeAll(newIds[table]!);
       }
     }

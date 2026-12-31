@@ -33,7 +33,8 @@ class ConnectionDetailsScreen extends StatefulWidget {
   final UserProfile? currentProfile;
 
   @override
-  State<ConnectionDetailsScreen> createState() => _ConnectionDetailsScreenState();
+  State<ConnectionDetailsScreen> createState() =>
+      _ConnectionDetailsScreenState();
 }
 
 class _ConnectionDetailsScreenState extends State<ConnectionDetailsScreen> {
@@ -46,10 +47,15 @@ class _ConnectionDetailsScreenState extends State<ConnectionDetailsScreen> {
   bool _loading = false;
 
   UserProfile _preview(ConnectionMember m) => UserProfile(
-    id: m.id, displayName: m.displayName, headline: m.headline,
-    avatarUrl: m.avatarUrl, bio: m.bio, handle: m.handle,
-    skills: m.skills, interests: m.interests,
-  );
+        id: m.id,
+        displayName: m.displayName,
+        headline: m.headline,
+        avatarUrl: m.avatarUrl,
+        bio: m.bio,
+        handle: m.handle,
+        skills: m.skills,
+        interests: m.interests,
+      );
 
   @override
   void initState() {
@@ -59,7 +65,8 @@ class _ConnectionDetailsScreenState extends State<ConnectionDetailsScreen> {
 
   Future<void> _refresh() async {
     final live = networkRepository.memberById(member.id) ?? member;
-    if (_loading || !SupabaseConfig.isInitialized ||
+    if (_loading ||
+        !SupabaseConfig.isInitialized ||
         live.status != ConnectionStatus.accepted ||
         networkRepository.blockedUserIds.contains(live.id)) return;
     setState(() => _loading = true);
@@ -112,147 +119,150 @@ class _ConnectionDetailsScreenState extends State<ConnectionDetailsScreen> {
             onRefresh: _refresh,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(16),
-            children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    children: [
-                      Container(
-                        width: double.infinity,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: NexoraColors.accent,
-                          borderRadius: BorderRadius.circular(99),
+              padding: const EdgeInsets.all(16),
+              children: [
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: double.infinity,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: NexoraColors.accent,
+                            borderRadius: BorderRadius.circular(99),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                      ProfileAvatar(
-                        name: live.displayName,
-                        source: shared?.avatarUrl ?? live.avatarUrl,
-                        size: 72,
-                        fontSize: 26,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        shared?.displayName ?? live.displayName,
-                        style: const TextStyle(
-                          color: NexoraColors.textPrimary,
-                          fontFamily: 'NexoraEditorial',
-                          fontSize: 25,
-                          fontWeight: FontWeight.w700,
+                        const SizedBox(height: 16),
+                        ProfileAvatar(
+                          name: live.displayName,
+                          source: shared?.avatarUrl ?? live.avatarUrl,
+                          size: 72,
+                          fontSize: 26,
                         ),
-                      ),
-                      if (live.headline.isNotEmpty) ...[
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 12),
                         Text(
-                          live.headline,
-                          textAlign: TextAlign.center,
+                          shared?.displayName ?? live.displayName,
                           style: const TextStyle(
-                            color: NexoraColors.textSecondary,
-                            fontSize: 13,
+                            color: NexoraColors.textPrimary,
+                            fontFamily: 'NexoraEditorial',
+                            fontSize: 25,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                      ],
-                      if (live.sharedInterest.isNotEmpty) ...[
-                        const SizedBox(height: 10),
-                        Chip(label: Text('Shared: ${live.sharedInterest}')),
-                      ],
-                      const SizedBox(height: 18),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: ElevatedButton.icon(
-                              onPressed: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => ChatScreen(
-                                      member: live,
-                                      currentUserId: currentUserId,
-                                      networkRepository: networkRepository,
-                                      bleService: bleService,
-                                      currentProfile: currentProfile,
-                                    ),
-                                  ),
-                                );
-                              },
-                              icon: const Icon(
-                                Icons.chat_bubble_outline_rounded,
-                                size: 18,
-                              ),
-                              label: const Text('Message'),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: OutlinedButton(
-                              onPressed: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => StreamBuilder<void>(
-                                      stream: networkRepository.changes,
-                                      builder: (ctx, _) {
-                                        final current = networkRepository
-                                                .memberById(member.id) ??
-                                            live;
-                                        final profile = shared ?? _preview(current);
-                                        return PublicProfileScreen(
-                                          profile: profile,
-                                          connectionState:
-                                              NearbyConnectionState.connected,
-                                          onMessage: () {
-                                            Navigator.of(ctx).pushReplacement(
-                                              MaterialPageRoute<void>(
-                                                builder: (_) => ChatScreen(
-                                                  member: current,
-                                                  currentUserId: currentUserId,
-                                                  networkRepository:
-                                                      networkRepository,
-                                                  bleService: bleService,
-                                                  currentProfile:
-                                                      currentProfile,
-                                                ),
-                                              ),
-                                            );
-                                          },
-                                        );
-                                      },
-                                    ),
-                                  ),
-                                );
-                              },
-                              child: const Text('View Profile'),
+                        if (live.headline.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            live.headline,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: NexoraColors.textSecondary,
+                              fontSize: 13,
                             ),
                           ),
                         ],
-                      ),
-                    ],
+                        if (live.sharedInterest.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          Chip(label: Text('Shared: ${live.sharedInterest}')),
+                        ],
+                        const SizedBox(height: 18),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                onPressed: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => ChatScreen(
+                                        member: live,
+                                        currentUserId: currentUserId,
+                                        networkRepository: networkRepository,
+                                        bleService: bleService,
+                                        currentProfile: currentProfile,
+                                      ),
+                                    ),
+                                  );
+                                },
+                                icon: const Icon(
+                                  Icons.chat_bubble_outline_rounded,
+                                  size: 18,
+                                ),
+                                label: const Text('Message'),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => StreamBuilder<void>(
+                                        stream: networkRepository.changes,
+                                        builder: (ctx, _) {
+                                          final current = networkRepository
+                                                  .memberById(member.id) ??
+                                              live;
+                                          final profile =
+                                              shared ?? _preview(current);
+                                          return PublicProfileScreen(
+                                            profile: profile,
+                                            connectionState:
+                                                NearbyConnectionState.connected,
+                                            onMessage: () {
+                                              Navigator.of(ctx).pushReplacement(
+                                                MaterialPageRoute<void>(
+                                                  builder: (_) => ChatScreen(
+                                                    member: current,
+                                                    currentUserId:
+                                                        currentUserId,
+                                                    networkRepository:
+                                                        networkRepository,
+                                                    bleService: bleService,
+                                                    currentProfile:
+                                                        currentProfile,
+                                                  ),
+                                                ),
+                                              );
+                                            },
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  );
+                                },
+                                child: const Text('View Profile'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              if (_loading) const LinearProgressIndicator(),
-              if (shared != null) ProfilePortfolio(profile: shared),
-              const SizedBox(height: 16),
-              Card(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  side: BorderSide(color: NexoraColors.error.withOpacity(0.4)),
-                ),
-                child: ListTile(
-                  leading: const Icon(
-                    Icons.block_rounded,
-                    color: NexoraColors.error,
+                if (_loading) const LinearProgressIndicator(),
+                if (shared != null) ProfilePortfolio(profile: shared),
+                const SizedBox(height: 16),
+                Card(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side:
+                        BorderSide(color: NexoraColors.error.withOpacity(0.4)),
                   ),
-                  title: const Text(
-                    'Block or Report',
-                    style: TextStyle(color: NexoraColors.error),
+                  child: ListTile(
+                    leading: const Icon(
+                      Icons.block_rounded,
+                      color: NexoraColors.error,
+                    ),
+                    title: const Text(
+                      'Block or Report',
+                      style: TextStyle(color: NexoraColors.error),
+                    ),
+                    onTap: () => _openSafety(context, live),
                   ),
-                  onTap: () => _openSafety(context, live),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
           ),
         );
       },

@@ -242,222 +242,225 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         color: NexoraColors.primary,
         backgroundColor: NexoraColors.accent,
         child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 13),
-              decoration: BoxDecoration(
-                color: NexoraColors.accent,
-                borderRadius: BorderRadius.circular(15),
-                border: Border.all(color: NexoraColors.borderSubtle),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.notifications_active_outlined,
-                      color: NexoraColors.textPrimary, size: 28),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                      child: Text('Your activity',
-                          style: TextStyle(
-                            fontFamily: 'NexoraPoster',
-                            fontSize: 27,
-                            fontWeight: FontWeight.w700,
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 17, vertical: 13),
+                decoration: BoxDecoration(
+                  color: NexoraColors.accent,
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: NexoraColors.borderSubtle),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.notifications_active_outlined,
+                        color: NexoraColors.textPrimary, size: 28),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                        child: Text('Your activity',
+                            style: TextStyle(
+                              fontFamily: 'NexoraPoster',
+                              fontSize: 27,
+                              fontWeight: FontWeight.w700,
+                              color: NexoraColors.textPrimary,
+                            ))),
+                    Text('${items.where((item) => !item.isRead).length} unread',
+                        style: const TextStyle(
                             color: NexoraColors.textPrimary,
-                          ))),
-                  Text('${items.where((item) => !item.isRead).length} unread',
-                      style: const TextStyle(
-                          color: NexoraColors.textPrimary,
-                          fontWeight: FontWeight.w700)),
-                ],
+                            fontWeight: FontWeight.w700)),
+                  ],
+                ),
               ),
             ),
-          ),
-          if (items.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: NexoraStateCard(
-                icon: Icons.notifications_none_rounded,
-                title: 'No notifications yet',
-                message:
-                    'Connection requests, messages, opportunity interests, and skill swaps will appear here.',
-              ),
-            )
-          else
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(16),
-              itemCount: items.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
-              itemBuilder: (context, index) {
-                final item = items[index];
-                final member = (repo != null && item.memberId.isNotEmpty)
-                    ? repo.memberById(item.memberId)
-                    : null;
-                final isReq =
-                    item.category == NotificationCategory.connectionRequest;
-                final canRespond = isReq &&
-                    member != null &&
-                    member.status == ConnectionStatus.pending &&
-                    member.isIncoming;
-                final isAccepted = member != null &&
-                    member.status == ConnectionStatus.accepted;
-                final isDeclined = member != null &&
-                    member.status == ConnectionStatus.rejected;
-                final busy = _busyIds.contains(item.id);
+            if (items.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: NexoraStateCard(
+                  icon: Icons.notifications_none_rounded,
+                  title: 'No notifications yet',
+                  message:
+                      'Connection requests, messages, opportunity interests, and skill swaps will appear here.',
+                ),
+              )
+            else
+              ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(16),
+                itemCount: items.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                itemBuilder: (context, index) {
+                  final item = items[index];
+                  final member = (repo != null && item.memberId.isNotEmpty)
+                      ? repo.memberById(item.memberId)
+                      : null;
+                  final isReq =
+                      item.category == NotificationCategory.connectionRequest;
+                  final canRespond = isReq &&
+                      member != null &&
+                      member.status == ConnectionStatus.pending &&
+                      member.isIncoming;
+                  final isAccepted = member != null &&
+                      member.status == ConnectionStatus.accepted;
+                  final isDeclined = member != null &&
+                      member.status == ConnectionStatus.rejected;
+                  final busy = _busyIds.contains(item.id);
 
-                return Card(
-                  color: item.isRead
-                      ? NexoraColors.bgSurface
-                      : NexoraColors.accent.withOpacity(.17),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: BorderSide(
-                      color: item.isRead
-                          ? NexoraColors.borderSubtle
-                          : NexoraColors.primary.withOpacity(0.5),
+                  return Card(
+                    color: item.isRead
+                        ? NexoraColors.bgSurface
+                        : NexoraColors.accent.withOpacity(.17),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      side: BorderSide(
+                        color: item.isRead
+                            ? NexoraColors.borderSubtle
+                            : NexoraColors.primary.withOpacity(0.5),
+                      ),
                     ),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        ListTile(
-                          onTap: () {
-                            _markRead(index, item);
-                            final canOpen = isReq ||
-                                item.category ==
-                                    NotificationCategory.connectionAccepted ||
-                                item.category ==
-                                    NotificationCategory.connectionDeclined ||
-                                item.category == NotificationCategory.message;
-                            if (canOpen &&
-                                !(isReq && isDeclined) &&
-                                member != null &&
-                                widget.onOpenMember != null) {
-                              widget.onOpenMember!(member);
-                            }
-                          },
-                          leading: CircleAvatar(
-                            backgroundColor: item.isRead
-                                ? NexoraColors.bgSurfaceElevated
-                                : NexoraColors.accent,
-                            child: Icon(
-                              _iconFor(item.category),
-                              color: item.isRead
-                                  ? NexoraColors.textMuted
-                                  : NexoraColors.primary,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ListTile(
+                            onTap: () {
+                              _markRead(index, item);
+                              final canOpen = isReq ||
+                                  item.category ==
+                                      NotificationCategory.connectionAccepted ||
+                                  item.category ==
+                                      NotificationCategory.connectionDeclined ||
+                                  item.category == NotificationCategory.message;
+                              if (canOpen &&
+                                  !(isReq && isDeclined) &&
+                                  member != null &&
+                                  widget.onOpenMember != null) {
+                                widget.onOpenMember!(member);
+                              }
+                            },
+                            leading: CircleAvatar(
+                              backgroundColor: item.isRead
+                                  ? NexoraColors.bgSurfaceElevated
+                                  : NexoraColors.accent,
+                              child: Icon(
+                                _iconFor(item.category),
+                                color: item.isRead
+                                    ? NexoraColors.textMuted
+                                    : NexoraColors.primary,
+                              ),
                             ),
-                          ),
-                          title: Text(
-                            item.title,
-                            style: TextStyle(
-                              color: NexoraColors.textPrimary,
-                              fontWeight: item.isRead
-                                  ? FontWeight.w500
-                                  : FontWeight.w700,
+                            title: Text(
+                              item.title,
+                              style: TextStyle(
+                                color: NexoraColors.textPrimary,
+                                fontWeight: item.isRead
+                                    ? FontWeight.w500
+                                    : FontWeight.w700,
+                              ),
                             ),
-                          ),
-                          subtitle: Text(
-                            item.body,
-                            style: const TextStyle(
-                              color: NexoraColors.textSecondary,
-                              fontSize: 12,
+                            subtitle: Text(
+                              item.body,
+                              style: const TextStyle(
+                                color: NexoraColors.textSecondary,
+                                fontSize: 12,
+                              ),
                             ),
-                          ),
-                          trailing: item.isRead
-                              ? null
-                              : Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: const BoxDecoration(
-                                    color: NexoraColors.primary,
-                                    shape: BoxShape.circle,
+                            trailing: item.isRead
+                                ? null
+                                : Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: const BoxDecoration(
+                                      color: NexoraColors.primary,
+                                      shape: BoxShape.circle,
+                                    ),
                                   ),
-                                ),
-                        ),
-                        if (canRespond)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: ElevatedButton(
-                                    onPressed: busy
-                                        ? null
-                                        : () => _respond(item, accept: true),
-                                    child: const Text('Accept'),
+                          ),
+                          if (canRespond)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: ElevatedButton(
+                                      onPressed: busy
+                                          ? null
+                                          : () => _respond(item, accept: true),
+                                      child: const Text('Accept'),
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: OutlinedButton(
-                                    onPressed: busy
-                                        ? null
-                                        : () => _respond(item, accept: false),
-                                    child: const Text('Decline'),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: OutlinedButton(
+                                      onPressed: busy
+                                          ? null
+                                          : () => _respond(item, accept: false),
+                                      child: const Text('Decline'),
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          )
-                        else if (isAccepted &&
-                            (isReq ||
-                                item.category ==
-                                    NotificationCategory.connectionAccepted) &&
-                            widget.onOpenMember != null)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                            child: Row(
-                              children: [
-                                const Icon(
-                                  Icons.check_circle_outline_rounded,
-                                  size: 16,
-                                  color: NexoraColors.success,
-                                ),
-                                const SizedBox(width: 6),
-                                const Text(
-                                  'Connected',
-                                  style: TextStyle(
+                                ],
+                              ),
+                            )
+                          else if (isAccepted &&
+                              (isReq ||
+                                  item.category ==
+                                      NotificationCategory
+                                          .connectionAccepted) &&
+                              widget.onOpenMember != null)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.check_circle_outline_rounded,
+                                    size: 16,
                                     color: NexoraColors.success,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
                                   ),
-                                ),
-                                const Spacer(),
-                                OutlinedButton(
-                                  onPressed: () => widget.onOpenMember!(member),
-                                  child: const Text('View Profile'),
-                                ),
-                              ],
-                            ),
-                          )
-                        else if (isReq && isDeclined)
-                          const Padding(
-                            padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                'Declined',
-                                style: TextStyle(
-                                  color: NexoraColors.textMuted,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
+                                  const SizedBox(width: 6),
+                                  const Text(
+                                    'Connected',
+                                    style: TextStyle(
+                                      color: NexoraColors.success,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  OutlinedButton(
+                                    onPressed: () =>
+                                        widget.onOpenMember!(member),
+                                    child: const Text('View Profile'),
+                                  ),
+                                ],
+                              ),
+                            )
+                          else if (isReq && isDeclined)
+                            const Padding(
+                              padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  'Declined',
+                                  style: TextStyle(
+                                    color: NexoraColors.textMuted,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              },
-            ),
-        ],
-      ),
+                  );
+                },
+              ),
+          ],
+        ),
       ),
     );
   }

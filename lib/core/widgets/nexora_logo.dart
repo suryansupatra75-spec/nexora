@@ -52,8 +52,8 @@ class _NexoraEntranceState extends State<NexoraEntrance> {
             builder: (context, t, child) {
               final arrive = const Interval(0, .60, curve: Curves.easeOutBack)
                   .transform(t);
-              final leave = const Interval(.78, 1, curve: Curves.easeInOut)
-                  .transform(t);
+              final leave =
+                  const Interval(.78, 1, curve: Curves.easeInOut).transform(t);
               return AbsorbPointer(
                 child: Opacity(
                   opacity: 1 - leave,

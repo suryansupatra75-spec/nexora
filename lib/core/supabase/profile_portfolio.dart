@@ -4,7 +4,12 @@ import '../../features/profile/domain/user_profile.dart';
 
 typedef PortfolioRows = Map<String, List<Map<String, dynamic>>>;
 
-const portfolioTables = ['social_links', 'experiences', 'education', 'projects'];
+const portfolioTables = [
+  'social_links',
+  'experiences',
+  'education',
+  'projects'
+];
 
 String? profileDate(String value) {
   final raw = value.trim();
@@ -96,7 +101,9 @@ Map<String, List<String>> portfolioIds(UserProfile p) => {
 
 UserProfile readPortfolio(UserProfile base, Map<String, dynamic> row) {
   List<Map<String, dynamic>> rows(String table) =>
-      (row[table] as List? ?? const []).whereType<Map<String, dynamic>>().toList();
+      (row[table] as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .toList();
   final links = rows('social_links')
     ..sort((a, b) => (a['display_order'] as int? ?? 0)
         .compareTo(b['display_order'] as int? ?? 0));

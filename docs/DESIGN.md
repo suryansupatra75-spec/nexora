@@ -67,3 +67,30 @@ The Dart sources are formatted using the pinned Flutter SDK. The workflow
 checks formatting, blocks analysis errors and warnings, runs the complete
 Flutter test suite and builds an APK.
 The original main branch and release configuration are not changed.
+
+## Profile, onboarding and motion update
+
+- The tour advances with Next or Get Started. Skip exits it. Horizontal drags
+  are disabled while the text can still scroll vertically.
+- Each section's Done or Save commits its own changes. Basic profile fields
+  retain a separate Save. Profile previews use the latest local edits.
+- The connection view and public profile reuse ProfilePortfolio. Visibility
+  settings, private projects and hidden links filter what is shown.
+- Each account has a local profile snapshot and pending cloud changes.
+  Pull down on Profile to retry a pending sync. Remote sharing requires
+  the existing Supabase migrations, authenticated sessions and row policies.
+  BLE advertisements never contain a full portfolio. A BLE-only user without
+  cloud access can only see the short preview.
+- The launcher and app use assets/brand/nexora.png, rendered from nexora.svg.
+  The entrance respects the device's reduced-motion preference.
+- Pull down at the top of the five tabs, notifications, public profiles or
+  connection details to refresh. Refresh never initiates a Bluetooth scan.
+
+### Two-device check
+
+Use different accounts on two phones. Add a public and private project, an
+offered skill, a wanted skill, a role, a school and a visible and hidden link.
+Save each section, leave the editor, restart and check the entries. Enable
+discovery on both phones, connect, open Connection and pull down. Verify only
+shared entries appear. Edit and remove one entry, refresh again, and verify
+the removal. Repeat with a network outage during Save and retry on Profile.

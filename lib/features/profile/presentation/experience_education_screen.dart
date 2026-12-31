@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../core/supabase/profile_portfolio.dart';
 import '../../../core/theme/nexora_colors.dart';
@@ -22,21 +23,9 @@ String? _yearError(String? value, [String? start]) {
   if (value == null || value.trim().isEmpty) return null;
   final year = int.tryParse(value.trim());
   if (year == null || year < 1950 || year > 2100) return 'Use 1950 to 2100.';
-  if (year < (int.tryParse(start?.trim() ?? '') ?? 1950)) return 'Check end year.';
+  if (year < (int.tryParse(start?.trim() ?? '') ?? 1950))
+    return 'Check end year.';
   return null;
-}
-
-int _nextNumericId(Iterable<String> existingIds, String prefix) {
-  var maxNum = 0;
-  final pattern = RegExp('^${RegExp.escape(prefix)}(\\d+)\$');
-  for (final id in existingIds) {
-    final match = pattern.firstMatch(id);
-    if (match != null) {
-      final parsed = int.tryParse(match.group(1)!) ?? 0;
-      if (parsed > maxNum) maxNum = parsed;
-    }
-  }
-  return maxNum + 1;
 }
 
 /// Screen 12 — Experience & Education Timeline Editor.
@@ -58,26 +47,21 @@ class ExperienceEducationScreen extends StatefulWidget {
 class _ExperienceEducationScreenState extends State<ExperienceEducationScreen> {
   late List<ExperienceEntry> _experiences;
   late List<EducationEntry> _education;
-  int _nextExpId = 1;
-  int _nextEduId = 1;
 
   @override
   void initState() {
     super.initState();
     _experiences = List<ExperienceEntry>.from(widget.initialExperiences);
     _education = List<EducationEntry>.from(widget.initialEducation);
-    _nextExpId = _nextNumericId(_experiences.map((e) => e.id), 'exp-');
-    _nextEduId = _nextNumericId(_education.map((e) => e.id), 'edu-');
   }
 
   Future<void> _addExperience() async {
     final saved = await showDialog<ExperienceEntry>(
       context: context,
-      builder: (_) => _AddExperienceDialog(id: 'exp-$_nextExpId'),
+      builder: (_) => _AddExperienceDialog(id: const Uuid().v4()),
     );
     if (saved != null && mounted) {
       setState(() {
-        _nextExpId++;
         _experiences.add(saved);
       });
     }
@@ -86,11 +70,10 @@ class _ExperienceEducationScreenState extends State<ExperienceEducationScreen> {
   Future<void> _addEducation() async {
     final saved = await showDialog<EducationEntry>(
       context: context,
-      builder: (_) => _AddEducationDialog(id: 'edu-$_nextEduId'),
+      builder: (_) => _AddEducationDialog(id: const Uuid().v4()),
     );
     if (saved != null && mounted) {
       setState(() {
-        _nextEduId++;
         _education.add(saved);
       });
     }
@@ -293,6 +276,7 @@ class _AddExperienceDialogState extends State<_AddExperienceDialog> {
             children: [
               TextFormField(
                 controller: _titleCtrl,
+                maxLength: 100,
                 validator: (v) =>
                     (v?.trim().isEmpty ?? true) ? 'Title is required.' : null,
                 decoration: const InputDecoration(labelText: 'Title'),
@@ -300,6 +284,7 @@ class _AddExperienceDialogState extends State<_AddExperienceDialog> {
               const SizedBox(height: 10),
               TextFormField(
                 controller: _orgCtrl,
+                maxLength: 100,
                 validator: (v) => (v?.trim().isEmpty ?? true)
                     ? 'Organization is required.'
                     : null,
@@ -308,6 +293,7 @@ class _AddExperienceDialogState extends State<_AddExperienceDialog> {
               const SizedBox(height: 10),
               TextFormField(
                 controller: _descCtrl,
+                maxLength: 600,
                 maxLines: 3,
                 decoration: const InputDecoration(labelText: 'Description'),
               ),
@@ -323,7 +309,7 @@ class _AddExperienceDialogState extends State<_AddExperienceDialog> {
               if (!_isCurrent)
                 TextFormField(
                   controller: _endCtrl,
-                validator: (value) => _dateError(value, _startCtrl.text),
+                  validator: (value) => _dateError(value, _startCtrl.text),
                   decoration: const InputDecoration(
                     labelText: 'End (e.g., 2026)',
                   ),
@@ -403,6 +389,7 @@ class _AddEducationDialogState extends State<_AddEducationDialog> {
             children: [
               TextFormField(
                 controller: _instCtrl,
+                maxLength: 120,
                 validator: (v) => (v?.trim().isEmpty ?? true)
                     ? 'Institution is required.'
                     : null,
@@ -411,6 +398,7 @@ class _AddEducationDialogState extends State<_AddEducationDialog> {
               const SizedBox(height: 10),
               TextFormField(
                 controller: _progCtrl,
+                maxLength: 120,
                 decoration: const InputDecoration(
                   labelText: 'Course / Program',
                 ),

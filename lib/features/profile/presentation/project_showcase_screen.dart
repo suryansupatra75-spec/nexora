@@ -1,23 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/theme/nexora_colors.dart';
 import '../../../core/validation/input_validators.dart';
 import '../../../core/widgets/state_cards.dart';
 import '../domain/profile_sections.dart';
-
-int _nextProjectId(Iterable<String> existingIds) {
-  var maxNum = 0;
-  final pattern = RegExp(r'^proj-(\d+)$');
-  for (final id in existingIds) {
-    final match = pattern.firstMatch(id);
-    if (match != null) {
-      final parsed = int.tryParse(match.group(1)!) ?? 0;
-      if (parsed > maxNum) maxNum = parsed;
-    }
-  }
-  return maxNum + 1;
-}
 
 /// Screen 13 — Project Showcase Manager.
 /// Strict HTTPS validation on external/repo URLs & public visibility toggle.
@@ -32,23 +20,20 @@ class ProjectShowcaseScreen extends StatefulWidget {
 
 class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
   late List<ProjectEntry> _projects;
-  int _nextId = 1;
 
   @override
   void initState() {
     super.initState();
     _projects = List<ProjectEntry>.from(widget.initialProjects);
-    _nextId = _nextProjectId(_projects.map((p) => p.id));
   }
 
   Future<void> _addProject() async {
     final saved = await showDialog<ProjectEntry>(
       context: context,
-      builder: (_) => _AddProjectDialog(id: 'proj-$_nextId'),
+      builder: (_) => _AddProjectDialog(id: const Uuid().v4()),
     );
     if (saved != null && mounted) {
       setState(() {
-        _nextId++;
         _projects.add(saved);
       });
     }
@@ -306,6 +291,7 @@ class _AddProjectDialogState extends State<_AddProjectDialog> {
             children: [
               TextFormField(
                 controller: _titleCtrl,
+                maxLength: 100,
                 validator: (v) {
                   final len = v?.trim().length ?? 0;
                   if (len == 0) return 'Title is required.';
@@ -317,12 +303,14 @@ class _AddProjectDialogState extends State<_AddProjectDialog> {
               const SizedBox(height: 10),
               TextFormField(
                 controller: _descCtrl,
+                maxLength: 800,
                 maxLines: 3,
                 decoration: const InputDecoration(labelText: 'Description'),
               ),
               const SizedBox(height: 10),
               TextFormField(
                 controller: _roleCtrl,
+                maxLength: 60,
                 decoration: const InputDecoration(labelText: 'Role'),
               ),
               const SizedBox(height: 10),
@@ -335,6 +323,7 @@ class _AddProjectDialogState extends State<_AddProjectDialog> {
               const SizedBox(height: 10),
               TextFormField(
                 controller: _urlCtrl,
+                maxLength: 500,
                 validator: (v) => InputValidators.httpsUrl(v, required: false),
                 decoration: const InputDecoration(
                   labelText: 'Project URL (optional https://)',
@@ -343,6 +332,7 @@ class _AddProjectDialogState extends State<_AddProjectDialog> {
               const SizedBox(height: 10),
               TextFormField(
                 controller: _repoCtrl,
+                maxLength: 500,
                 validator: (v) => InputValidators.httpsUrl(v, required: false),
                 decoration: const InputDecoration(
                   labelText: 'GitHub Repo (optional https://)',

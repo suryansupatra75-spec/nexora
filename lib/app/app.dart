@@ -223,13 +223,13 @@ class _NexoraAppState extends State<NexoraApp> {
                 return NexoraEntrance(
                   key: ValueKey(user.id),
                   child: NexoraAppShell(
-                  bleService: _bleService,
-                  localStore: _localStore,
-                  authRepository: _authRepository,
-                  networkRepository: _networkRepository,
-                  exploreRepository: _exploreRepository,
-                  user: user,
-                  mediaPickerService: _mediaPickerService,
+                    bleService: _bleService,
+                    localStore: _localStore,
+                    authRepository: _authRepository,
+                    networkRepository: _networkRepository,
+                    exploreRepository: _exploreRepository,
+                    user: user,
+                    mediaPickerService: _mediaPickerService,
                   ),
                 );
               },

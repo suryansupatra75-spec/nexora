@@ -493,8 +493,9 @@ class NearbyScreenState extends State<NearbyScreen> {
     _fetchingPeerKeys.add(key);
     try {
       final sync = SupabaseProfileSync(client: Supabase.instance.client);
-      final matches = await SupabaseBleTokenService(client: Supabase.instance.client)
-          .resolveTokens([key]);
+      final matches =
+          await SupabaseBleTokenService(client: Supabase.instance.client)
+              .resolveTokens([key]);
       if (!mounted) return;
       if (matches.length == 1 &&
           matches.single.displayName.trim() == sig.displayName.trim()) {
@@ -760,7 +761,8 @@ class NearbyScreenState extends State<NearbyScreen> {
     if (widget.profileResolver != null) await _resolveNearbyProfiles();
     if (!mounted) return;
     final peers = _signalsByToken.values
-        .where((signal) => signal.hasPreview && _liveTokens.contains(signal.ephemeralId))
+        .where((signal) =>
+            signal.hasPreview && _liveTokens.contains(signal.ephemeralId))
         .toList();
     for (final peer in peers) {
       _remotePeerCache.remove(peer.ephemeralId);

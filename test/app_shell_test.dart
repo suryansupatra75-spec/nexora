@@ -11,10 +11,14 @@ import 'package:nexora/features/auth/domain/auth_models.dart';
 
 class _FakeBleService implements BleService {
   DiscoveryState _state = DiscoveryState.idle;
+  int statusChecks = 0;
   final _controller = StreamController<NearbySignal>.broadcast();
 
   @override
-  Future<DiscoveryState> getStatus() async => _state;
+  Future<DiscoveryState> getStatus() async {
+    statusChecks++;
+    return _state;
+  }
 
   @override
   Future<DiscoveryState> startDiscovery({
@@ -82,6 +86,25 @@ AuthRepository _authenticatedRepo() => InMemoryAuthRepository(
     );
 
 void main() {
+  testWidgets('pulling down refreshes Nearby without enabling discovery', (
+    tester,
+  ) async {
+    final ble = _FakeBleService();
+    await tester.pumpWidget(
+      NexoraApp(
+        bleService: ble,
+        localStore: InMemoryLocalStore(),
+        authRepository: _authenticatedRepo(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final before = ble.statusChecks;
+    await tester.drag(find.byType(ListView).first, const Offset(0, 400));
+    await tester.pumpAndSettle();
+    expect(ble.statusChecks, greaterThan(before));
+    expect(find.text('Discovery Off (Default)'), findsOneWidget);
+  });
+
   testWidgets('renders 5-tab navigation shell with discovery OFF by default', (
     tester,
   ) async {

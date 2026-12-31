@@ -1,22 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../core/theme/nexora_colors.dart';
 import '../../../core/validation/input_validators.dart';
 import '../../../core/widgets/state_cards.dart';
 import '../domain/user_profile.dart';
-
-int _nextLinkId(Iterable<String> existingIds) {
-  var maxNum = 0;
-  final pattern = RegExp(r'^link-(\d+)$');
-  for (final id in existingIds) {
-    final match = pattern.firstMatch(id);
-    if (match != null) {
-      final parsed = int.tryParse(match.group(1)!) ?? 0;
-      if (parsed > maxNum) maxNum = parsed;
-    }
-  }
-  return maxNum + 1;
-}
 
 /// Screen 10 — Social Links Manager.
 /// Strict HTTPS-only URL validation + per-link visibility toggles.
@@ -31,17 +19,15 @@ class SocialLinksScreen extends StatefulWidget {
 
 class _SocialLinksScreenState extends State<SocialLinksScreen> {
   late List<SocialLink> _links;
-  int _nextId = 1;
 
   @override
   void initState() {
     super.initState();
     _links = List<SocialLink>.from(widget.initialLinks);
-    _nextId = _nextLinkId(_links.map((l) => l.id));
   }
 
   Future<void> _openEditor({SocialLink? existing}) async {
-    final nextId = existing?.id ?? 'link-$_nextId';
+    final nextId = existing?.id ?? const Uuid().v4();
     final saved = await showDialog<SocialLink>(
       context: context,
       builder: (_) => _SocialLinkDialog(
@@ -54,7 +40,6 @@ class _SocialLinksScreenState extends State<SocialLinksScreen> {
     if (saved == null || !mounted) return;
     setState(() {
       if (existing == null) {
-        _nextId++;
         _links.add(saved);
       } else {
         final idx = _links.indexWhere((l) => l.id == existing.id);
@@ -236,6 +221,7 @@ class _SocialLinkDialogState extends State<_SocialLinkDialog> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _labelCtrl,
+                maxLength: 60,
                 validator: InputValidators.socialLabel,
                 decoration: const InputDecoration(
                   labelText: 'Display Label',
@@ -245,6 +231,7 @@ class _SocialLinkDialogState extends State<_SocialLinkDialog> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _urlCtrl,
+                maxLength: 500,
                 keyboardType: TextInputType.url,
                 validator: (v) => InputValidators.httpsUrl(v, required: true),
                 decoration: const InputDecoration(

@@ -119,288 +119,289 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
         color: NexoraColors.primary,
         backgroundColor: NexoraColors.accent,
         child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 32),
-        children: [
-          SizedBox(
-            height: 184,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned(
-                  top: 0,
-                  left: 16,
-                  right: 16,
-                  height: 140,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        ProfilePhotoView(
-                          source: profile.coverUrl,
-                          fit: BoxFit.cover,
-                          cacheWidth: coverCacheWidth,
-                          fallback: const ProfileCoverFallback(),
-                        ),
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.transparent,
-                                NexoraColors.bgCanvas.withOpacity(0.2),
-                              ],
-                            ),
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.only(bottom: 32),
+          children: [
+            SizedBox(
+              height: 184,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned(
+                    top: 0,
+                    left: 16,
+                    right: 16,
+                    height: 140,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          ProfilePhotoView(
+                            source: profile.coverUrl,
+                            fit: BoxFit.cover,
+                            cacheWidth: coverCacheWidth,
+                            fallback: const ProfileCoverFallback(),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 24,
-                  bottom: 0,
-                  child: Container(
-                    padding: const EdgeInsets.all(3),
-                    decoration: const BoxDecoration(
-                      color: NexoraColors.bgCanvas,
-                      shape: BoxShape.circle,
-                    ),
-                    child: ProfileAvatar(
-                      name: safeName,
-                      source: profile.avatarUrl,
-                      size: 80,
-                      fontSize: 28,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 12),
-                Text(
-                  safeName,
-                  style: const TextStyle(
-                    color: NexoraColors.textPrimary,
-                    fontFamily: 'NexoraEditorial',
-                    fontSize: 32,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.7,
-                    height: 1.12,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '@${profile.effectiveHandle}',
-                  style: const TextStyle(
-                    color: NexoraColors.textMuted,
-                    fontSize: 13,
-                  ),
-                ),
-                if (profile.isPublic && profile.headline.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    profile.headline,
-                    style: const TextStyle(
-                      color: NexoraColors.textSecondary,
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
-                if (profile.isPublic && pills.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: pills
-                        .map((label) => _QuietPill(label: label))
-                        .toList(growable: false),
-                  ),
-                ],
-                if (isIncoming) ...[
-                  const SizedBox(height: 14),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: NexoraColors.primary.withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: NexoraColors.primary.withOpacity(0.35),
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '$safeName sent you a connection request',
-                          style: const TextStyle(
-                            color: NexoraColors.textPrimary,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: ElevatedButton(
-                                onPressed: onConnect,
-                                child: const Text('Accept'),
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Colors.transparent,
+                                  NexoraColors.bgCanvas.withOpacity(0.2),
+                                ],
                               ),
                             ),
-                            if (onDecline != null) ...[
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: OutlinedButton(
-                                  onPressed: onDecline,
-                                  child: const Text('Decline'),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 24,
+                    bottom: 0,
+                    child: Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: const BoxDecoration(
+                        color: NexoraColors.bgCanvas,
+                        shape: BoxShape.circle,
+                      ),
+                      child: ProfileAvatar(
+                        name: safeName,
+                        source: profile.avatarUrl,
+                        size: 80,
+                        fontSize: 28,
+                      ),
                     ),
                   ),
                 ],
-                const SizedBox(height: 16),
-                if (!isIncoming)
-                  Row(
-                    children: [
-                      Expanded(
-                        child: canTapConnect
-                            ? ElevatedButton(
-                                onPressed: onConnect,
-                                child: const Text('Connect'),
-                              )
-                            : OutlinedButton(
-                                onPressed: null,
-                                child: Text(
-                                  isConnected ? 'Connected' : 'Pending',
-                                ),
-                              ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: isConnected ? onMessage : null,
-                          icon: Icon(
-                            isConnected
-                                ? Icons.chat_bubble_outline_rounded
-                                : Icons.lock_outline_rounded,
-                            size: 18,
-                          ),
-                          label: const Text('Message'),
-                        ),
-                      ),
-                    ],
-                  ),
-              ],
+              ),
             ),
-          ),
-          if (!profile.isPublic)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: NexoraColors.bgSurface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: NexoraColors.borderSubtle),
-                ),
-                child: const Row(
-                  children: [
-                    Icon(
-                      Icons.lock_outline_rounded,
-                      color: NexoraColors.textSecondary,
-                    ),
-                    SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'This profile is private. '
-                        'Only basic identity is shown.',
-                        style: TextStyle(
-                          color: NexoraColors.textSecondary,
-                          fontSize: 13,
-                          height: 1.4,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else ...[
-            if (profile.galleryPaths.isNotEmpty) ...[
-              const SizedBox(height: 22),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16),
-                child: _SectionTitle('Photos'),
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                height: 112,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: profile.galleryPaths.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 8),
-                  itemBuilder: (context, index) {
-                    return GestureDetector(
-                      onTap: () => _openReadOnlyLightbox(context, index),
-                      child: Container(
-                        width: 96,
-                        height: 112,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: NexoraColors.borderSubtle),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: ProfilePhotoView(
-                          source: profile.galleryPaths[index],
-                          fit: BoxFit.cover,
-                          cacheWidth: thumbCacheWidth,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (profile.showBio && profile.bio.isNotEmpty) ...[
-                    const SizedBox(height: 22),
-                    const _SectionTitle('About'),
-                    const SizedBox(height: 8),
+                  const SizedBox(height: 12),
+                  Text(
+                    safeName,
+                    style: const TextStyle(
+                      color: NexoraColors.textPrimary,
+                      fontFamily: 'NexoraEditorial',
+                      fontSize: 32,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.7,
+                      height: 1.12,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '@${profile.effectiveHandle}',
+                    style: const TextStyle(
+                      color: NexoraColors.textMuted,
+                      fontSize: 13,
+                    ),
+                  ),
+                  if (profile.isPublic && profile.headline.isNotEmpty) ...[
+                    const SizedBox(height: 6),
                     Text(
-                      profile.bio,
-                      style: TextStyle(
-                        color: NexoraColors.textPrimary.withOpacity(0.85),
+                      profile.headline,
+                      style: const TextStyle(
+                        color: NexoraColors.textSecondary,
                         fontSize: 14,
-                        height: 1.45,
                       ),
                     ),
                   ],
-                  ProfilePortfolio(profile: profile),
+                  if (profile.isPublic && pills.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: pills
+                          .map((label) => _QuietPill(label: label))
+                          .toList(growable: false),
+                    ),
+                  ],
+                  if (isIncoming) ...[
+                    const SizedBox(height: 14),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: NexoraColors.primary.withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: NexoraColors.primary.withOpacity(0.35),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '$safeName sent you a connection request',
+                            style: const TextStyle(
+                              color: NexoraColors.textPrimary,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: ElevatedButton(
+                                  onPressed: onConnect,
+                                  child: const Text('Accept'),
+                                ),
+                              ),
+                              if (onDecline != null) ...[
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: OutlinedButton(
+                                    onPressed: onDecline,
+                                    child: const Text('Decline'),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  if (!isIncoming)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: canTapConnect
+                              ? ElevatedButton(
+                                  onPressed: onConnect,
+                                  child: const Text('Connect'),
+                                )
+                              : OutlinedButton(
+                                  onPressed: null,
+                                  child: Text(
+                                    isConnected ? 'Connected' : 'Pending',
+                                  ),
+                                ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: isConnected ? onMessage : null,
+                            icon: Icon(
+                              isConnected
+                                  ? Icons.chat_bubble_outline_rounded
+                                  : Icons.lock_outline_rounded,
+                              size: 18,
+                            ),
+                            label: const Text('Message'),
+                          ),
+                        ),
+                      ],
+                    ),
                 ],
               ),
             ),
+            if (!profile.isPublic)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: NexoraColors.bgSurface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: NexoraColors.borderSubtle),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(
+                        Icons.lock_outline_rounded,
+                        color: NexoraColors.textSecondary,
+                      ),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'This profile is private. '
+                          'Only basic identity is shown.',
+                          style: TextStyle(
+                            color: NexoraColors.textSecondary,
+                            fontSize: 13,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else ...[
+              if (profile.galleryPaths.isNotEmpty) ...[
+                const SizedBox(height: 22),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16),
+                  child: _SectionTitle('Photos'),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 112,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: profile.galleryPaths.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 8),
+                    itemBuilder: (context, index) {
+                      return GestureDetector(
+                        onTap: () => _openReadOnlyLightbox(context, index),
+                        child: Container(
+                          width: 96,
+                          height: 112,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            border:
+                                Border.all(color: NexoraColors.borderSubtle),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: ProfilePhotoView(
+                            source: profile.galleryPaths[index],
+                            fit: BoxFit.cover,
+                            cacheWidth: thumbCacheWidth,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (profile.showBio && profile.bio.isNotEmpty) ...[
+                      const SizedBox(height: 22),
+                      const _SectionTitle('About'),
+                      const SizedBox(height: 8),
+                      Text(
+                        profile.bio,
+                        style: TextStyle(
+                          color: NexoraColors.textPrimary.withOpacity(0.85),
+                          fontSize: 14,
+                          height: 1.45,
+                        ),
+                      ),
+                    ],
+                    ProfilePortfolio(profile: profile),
+                  ],
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
-    ),
     );
   }
 }
@@ -436,100 +437,100 @@ class ProfilePortfolio extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-                  if (profile.skills.isNotEmpty) ...[
-                    const SizedBox(height: 22),
-                    const _SectionTitle('Skills'),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: profile.skills
-                          .map((skill) => _QuietPill(label: skill))
-                          .toList(growable: false),
-                    ),
-                  ],
-                  if (profile.wantedSkills.isNotEmpty) ...[
-                    const SizedBox(height: 22),
-                    const _SectionTitle('Learning'),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [for (final skill in profile.wantedSkills) _QuietPill(label: skill)],
-                    ),
-                  ],
-                  if (uniqueInterests.isNotEmpty) ...[
-                    const SizedBox(height: 22),
-                    const _SectionTitle('Interests'),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: uniqueInterests
-                          .map((interest) => _QuietPill(label: interest))
-                          .toList(growable: false),
-                    ),
-                  ],
-                  if (hasExperience) ...[
-                    const SizedBox(height: 22),
-                    const _SectionTitle('Experience & Education'),
-                    const SizedBox(height: 8),
-                    if (profile.experienceSummary.isNotEmpty) ...[
-                      Text(
-                        profile.experienceSummary,
-                        style: const TextStyle(
-                          color: NexoraColors.textSecondary,
-                          fontSize: 14,
-                          height: 1.45,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                    ],
-                    for (final exp in profile.experiences)
-                      _ExperienceCard(entry: exp),
-                    for (final edu in profile.education)
-                      _EducationCard(entry: edu),
-                  ],
-                  if (visibleProjects.isNotEmpty) ...[
-                    const SizedBox(height: 22),
-                    const _SectionTitle('Projects'),
-                    const SizedBox(height: 8),
-                    for (final project in visibleProjects)
-                      _ProjectCard(
-                        entry: project,
-                        onCopyUrl: (url) => _copyLink(context, url),
-                      ),
-                  ],
-                  if (visibleLinks.isNotEmpty) ...[
-                    const SizedBox(height: 22),
-                    const _SectionTitle('Social Links'),
-                    const SizedBox(height: 8),
-                    const Divider(height: 1),
-                    for (var i = 0; i < visibleLinks.length; i++) ...[
-                      if (i > 0) const Divider(height: 1),
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(
-                          Icons.link_rounded,
-                          color: NexoraColors.textSecondary,
-                        ),
-                        title: Text(visibleLinks[i].label),
-                        subtitle: Text(
-                          '${visibleLinks[i].platform.label}'
-                          ' · ${visibleLinks[i].url}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: const Icon(
-                          Icons.copy_rounded,
-                          size: 16,
-                          color: NexoraColors.textMuted,
-                        ),
-                        onTap: () => _copyLink(context, visibleLinks[i].url),
-                      ),
-                    ],
-                    const Divider(height: 1),
-                  ],
+        if (profile.skills.isNotEmpty) ...[
+          const SizedBox(height: 22),
+          const _SectionTitle('Skills'),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: profile.skills
+                .map((skill) => _QuietPill(label: skill))
+                .toList(growable: false),
+          ),
+        ],
+        if (profile.wantedSkills.isNotEmpty) ...[
+          const SizedBox(height: 22),
+          const _SectionTitle('Learning'),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final skill in profile.wantedSkills) _QuietPill(label: skill)
+            ],
+          ),
+        ],
+        if (uniqueInterests.isNotEmpty) ...[
+          const SizedBox(height: 22),
+          const _SectionTitle('Interests'),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: uniqueInterests
+                .map((interest) => _QuietPill(label: interest))
+                .toList(growable: false),
+          ),
+        ],
+        if (hasExperience) ...[
+          const SizedBox(height: 22),
+          const _SectionTitle('Experience & Education'),
+          const SizedBox(height: 8),
+          if (profile.experienceSummary.isNotEmpty) ...[
+            Text(
+              profile.experienceSummary,
+              style: const TextStyle(
+                color: NexoraColors.textSecondary,
+                fontSize: 14,
+                height: 1.45,
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
+          for (final exp in profile.experiences) _ExperienceCard(entry: exp),
+          for (final edu in profile.education) _EducationCard(entry: edu),
+        ],
+        if (visibleProjects.isNotEmpty) ...[
+          const SizedBox(height: 22),
+          const _SectionTitle('Projects'),
+          const SizedBox(height: 8),
+          for (final project in visibleProjects)
+            _ProjectCard(
+              entry: project,
+              onCopyUrl: (url) => _copyLink(context, url),
+            ),
+        ],
+        if (visibleLinks.isNotEmpty) ...[
+          const SizedBox(height: 22),
+          const _SectionTitle('Social Links'),
+          const SizedBox(height: 8),
+          const Divider(height: 1),
+          for (var i = 0; i < visibleLinks.length; i++) ...[
+            if (i > 0) const Divider(height: 1),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(
+                Icons.link_rounded,
+                color: NexoraColors.textSecondary,
+              ),
+              title: Text(visibleLinks[i].label),
+              subtitle: Text(
+                '${visibleLinks[i].platform.label}'
+                ' · ${visibleLinks[i].url}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: const Icon(
+                Icons.copy_rounded,
+                size: 16,
+                color: NexoraColors.textMuted,
+              ),
+              onTap: () => _copyLink(context, visibleLinks[i].url),
+            ),
+          ],
+          const Divider(height: 1),
+        ],
       ],
     );
   }
@@ -718,9 +719,15 @@ class _ProjectCard extends StatelessWidget {
                 Wrap(
                   children: [
                     if (entry.projectUrl.isNotEmpty)
-                      TextButton.icon(onPressed: () => onCopyUrl(entry.projectUrl), icon: const Icon(Icons.copy, size: 15), label: const Text('Copy project link')),
+                      TextButton.icon(
+                          onPressed: () => onCopyUrl(entry.projectUrl),
+                          icon: const Icon(Icons.copy, size: 15),
+                          label: const Text('Copy project link')),
                     if (entry.repoUrl.isNotEmpty)
-                      TextButton.icon(onPressed: () => onCopyUrl(entry.repoUrl), icon: const Icon(Icons.code, size: 16), label: const Text('Copy repository')),
+                      TextButton.icon(
+                          onPressed: () => onCopyUrl(entry.repoUrl),
+                          icon: const Icon(Icons.code, size: 16),
+                          label: const Text('Copy repository')),
                   ],
                 ),
               if (entry.technologies.isNotEmpty) ...[

@@ -33,18 +33,6 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Format and export the SDK diff
-        run: |
-          dart format lib test
-          git diff -- lib test > "${{ runner.temp }}/nexora-format.patch"
-
-      - name: Export format changes
-        uses: actions/upload-artifact@v4
-        with:
-          name: nexora-format-patch
-          path: ${{ runner.temp }}/nexora-format.patch
-          retention-days: 1
-
       - name: Static analysis
         run: flutter analyze --no-fatal-infos
 

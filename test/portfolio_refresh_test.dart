@@ -15,15 +15,35 @@ const owner = UserProfile(
   skills: ['Flutter'],
   wantedSkills: ['Rust'],
   socialLinks: [
-    SocialLink(id: 'link-1', platform: SocialPlatform.github, label: 'Code', url: 'https://github.com/example'),
-    SocialLink(id: 'link-2', platform: SocialPlatform.website, label: 'Private', url: 'https://example.com', isVisible: false),
+    SocialLink(
+        id: 'link-1',
+        platform: SocialPlatform.github,
+        label: 'Code',
+        url: 'https://github.com/example'),
+    SocialLink(
+        id: 'link-2',
+        platform: SocialPlatform.website,
+        label: 'Private',
+        url: 'https://example.com',
+        isVisible: false),
   ],
   projects: [
-    ProjectEntry(id: 'proj-1', title: 'Signal', repoUrl: 'https://github.com/example/demo'),
+    ProjectEntry(
+        id: 'proj-1',
+        title: 'Signal',
+        repoUrl: 'https://github.com/example/demo'),
     ProjectEntry(id: 'proj-2', title: 'Confidential', isPublic: false),
   ],
-  experiences: [ExperienceEntry(id: 'exp-1', title: 'Designer', organization: 'Studio', startDate: '2023')],
-  education: [EducationEntry(id: 'edu-1', institution: 'College', startYear: '2020')],
+  experiences: [
+    ExperienceEntry(
+        id: 'exp-1',
+        title: 'Designer',
+        organization: 'Studio',
+        startDate: '2023')
+  ],
+  education: [
+    EducationEntry(id: 'edu-1', institution: 'College', startYear: '2020')
+  ],
 );
 
 void main() {
@@ -42,17 +62,29 @@ void main() {
     expect(profileStorageKey(owner.id), matches(RegExp(r'^[a-z0-9_]{1,40}$')));
   });
 
-  testWidgets('portfolio hides private entries and respects switches', (tester) async {
+  testWidgets('portfolio hides private entries and respects switches',
+      (tester) async {
     Future<void> render(UserProfile p) => tester.pumpWidget(
-      MaterialApp(home: Scaffold(body: SingleChildScrollView(child: ProfilePortfolio(profile: p)))),
-    );
+          MaterialApp(
+              home: Scaffold(
+                  body: SingleChildScrollView(
+                      child: ProfilePortfolio(profile: p)))),
+        );
     await render(owner);
-    for (final text in ['Code', 'Designer', 'College', 'Signal', 'Flutter', 'Rust']) {
+    for (final text in [
+      'Code',
+      'Designer',
+      'College',
+      'Signal',
+      'Flutter',
+      'Rust'
+    ]) {
       expect(find.text(text), findsOneWidget);
     }
     expect(find.text('Private'), findsNothing);
     expect(find.text('Confidential'), findsNothing);
-    await render(owner.copyWith(showExperience: false, showSocialLinks: false, showProjects: false));
+    await render(owner.copyWith(
+        showExperience: false, showSocialLinks: false, showProjects: false));
     for (final text in ['Code', 'Designer', 'College', 'Signal']) {
       expect(find.text(text), findsNothing);
     }
@@ -60,9 +92,11 @@ void main() {
     expect(find.text('Flutter'), findsNothing);
   });
 
-  testWidgets('swipe cannot skip onboarding and Next still works', (tester) async {
+  testWidgets('swipe cannot skip onboarding and Next still works',
+      (tester) async {
     var completed = false;
-    await tester.pumpWidget(MaterialApp(home: OnboardingFlowScreen(onComplete: () => completed = true)));
+    await tester.pumpWidget(MaterialApp(
+        home: OnboardingFlowScreen(onComplete: () => completed = true)));
     await tester.drag(find.byType(PageView), const Offset(-700, 0));
     await tester.pumpAndSettle();
     expect(find.text('Discover People'), findsOneWidget);
@@ -72,9 +106,11 @@ void main() {
     expect(completed, isFalse);
   });
 
-  testWidgets('saving skills commits before the parent form closes', (tester) async {
+  testWidgets('saving skills commits before the parent form closes',
+      (tester) async {
     UserProfile? saved;
-    await tester.pumpWidget(MaterialApp(home: EditProfileScreen(
+    await tester.pumpWidget(MaterialApp(
+        home: EditProfileScreen(
       profile: owner,
       onSectionSaved: (value) => saved = value,
     )));
@@ -90,12 +126,15 @@ void main() {
     expect(saved?.projects.length, 2);
   });
 
-  testWidgets('logo exits and reduced motion skips the entrance', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: NexoraEntrance(child: SizedBox())));
+  testWidgets('logo exits and reduced motion skips the entrance',
+      (tester) async {
+    await tester
+        .pumpWidget(const MaterialApp(home: NexoraEntrance(child: SizedBox())));
     expect(find.byType(NexoraLogo), findsOneWidget);
     await tester.pumpAndSettle();
     expect(find.byType(NexoraLogo), findsNothing);
-    await tester.pumpWidget(const MaterialApp(home: MediaQuery(
+    await tester.pumpWidget(const MaterialApp(
+        home: MediaQuery(
       data: MediaQueryData(disableAnimations: true),
       child: NexoraEntrance(child: SizedBox()),
     )));

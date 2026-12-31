@@ -6,7 +6,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../features/profile/domain/user_profile.dart';
 import 'profile_portfolio.dart';
 
-const _profileFields = '*,social_links(*),experiences(*),education(*),projects(*)';
+const _profileFields =
+    '*,social_links(*),experiences(*),education(*),projects(*)';
 
 final RegExp _uuidPattern = RegExp(
   r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-'
@@ -93,7 +94,8 @@ class SupabaseProfileSync {
     final uid = userId.trim();
     if (!isValidUuid(uid)) return null;
     try {
-      final query = client.from('profiles').select(_profileFields).eq('id', uid);
+      final query =
+          client.from('profiles').select(_profileFields).eq('id', uid);
       final row = await query.maybeSingle();
       if (row == null) return null;
 
@@ -144,7 +146,9 @@ class SupabaseProfileSync {
   Future<void> setDiscovery(String uid, bool enabled) async {
     if (client.auth.currentUser?.id != uid) return;
     try {
-      await client.from('profiles').update({'discovery_enabled': enabled}).eq('id', uid);
+      await client
+          .from('profiles')
+          .update({'discovery_enabled': enabled}).eq('id', uid);
     } catch (error) {
       debugPrint('Discovery sync failed: $error');
     }
@@ -194,7 +198,12 @@ class SupabaseProfileSync {
 
     try {
       final sections = portfolioRows(profile);
-      await client.from('profiles').update(payload).eq('id', uid).select('id').single();
+      await client
+          .from('profiles')
+          .update(payload)
+          .eq('id', uid)
+          .select('id')
+          .single();
       for (final table in portfolioTables) {
         final entries = sections[table]!;
         if (entries.isNotEmpty) {
@@ -205,7 +214,11 @@ class SupabaseProfileSync {
             .where((id) => !entries.any((entry) => entry['id'] == id))
             .toList();
         if (obsolete.isNotEmpty) {
-          await client.from(table).delete().eq('user_id', uid).inFilter('id', obsolete);
+          await client
+              .from(table)
+              .delete()
+              .eq('user_id', uid)
+              .inFilter('id', obsolete);
         }
       }
       return true;
@@ -226,7 +239,8 @@ class SupabaseProfileSync {
       Map<String, dynamic>? row;
       final id = fallback.id.trim();
       if (isValidUuid(id)) {
-        final query = client.from('profiles').select(_profileFields).eq('id', id);
+        final query =
+            client.from('profiles').select(_profileFields).eq('id', id);
         row = await query.maybeSingle();
       } else {
         final name = fallback.displayName.trim();
@@ -236,10 +250,13 @@ class SupabaseProfileSync {
             .select(_profileFields)
             .eq('display_name', name)
             .limit(2);
-        if (rows.length == 1 && rows.first['id'] != client.auth.currentUser?.id) {
+        if (rows.length == 1 &&
+            rows.first['id'] != client.auth.currentUser?.id) {
           final handle = (rows.first['handle'] as String? ?? '').trim();
-          if (handle.isNotEmpty && fallback.handle.isNotEmpty &&
-              handle.toLowerCase() != fallback.handle.toLowerCase()) return null;
+          if (handle.isNotEmpty &&
+              fallback.handle.isNotEmpty &&
+              handle.toLowerCase() != fallback.handle.toLowerCase())
+            return null;
           row = rows.first;
         }
       }
