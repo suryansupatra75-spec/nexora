@@ -55,8 +55,8 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void initState() {
     super.initState();
-    final history=widget.networkRepository.messagesWith(widget.member.id);
-    if(history.isNotEmpty)_latest=history.last.id;
+    final history = widget.networkRepository.messagesWith(widget.member.id);
+    if (history.isNotEmpty) _latest = history.last.id;
     widget.networkRepository.markConversationRead(widget.member.id);
     _sub = widget.networkRepository.changes.listen((_) {
       if (!mounted) return;
@@ -114,11 +114,13 @@ class _ChatScreenState extends State<ChatScreen> {
         return;
       }
       if (route == FileRoute.nearby) {
-        setState(()=>_nearbyShare=true);
-        if(!MediaQuery.disableAnimationsOf(context)){
-          await Future<void>.delayed(const Duration(milliseconds:360));
+        setState(() => _nearbyShare = true);
+        if (!MediaQuery.disableAnimationsOf(context)) {
+          await Future<void>.delayed(const Duration(milliseconds: 360));
         }
-        if(!mounted||ModalRoute.of(context)?.isCurrent!=true||repo.blockedUserIds.contains(widget.member.id))return;
+        if (!mounted ||
+            ModalRoute.of(context)?.isCurrent != true ||
+            repo.blockedUserIds.contains(widget.member.id)) return;
         await openQuickShare();
         return;
       }
@@ -150,7 +152,12 @@ class _ChatScreenState extends State<ChatScreen> {
         );
       }
     } finally {
-      if (mounted) setState(() { _sending = false; _nearbyShare=false; });
+      if (mounted) {
+        setState(() {
+          _sending = false;
+          _nearbyShare = false;
+        });
+      }
     }
   }
 
@@ -179,7 +186,12 @@ class _ChatScreenState extends State<ChatScreen> {
     try {
       await _deliver(message);
     } finally {
-      if (mounted) setState(() { _sending = false; _nearbyShare=false; });
+      if (mounted) {
+        setState(() {
+          _sending = false;
+          _nearbyShare = false;
+        });
+      }
     }
   }
 
@@ -204,7 +216,12 @@ class _ChatScreenState extends State<ChatScreen> {
     } catch (_) {
       if (mounted) setState(() => _error = 'Could not send message right now.');
     } finally {
-      if (mounted) setState(() { _sending = false; _nearbyShare=false; });
+      if (mounted) {
+        setState(() {
+          _sending = false;
+          _nearbyShare = false;
+        });
+      }
     }
   }
 
@@ -346,103 +363,109 @@ class _ChatScreenState extends State<ChatScreen> {
                               ? (_deliveryStatus[msg.id] ?? msg.delivery)
                               : '';
                           final statusLabel = _statusLabelFor(statusKey);
-                          if(index==0&&_latest!=msg.id){
-                            _latest=msg.id;
-                            _revealing=msg.id;
+                          if (index == 0 && _latest != msg.id) {
+                            _latest = msg.id;
+                            _revealing = msg.id;
                           }
                           return Reveal(
-                            key:ValueKey(msg.id),
-                            active:_revealing==msg.id && index==0,
-                            from:Offset(isMine ? .09 : -.09,.15),
-                            child:Align(
-                            alignment: isMine
-                                ? Alignment.centerRight
-                                : Alignment.centerLeft,
-                            child: Column(
-                              crossAxisAlignment: isMine
-                                  ? CrossAxisAlignment.end
-                                  : CrossAxisAlignment.start,
-                              children: [
-                                Container(
-                                  margin: EdgeInsets.only(
-                                    bottom: statusLabel.isNotEmpty ? 2 : 10,
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 10,
-                                  ),
-                                  constraints: const BoxConstraints(
-                                    maxWidth: 280,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: isMine
-                                        ? NexoraColors.primary
-                                        : NexoraColors.bgSurface,
-                                    borderRadius: BorderRadius.only(
-                                      topLeft: const Radius.circular(16),
-                                      topRight: const Radius.circular(16),
-                                      bottomLeft:
-                                          Radius.circular(isMine ? 16 : 4),
-                                      bottomRight:
-                                          Radius.circular(isMine ? 4 : 16),
+                            key: ValueKey(msg.id),
+                            active: _revealing == msg.id && index == 0,
+                            from: Offset(isMine ? .09 : -.09, .15),
+                            child: Align(
+                              alignment: isMine
+                                  ? Alignment.centerRight
+                                  : Alignment.centerLeft,
+                              child: Column(
+                                crossAxisAlignment: isMine
+                                    ? CrossAxisAlignment.end
+                                    : CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    margin: EdgeInsets.only(
+                                      bottom: statusLabel.isNotEmpty ? 2 : 10,
                                     ),
-                                    border: isMine
-                                        ? null
-                                        : Border.all(
-                                            color: NexoraColors.borderSubtle,
-                                          ),
-                                  ),
-                                  child: file != null
-                                      ? AttachmentBubble(
-                                          file: file,
-                                          color: isMine
-                                              ? NexoraColors.bgSurface
-                                              : NexoraColors.textPrimary,
-                                        )
-                                      : Text(
-                                          msg.body,
-                                          style: TextStyle(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 10,
+                                    ),
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 280,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: isMine
+                                          ? NexoraColors.primary
+                                          : NexoraColors.bgSurface,
+                                      borderRadius: BorderRadius.only(
+                                        topLeft: const Radius.circular(16),
+                                        topRight: const Radius.circular(16),
+                                        bottomLeft:
+                                            Radius.circular(isMine ? 16 : 4),
+                                        bottomRight:
+                                            Radius.circular(isMine ? 4 : 16),
+                                      ),
+                                      border: isMine
+                                          ? null
+                                          : Border.all(
+                                              color: NexoraColors.borderSubtle,
+                                            ),
+                                    ),
+                                    child: file != null
+                                        ? AttachmentBubble(
+                                            file: file,
                                             color: isMine
                                                 ? NexoraColors.bgSurface
                                                 : NexoraColors.textPrimary,
-                                            fontSize: 15,
-                                            height: 1.42,
+                                          )
+                                        : Text(
+                                            msg.body,
+                                            style: TextStyle(
+                                              color: isMine
+                                                  ? NexoraColors.bgSurface
+                                                  : NexoraColors.textPrimary,
+                                              fontSize: 15,
+                                              height: 1.42,
+                                            ),
                                           ),
-                                        ),
-                                ),
-                                if (const ['failed', 'offline', 'paused']
-                                    .contains(statusKey))
-                                  TextButton.icon(
-                                    onPressed:
-                                        _sending ? null : () => _retry(msg),
-                                    icon: const Icon(
-                                      Icons.refresh_rounded,
-                                      size: 16,
-                                    ),
-                                    label: const Text('Retry send'),
                                   ),
-                                if (statusLabel.isNotEmpty)
-                                  Padding(
-                                    padding: const EdgeInsets.only(bottom: 10),
-                                    child: Text(
-                                      statusLabel,
-                                      style: TextStyle(
-                                        color: (statusKey == 'delivered' ||
-                                                statusKey == 'delivered_online')
-                                            ? NexoraColors.textMuted
-                                            : NexoraColors.warning,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w500,
+                                  if (const ['failed', 'offline', 'paused']
+                                      .contains(statusKey))
+                                    TextButton.icon(
+                                      onPressed:
+                                          _sending ? null : () => _retry(msg),
+                                      icon: const Icon(
+                                        Icons.refresh_rounded,
+                                        size: 16,
+                                      ),
+                                      label: const Text('Retry send'),
+                                    ),
+                                  if (statusLabel.isNotEmpty)
+                                    Padding(
+                                      padding:
+                                          const EdgeInsets.only(bottom: 10),
+                                      child: Text(
+                                        statusLabel,
+                                        style: TextStyle(
+                                          color: (statusKey == 'delivered' ||
+                                                  statusKey ==
+                                                      'delivered_online')
+                                              ? NexoraColors.textMuted
+                                              : NexoraColors.warning,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w500,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),);
+                          );
                         },
                       ),
           ),
-          if (_nearbyShare) const NearbyHandoff() else if (_sending) const LinearProgressIndicator(minHeight: 2),
+          if (_nearbyShare)
+            const NearbyHandoff()
+          else if (_sending)
+            const LinearProgressIndicator(minHeight: 2),
           if (_error != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -482,17 +505,32 @@ class _ChatScreenState extends State<ChatScreen> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    PressFeedback(child:IconButton.filled(
-                      onPressed: _sending ? null : _send,
-                      style: IconButton.styleFrom(
-                        backgroundColor: NexoraColors.primary,
-                        foregroundColor: NexoraColors.bgSurface,
-                        minimumSize: const Size(48, 48),
+                    PressFeedback(
+                      child: IconButton.filled(
+                        onPressed: _sending ? null : _send,
+                        style: IconButton.styleFrom(
+                          backgroundColor: NexoraColors.primary,
+                          foregroundColor: NexoraColors.bgSurface,
+                          minimumSize: const Size(48, 48),
+                        ),
+                        icon: AnimatedSwitcher(
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 180),
+                          transitionBuilder: (child, animation) =>
+                              ScaleTransition(scale: animation, child: child),
+                          child: _sending
+                              ? const Icon(
+                                  Icons.more_horiz,
+                                  key: ValueKey('working'),
+                                )
+                              : const Icon(
+                                  Icons.send_rounded,
+                                  key: ValueKey('ready'),
+                                ),
+                        ),
                       ),
-                      icon: AnimatedSwitcher(duration:MediaQuery.disableAnimationsOf(context)?Duration.zero:const Duration(milliseconds:180),
-                      transitionBuilder:(child,animation)=>ScaleTransition(scale:animation,child:child),
-                      child:_sending?const Icon(Icons.more_horiz,key:ValueKey('working')):const Icon(Icons.send_rounded,key:ValueKey('ready'))),
-                    ),),
+                    ),
                   ],
                 ),
               ),

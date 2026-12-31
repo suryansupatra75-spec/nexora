@@ -142,7 +142,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     try {
       if (accept) {
         await repo.acceptRequest(member.id);
-        if(mounted)celebrateConnection(context);
+        if (mounted) celebrateConnection(context);
       } else {
         await repo.declineRequest(member.id);
       }

@@ -683,7 +683,13 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         onRefresh: _refresh,
         child: TabReveal(
           index: _selectedIndex,
-          child: IndexedStack(index: _selectedIndex, children: [for(var i=0;i<screens.length;i++) TickerMode(enabled:i==_selectedIndex,child:screens[i])]),
+          child: IndexedStack(
+            index: _selectedIndex,
+            children: [
+              for (var i = 0; i < screens.length; i++)
+                TickerMode(enabled: i == _selectedIndex, child: screens[i]),
+            ],
+          ),
         ),
       ),
       bottomNavigationBar: SafeArea(

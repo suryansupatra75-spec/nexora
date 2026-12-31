@@ -346,7 +346,9 @@ class NearbyScreenState extends State<NearbyScreen>
         );
       }
       if (mounted) {
-        if(after==ConnectionStatus.accepted && before!=after)celebrateConnection(context);
+        if (after == ConnectionStatus.accepted && before != after) {
+          celebrateConnection(context);
+        }
         final updated = repo.memberById(profile.id);
         final msg = after == ConnectionStatus.accepted
             ? (delivery == 'delivered'

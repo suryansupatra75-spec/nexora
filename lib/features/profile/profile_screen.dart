@@ -476,19 +476,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       onTap: () => _copyHandle(context),
                     ),
                     ActionChip(
-                      avatar:const Icon(Icons.palette_outlined,size:17),
-                      label:const Text('Frame'),
-                      onPressed:() async {
-                        final next=await chooseFrame(context,profile.avatarStyle,safeName,profile.avatarUrl);
-                        if(!mounted||next==null||next==_profile.avatarStyle)return;
-                        widget.onProfileChanged(_profile.copyWith(avatarStyle:next));
+                      avatar: const Icon(Icons.palette_outlined, size: 17),
+                      label: const Text('Frame'),
+                      onPressed: () async {
+                        final next = await chooseFrame(
+                          context,
+                          profile.avatarStyle,
+                          safeName,
+                          profile.avatarUrl,
+                        );
+                        if (!mounted ||
+                            next == null ||
+                            next == _profile.avatarStyle) return;
+                        widget.onProfileChanged(
+                          _profile.copyWith(avatarStyle: next),
+                        );
                       },
                     ),
                     if (profile.availabilityTag.isNotEmpty)
                       _QuietTag(label: profile.availabilityTag),
                   ],
                 ),
-                ConnectionBadge(id:profile.id,localCount:widget.networkRepository?.acceptedConnections.length??0),
+                ConnectionBadge(
+                  id: profile.id,
+                  localCount:
+                      widget.networkRepository?.acceptedConnections.length ?? 0,
+                ),
                 if (profile.headline.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Text(
@@ -910,8 +923,8 @@ class _ProfileHeroHeader extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                     child: FramedPortrait(
-                      style:profile.avatarStyle,
-                      onManage:onManageMedia,
+                      style: profile.avatarStyle,
+                      onManage: onManageMedia,
                       name: safeName,
                       source: profile.avatarUrl,
                     ),

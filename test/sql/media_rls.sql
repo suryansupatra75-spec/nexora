@@ -26,6 +26,7 @@ grant select,insert,delete on storage.objects to authenticated;
 \i supabase/migrations/20261230113800_profile_storage_and_fields.sql
 \i supabase/migrations/20261231000001_profile_posts.sql
 \i supabase/migrations/20261231130000_chat_files.sql
+\i supabase/migrations/20261231182349_profile_frames_and_connection_levels.sql
 grant select on public.profiles, public.messages to authenticated;
 grant insert on public.messages to authenticated;
 \set a '11111111-1111-4111-8111-111111111111'
@@ -35,12 +36,16 @@ insert into auth.users(id) values (:'a'),(:'b'),(:'c');
 insert into public.connections(requester_id,addressee_id,status) values (:'a',:'b','accepted');
 set local role authenticated;
 set local test.user_id = :'a';
+do $$ begin
+  assert public.connection_total(auth.uid())=1, 'Incorrect owner level';
+end $$;
 insert into storage.objects values ('chat-files', :'a'||'/'||:'b'||'/'||gen_random_uuid()),
   ('profile-posts', :'a'||'/'||gen_random_uuid()||'.jpg');
 insert into public.messages(sender_id,recipient_id,body) values (:'a',:'b','Hello');
 do $$ begin assert (select count(*) from storage.objects)=2, 'Owner cannot see both files'; end $$;
 set local test.user_id = :'b';
 do $$ begin
+  assert public.connection_total('11111111-1111-4111-8111-111111111111')=1, 'Peer badge missing';
   assert (select count(*) from storage.objects)=2,'Connected reader denied';
   assert (select count(*) from public.messages)=1,'Message missing';
   begin
@@ -50,6 +55,7 @@ do $$ begin
 end $$;
 set local test.user_id = :'c';
 do $$ begin
+  assert public.connection_total('11111111-1111-4111-8111-111111111111') is null, 'Badge exposed to stranger';
   assert (select count(*) from storage.objects)=0, 'Stranger can see files';
   assert (select count(*) from public.messages)=0, 'Stranger can see messages';
 end $$;
@@ -58,6 +64,8 @@ insert into public.blocks(blocker_id,blocked_id) values (:'a',:'b');
 set local role authenticated;
 set local test.user_id = :'b';
 do $$ begin
+  assert public.connection_total('11111111-1111-4111-8111-111111111111') is null, 'Badge exposed after block';
+  assert public.connection_total(auth.uid())=0, 'Blocked peer counted';
   assert (select count(*) from storage.objects)=0, 'Block failed to revoke access';
 end $$;
 rollback;

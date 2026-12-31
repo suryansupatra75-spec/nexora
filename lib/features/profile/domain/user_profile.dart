@@ -320,7 +320,9 @@ class UserProfile {
       availabilityTag: asString(json['availabilityTag']),
       headline: asString(json['headline']),
       bio: asString(json['bio']),
-      avatarStyle: json['avatarStyle'] is String ? json['avatarStyle'] as String : 'plain',
+      avatarStyle: json['avatarStyle'] is String
+          ? json['avatarStyle'] as String
+          : 'plain',
       avatarUrl: asNullableString(json['avatarUrl']),
       coverUrl: asNullableString(json['coverUrl']),
       galleryPaths: strList(json['galleryPaths']),

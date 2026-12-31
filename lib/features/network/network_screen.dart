@@ -185,7 +185,10 @@ class _NetworkScreenState extends State<NetworkScreen> {
     setState(() => _busyMemberIds.add(member.id));
     try {
       await widget.networkRepository.acceptRequest(member.id);
-      if (mounted) { celebrateConnection(context); setState(() => _showRequests = false); }
+      if (mounted) {
+        celebrateConnection(context);
+        setState(() => _showRequests = false);
+      }
       String outcome = 'peer_not_live';
       final ble = widget.bleService;
       final me = widget.currentProfile;

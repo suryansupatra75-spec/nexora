@@ -179,12 +179,12 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                           final thumb = widget.latestThumbnail?.call();
                           final photo = profile.avatarUrl;
                           final hd = photo?.startsWith('https://') ?? false;
-                          return FramedPortrait(style:profile.avatarStyle,
+                          return FramedPortrait(
+                            style: profile.avatarStyle,
                             name: safeName,
                             source: hd ? photo : thumb ?? photo,
                             thumbnail: thumb,
                             size: 80,
-
                           );
                         },
                       ),
@@ -218,7 +218,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                       fontSize: 13,
                     ),
                   ),
-                  if(profile.isPublic && (isConnected||widget.localPreview))ConnectionBadge(id:profile.id,direct:isConnected),
+                  if (profile.isPublic && (isConnected || widget.localPreview))
+                    ConnectionBadge(id: profile.id, direct: isConnected),
                   if (profile.isPublic && profile.headline.isNotEmpty) ...[
                     const SizedBox(height: 6),
                     Text(
