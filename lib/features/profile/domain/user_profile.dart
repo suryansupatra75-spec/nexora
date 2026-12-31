@@ -59,6 +59,7 @@ class UserProfile {
     this.availabilityTag = '',
     this.headline = '',
     this.bio = '',
+    this.avatarStyle = 'plain',
     this.avatarUrl,
     this.coverUrl,
     this.galleryPaths = const [],
@@ -89,6 +90,7 @@ class UserProfile {
   final String availabilityTag;
   final String headline;
   final String bio;
+  final String avatarStyle;
   final String? avatarUrl;
   final String? coverUrl;
   final List<String> galleryPaths;
@@ -202,6 +204,7 @@ class UserProfile {
       'availabilityTag': availabilityTag,
       'headline': headline,
       'bio': bio,
+      'avatarStyle': avatarStyle,
       'avatarUrl': avatarUrl,
       'coverUrl': coverUrl,
       'galleryPaths': galleryPaths,
@@ -317,6 +320,7 @@ class UserProfile {
       availabilityTag: asString(json['availabilityTag']),
       headline: asString(json['headline']),
       bio: asString(json['bio']),
+      avatarStyle: json['avatarStyle'] is String ? json['avatarStyle'] as String : 'plain',
       avatarUrl: asNullableString(json['avatarUrl']),
       coverUrl: asNullableString(json['coverUrl']),
       galleryPaths: strList(json['galleryPaths']),
@@ -349,6 +353,7 @@ class UserProfile {
     String? availabilityTag,
     String? headline,
     String? bio,
+    String? avatarStyle,
     String? avatarUrl,
     bool clearAvatarUrl = false,
     String? coverUrl,
@@ -381,6 +386,7 @@ class UserProfile {
       availabilityTag: availabilityTag ?? this.availabilityTag,
       headline: headline ?? this.headline,
       bio: bio ?? this.bio,
+      avatarStyle: avatarStyle ?? this.avatarStyle,
       avatarUrl: clearAvatarUrl ? null : (avatarUrl ?? this.avatarUrl),
       coverUrl: clearCoverUrl ? null : (coverUrl ?? this.coverUrl),
       galleryPaths: galleryPaths ?? this.galleryPaths,

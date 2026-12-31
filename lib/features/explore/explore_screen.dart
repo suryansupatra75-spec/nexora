@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../core/widgets/micro_motion.dart';
 
 import '../../core/theme/nexora_colors.dart';
 import '../../core/widgets/state_cards.dart';
@@ -489,7 +490,7 @@ class _OpportunityCard extends StatelessWidget {
     final bookmarkColor =
         isSaved ? NexoraColors.primary : NexoraColors.textMuted;
 
-    return Material(
+    return PressFeedback(child:Material(
       color: NexoraColors.bgSurface,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
@@ -545,7 +546,7 @@ class _OpportunityCard extends StatelessWidget {
                       minWidth: 36,
                       minHeight: 36,
                     ),
-                    icon: Icon(bookmarkIcon, size: 20, color: bookmarkColor),
+                    icon:AnimatedSwitcher(duration:MediaQuery.disableAnimationsOf(context)?Duration.zero:const Duration(milliseconds:200),child:Icon(bookmarkIcon,key:ValueKey(isSaved),size:20,color:bookmarkColor)),
                   ),
                 ],
               ),
@@ -562,10 +563,9 @@ class _OpportunityCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 5),
-              Text(
-                opp.description,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+              ExpandableCopy(
+                key:ValueKey(opp.id),
+                text:opp.description,
                 style: const TextStyle(
                   color: NexoraColors.textSecondary,
                   fontSize: 13,
@@ -679,6 +679,6 @@ class _OpportunityCard extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ),    );
   }
 }

@@ -114,6 +114,7 @@ class SupabaseProfileSync {
             remoteAvail.isNotEmpty ? remoteAvail : fallback.availabilityTag,
         headline: (row['headline'] as String?) ?? fallback.headline,
         bio: (row['bio'] as String?) ?? fallback.bio,
+        avatarStyle: row['avatar_style'] as String? ?? fallback.avatarStyle,
         avatarUrl: _pickHttps(row['avatar_url'], fallback.avatarUrl),
         clearAvatarUrl: row['avatar_url'] == null &&
             (fallback.avatarUrl?.startsWith('https://') ?? false),
@@ -176,6 +177,7 @@ class SupabaseProfileSync {
     final payload = <String, dynamic>{
       'display_name': profile.displayName.trim(),
       'handle': profile.handle.trim(),
+      'avatar_style': profile.avatarStyle,
       'availability_tag': profile.availabilityTag.trim(),
       'headline': profile.headline.trim(),
       'bio': profile.bio.trim(),
@@ -293,6 +295,7 @@ class SupabaseProfileSync {
         showExperience: row['show_experience'] == true,
         showProjects: row['show_projects'] == true,
         showSocialLinks: row['show_social_links'] == true,
+        avatarStyle: row['avatar_style'] as String? ?? fallback.avatarStyle,
         avatarUrl: _pickHttps(row['avatar_url'], fallback.avatarUrl),
         clearAvatarUrl: row['avatar_url'] == null &&
             (fallback.avatarUrl?.startsWith('https://') ?? false),

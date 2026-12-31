@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import '../../../core/widgets/micro_motion.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
@@ -243,7 +244,7 @@ class _ProfilePostsState extends State<ProfilePosts> {
               return const Icon(Icons.broken_image_outlined);
             }
             if (!snapshot.hasData) {
-              return const Center(child: CircularProgressIndicator());
+              return const ShimmerBlock();
             }
             final data = snapshot.data!;
             return InkWell(
@@ -314,7 +315,7 @@ class _ProfilePostsState extends State<ProfilePosts> {
                 ),
             ],
           ),
-          if (_busy) const LinearProgressIndicator(),
+          if (_busy) const ShimmerBlock(),
           if (!_ready)
             const Text('Posts need a linked online profile.')
           else if (_failed)

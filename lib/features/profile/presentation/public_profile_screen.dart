@@ -12,6 +12,7 @@ import '../domain/user_profile.dart';
 import 'photo_gallery_lightbox.dart';
 import 'profile_photo_view.dart';
 import 'profile_posts.dart';
+import 'profile_identity.dart';
 
 /// Screen 07 — Public User Profile.
 /// Never exposes private emails, phone numbers, hidden links, or location.
@@ -178,12 +179,12 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                           final thumb = widget.latestThumbnail?.call();
                           final photo = profile.avatarUrl;
                           final hd = photo?.startsWith('https://') ?? false;
-                          return ProfileAvatar(
+                          return FramedPortrait(style:profile.avatarStyle,
                             name: safeName,
                             source: hd ? photo : thumb ?? photo,
                             thumbnail: thumb,
                             size: 80,
-                            fontSize: 28,
+
                           );
                         },
                       ),
@@ -217,6 +218,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                       fontSize: 13,
                     ),
                   ),
+                  if(profile.isPublic && (isConnected||widget.localPreview))ConnectionBadge(id:profile.id,direct:isConnected),
                   if (profile.isPublic && profile.headline.isNotEmpty) ...[
                     const SizedBox(height: 6),
                     Text(

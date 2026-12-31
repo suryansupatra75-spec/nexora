@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../core/widgets/micro_motion.dart';
 import 'package:nexora/core/widgets/nexora_refresh.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthUser;
 
@@ -334,6 +335,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         ephemeralId: action.senderEphemeralId,
       );
       if (mounted) {
+        celebrateConnection(context);
         TopNotificationOrb.show(
           context,
           title: name,
@@ -681,7 +683,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         onRefresh: _refresh,
         child: TabReveal(
           index: _selectedIndex,
-          child: IndexedStack(index: _selectedIndex, children: screens),
+          child: IndexedStack(index: _selectedIndex, children: [for(var i=0;i<screens.length;i++) TickerMode(enabled:i==_selectedIndex,child:screens[i])]),
         ),
       ),
       bottomNavigationBar: SafeArea(

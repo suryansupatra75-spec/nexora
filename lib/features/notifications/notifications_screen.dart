@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../core/widgets/micro_motion.dart';
 import 'package:nexora/core/widgets/nexora_refresh.dart';
 
 import '../../core/ble/ble_service.dart';
@@ -141,6 +142,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     try {
       if (accept) {
         await repo.acceptRequest(member.id);
+        if(mounted)celebrateConnection(context);
       } else {
         await repo.declineRequest(member.id);
       }

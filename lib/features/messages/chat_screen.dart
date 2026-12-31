@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../core/widgets/micro_motion.dart';
 
 import '../../core/ble/ble_service.dart';
 import '../../core/config/supabase_config.dart';
@@ -44,6 +45,9 @@ class _ChatScreenState extends State<ChatScreen> {
   String? _error;
   bool _sending = false;
   bool _choosing = false;
+  bool _nearbyShare = false;
+  String? _latest;
+  String? _revealing;
 
   ConnectionMember get _liveMember =>
       widget.networkRepository.memberById(widget.member.id) ?? widget.member;
@@ -51,6 +55,8 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void initState() {
     super.initState();
+    final history=widget.networkRepository.messagesWith(widget.member.id);
+    if(history.isNotEmpty)_latest=history.last.id;
     widget.networkRepository.markConversationRead(widget.member.id);
     _sub = widget.networkRepository.changes.listen((_) {
       if (!mounted) return;
@@ -108,6 +114,11 @@ class _ChatScreenState extends State<ChatScreen> {
         return;
       }
       if (route == FileRoute.nearby) {
+        setState(()=>_nearbyShare=true);
+        if(!MediaQuery.disableAnimationsOf(context)){
+          await Future<void>.delayed(const Duration(milliseconds:360));
+        }
+        if(!mounted||ModalRoute.of(context)?.isCurrent!=true||repo.blockedUserIds.contains(widget.member.id))return;
         await openQuickShare();
         return;
       }
@@ -139,7 +150,7 @@ class _ChatScreenState extends State<ChatScreen> {
         );
       }
     } finally {
-      if (mounted) setState(() => _sending = false);
+      if (mounted) setState(() { _sending = false; _nearbyShare=false; });
     }
   }
 
@@ -168,7 +179,7 @@ class _ChatScreenState extends State<ChatScreen> {
     try {
       await _deliver(message);
     } finally {
-      if (mounted) setState(() => _sending = false);
+      if (mounted) setState(() { _sending = false; _nearbyShare=false; });
     }
   }
 
@@ -193,7 +204,7 @@ class _ChatScreenState extends State<ChatScreen> {
     } catch (_) {
       if (mounted) setState(() => _error = 'Could not send message right now.');
     } finally {
-      if (mounted) setState(() => _sending = false);
+      if (mounted) setState(() { _sending = false; _nearbyShare=false; });
     }
   }
 
@@ -335,8 +346,15 @@ class _ChatScreenState extends State<ChatScreen> {
                               ? (_deliveryStatus[msg.id] ?? msg.delivery)
                               : '';
                           final statusLabel = _statusLabelFor(statusKey);
-                          return Align(
-                            key: ValueKey(msg.id),
+                          if(index==0&&_latest!=msg.id){
+                            _latest=msg.id;
+                            _revealing=msg.id;
+                          }
+                          return Reveal(
+                            key:ValueKey(msg.id),
+                            active:_revealing==msg.id && index==0,
+                            from:Offset(isMine ? .09 : -.09,.15),
+                            child:Align(
                             alignment: isMine
                                 ? Alignment.centerRight
                                 : Alignment.centerLeft,
@@ -420,11 +438,11 @@ class _ChatScreenState extends State<ChatScreen> {
                                   ),
                               ],
                             ),
-                          );
+                          ),);
                         },
                       ),
           ),
-          if (_sending) const LinearProgressIndicator(minHeight: 2),
+          if (_nearbyShare) const NearbyHandoff() else if (_sending) const LinearProgressIndicator(minHeight: 2),
           if (_error != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -464,15 +482,17 @@ class _ChatScreenState extends State<ChatScreen> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    IconButton.filled(
+                    PressFeedback(child:IconButton.filled(
                       onPressed: _sending ? null : _send,
                       style: IconButton.styleFrom(
                         backgroundColor: NexoraColors.primary,
                         foregroundColor: NexoraColors.bgSurface,
                         minimumSize: const Size(48, 48),
                       ),
-                      icon: const Icon(Icons.send_rounded),
-                    ),
+                      icon: AnimatedSwitcher(duration:MediaQuery.disableAnimationsOf(context)?Duration.zero:const Duration(milliseconds:180),
+                      transitionBuilder:(child,animation)=>ScaleTransition(scale:animation,child:child),
+                      child:_sending?const Icon(Icons.more_horiz,key:ValueKey('working')):const Icon(Icons.send_rounded,key:ValueKey('ready'))),
+                    ),),
                   ],
                 ),
               ),

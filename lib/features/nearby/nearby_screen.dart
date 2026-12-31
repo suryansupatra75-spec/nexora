@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../core/widgets/micro_motion.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/ble/ble_models.dart';
@@ -345,6 +346,7 @@ class NearbyScreenState extends State<NearbyScreen>
         );
       }
       if (mounted) {
+        if(after==ConnectionStatus.accepted && before!=after)celebrateConnection(context);
         final updated = repo.memberById(profile.id);
         final msg = after == ConnectionStatus.accepted
             ? (delivery == 'delivered'

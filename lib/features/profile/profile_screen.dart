@@ -17,6 +17,7 @@ import 'presentation/privacy_settings_screen.dart';
 import 'presentation/profile_media_screen.dart';
 import 'presentation/profile_photo_view.dart';
 import 'presentation/profile_posts.dart';
+import 'presentation/profile_identity.dart';
 import 'presentation/public_profile_screen.dart';
 import 'presentation/settings_screen.dart';
 
@@ -474,10 +475,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       handle: handle,
                       onTap: () => _copyHandle(context),
                     ),
+                    ActionChip(
+                      avatar:const Icon(Icons.palette_outlined,size:17),
+                      label:const Text('Frame'),
+                      onPressed:() async {
+                        final next=await chooseFrame(context,profile.avatarStyle,safeName,profile.avatarUrl);
+                        if(!mounted||next==null||next==_profile.avatarStyle)return;
+                        widget.onProfileChanged(_profile.copyWith(avatarStyle:next));
+                      },
+                    ),
                     if (profile.availabilityTag.isNotEmpty)
                       _QuietTag(label: profile.availabilityTag),
                   ],
                 ),
+                ConnectionBadge(id:profile.id,localCount:widget.networkRepository?.acceptedConnections.length??0),
                 if (profile.headline.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Text(
@@ -898,11 +909,11 @@ class _ProfileHeroHeader extends StatelessWidget {
                       color: NexoraColors.bgCanvas,
                       shape: BoxShape.circle,
                     ),
-                    child: ProfileAvatar(
+                    child: FramedPortrait(
+                      style:profile.avatarStyle,
+                      onManage:onManageMedia,
                       name: safeName,
                       source: profile.avatarUrl,
-                      size: 80,
-                      fontSize: 28,
                     ),
                   ),
                   Positioned(
