@@ -9,6 +9,7 @@ import '../core/config/supabase_config.dart';
 import '../core/media/media_picker_service.dart';
 import '../core/storage/local_store.dart';
 import '../core/supabase/supabase_profile_sync.dart';
+import '../core/theme/nexora_colors.dart';
 import '../core/widgets/top_notification_orb.dart';
 import '../features/auth/domain/auth_models.dart';
 import '../features/explore/domain/explore_models.dart';
@@ -468,13 +469,16 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         child: Container(
           margin: const EdgeInsets.fromLTRB(12, 4, 12, 10),
           decoration: BoxDecoration(
-            color: const Color(0xFF0C1322),
+            color: NexoraColors.bgSurface.withOpacity(0.95),
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: const Color(0xFF1E293B)),
+            border: Border.all(
+              color: Colors.white.withOpacity(0.55),
+              width: 1.2,
+            ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.45),
-                blurRadius: 18,
+                color: Colors.black.withOpacity(0.16),
+                blurRadius: 16,
                 offset: const Offset(0, 6),
               ),
             ],

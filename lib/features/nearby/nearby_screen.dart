@@ -976,19 +976,12 @@ class _NearbyScreenState extends State<NearbyScreen> {
           Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFF0E1B3B),
-                  NexoraColors.bgSurface,
-                  Color(0xFF141132),
-                ],
-              ),
+              color: NexoraColors.bgSurface,
               border: Border.all(
                 color: isActive
-                    ? NexoraColors.primary.withOpacity(0.45)
-                    : NexoraColors.borderSubtle,
+                    ? NexoraColors.primary
+                    : Colors.white.withOpacity(0.5),
+                width: isActive ? 1.5 : 1.0,
               ),
             ),
             child: Stack(
@@ -1000,7 +993,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
                     child: Text(
                       'NEARBY',
                       style: TextStyle(
-                        color: Color(0x0DFFFFFF),
+                        color: Color(0x140D0D0D),
                         fontSize: 72,
                         fontWeight: FontWeight.w900,
                         letterSpacing: -3.0,
@@ -1148,18 +1141,22 @@ class _NearbyScreenState extends State<NearbyScreen> {
                                               ? 'Pause Discovery'
                                               : 'Start Discovery',
                                           textAlign: TextAlign.center,
-                                          style: const TextStyle(
-                                            color: Colors.white,
+                                          style: TextStyle(
+                                            color: isActive
+                                                ? NexoraColors.textPrimary
+                                                : NexoraColors.bgCanvas,
                                             fontSize: 14,
-                                            fontWeight: FontWeight.w700,
+                                            fontWeight: FontWeight.w800,
                                           ),
                                         ),
                                       ),
-                                      const SizedBox(
+                                      SizedBox(
                                         width: 34,
                                         child: Icon(
                                           Icons.arrow_forward_rounded,
-                                          color: Colors.white,
+                                          color: isActive
+                                              ? NexoraColors.textPrimary
+                                              : NexoraColors.bgCanvas,
                                           size: 18,
                                         ),
                                       ),
