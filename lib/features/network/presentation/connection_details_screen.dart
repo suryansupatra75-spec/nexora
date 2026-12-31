@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nexora/core/widgets/nexora_refresh.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 
 import '../../../core/config/supabase_config.dart';
@@ -113,9 +114,7 @@ class _ConnectionDetailsScreenState extends State<ConnectionDetailsScreen> {
               ),
             ],
           ),
-          body: RefreshIndicator(
-            color: NexoraColors.primary,
-            backgroundColor: NexoraColors.accent,
+          body: NexoraRefresh(
             onRefresh: _refresh,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),

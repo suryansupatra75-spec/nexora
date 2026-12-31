@@ -108,6 +108,13 @@ class MethodChannelBleService implements BleService {
     );
   }
 
+  Future<void> refreshPreviews(Iterable<String> tokens) async {
+    await _methodChannel.invokeMethod<bool>(
+      'refreshPreviews',
+      {'tokens': tokens.take(12).toList()},
+    );
+  }
+
   @override
   Future<void> clearPeerAvatars() async {
     await _methodChannel.invokeMethod<bool>('clearPeerAvatars');

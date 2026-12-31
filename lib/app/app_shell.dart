@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:nexora/core/widgets/nexora_refresh.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthUser;
 
+import '../core/ble/avatar_source.dart';
 import '../core/ble/ble_models.dart';
 import '../core/ble/ble_service.dart';
 import '../core/config/supabase_config.dart';
@@ -63,6 +65,15 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
   StreamSubscription<void>? _networkSub;
   Timer? _autoPauseTimer;
   final _nearby = GlobalKey<NearbyScreenState>();
+  final _avatarSource = AvatarSource();
+
+  Future<void> _prepareAvatar(String? source) async {
+    try {
+      await _avatarSource.prepare(source, widget.user.id, widget.bleService.updateLocalAvatar);
+    } catch (_) {
+      // A profile photo must not block scanning.
+    }
+  }
   final _removed = <String, Set<String>>{};
   bool _dirty = false;
   int _revision = 0;
@@ -72,6 +83,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         profileStorageKey(widget.user.id),
         {
           ..._profile.toLocalJson(),
+          ..._avatarSource.cache,
           'needsSync': _dirty,
           'removed': _removed.map((k, v) => MapEntry(k, v.toList())),
         },
@@ -153,6 +165,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
 
   @override
   void dispose() {
+    _prepareAvatar(null);
     _autoPauseTimer?.cancel();
     _peerActionSub?.cancel();
     _navSub?.cancel();
@@ -360,6 +373,11 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         if (ids is List) _removed[table] = ids.whereType<String>().toSet();
       }
     }
+    final savedUrl = json['avatarSourceUrl'];
+    final savedPath = json['avatarSourcePath'];
+    if (savedUrl is String && savedPath is String && savedUrl == loaded.avatarUrl) {
+      _avatarSource.remember(savedUrl, savedPath);
+    }
     final resolved = loaded.displayName.trim().isEmpty
         ? loaded.copyWith(
             id: widget.user.id,
@@ -375,11 +393,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         resolved.isPublic ? resolved.toBlePreview() : const {},
       );
     } catch (_) {}
-    try {
-      await widget.bleService.updateLocalAvatar(
-        resolved.isPublic ? resolved.avatarUrl : null,
-      );
-    } catch (_) {}
+    unawaited(_prepareAvatar(resolved.isPublic ? resolved.avatarUrl : null));
     await widget.exploreRepository.updateMySkills(
       canTeach: resolved.skills,
       wantToLearn: resolved.wantedSkills,
@@ -398,6 +412,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     setState(() => _profile =
         remote.copyWith(discoveryEnabled: _profile.discoveryEnabled));
     _cacheProfile();
+    _prepareAvatar(remote.isPublic ? remote.avatarUrl : null);
     try {
       await widget.bleService.updatePublicPreview(
         remote.isPublic ? remote.toBlePreview() : const {},
@@ -424,7 +439,10 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         localPath: localAvatar,
         kind: 'avatar',
       );
-      if (url != null) resolved = resolved.copyWith(avatarUrl: url);
+      if (url != null) {
+        _avatarSource.remember(url, localAvatar);
+        resolved = resolved.copyWith(avatarUrl: url);
+      }
     }
     final localCover = next.coverUrl;
     if (localCover != null &&
@@ -473,7 +491,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
       );
     } catch (_) {}
     try {
-      widget.bleService.updateLocalAvatar(
+      _prepareAvatar(
         next.isPublic ? next.avatarUrl : null,
       );
     } catch (_) {}
@@ -535,6 +553,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     final screens = <Widget>[
       NearbyScreen(
         key: _nearby,
+        prepareAvatar: _prepareAvatar,
         bleService: widget.bleService,
         localStore: widget.localStore,
         currentProfile: _profile,
@@ -586,12 +605,8 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
 
     return Scaffold(
       extendBody: false,
-      body: RefreshIndicator(
+      body: NexoraRefresh(
         onRefresh: _refresh,
-        color: NexoraColors.primary,
-        backgroundColor: NexoraColors.accent,
-        displacement: 52,
-        strokeWidth: 3,
         child: IndexedStack(index: _selectedIndex, children: screens),
       ),
       bottomNavigationBar: SafeArea(

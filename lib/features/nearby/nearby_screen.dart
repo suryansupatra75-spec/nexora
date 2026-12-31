@@ -43,6 +43,7 @@ class NearbyScreen extends StatefulWidget {
     this.networkRepository,
     this.exploreRepository,
     this.profileResolver,
+    this.prepareAvatar,
     this.onDiscoveryStateChanged,
     this.isTabVisible = true,
   });
@@ -53,6 +54,7 @@ class NearbyScreen extends StatefulWidget {
   final NetworkRepository? networkRepository;
   final ExploreRepository? exploreRepository;
   final NearbyProfileResolver? profileResolver;
+  final Future<void> Function(String?)? prepareAvatar;
   final ValueChanged<bool>? onDiscoveryStateChanged;
   final bool isTabVisible;
 
@@ -108,7 +110,7 @@ class NearbyScreenState extends State<NearbyScreen> {
         if (isNew || changed || addedLive) {
           setState(() {});
         }
-        if (isNew || changed) {
+        if (isNew || changed || addedLive) {
           if (!_historyChangesController.isClosed) {
             _historyChangesController.add(null);
           }
@@ -157,7 +159,7 @@ class NearbyScreenState extends State<NearbyScreen> {
       if (item is Map) {
         final sig = NearbySignal.fromMap(item);
         if (sig.ephemeralId.isNotEmpty) {
-          _signalsByToken[sig.ephemeralId] = sig;
+          _signalsByToken.putIfAbsent(sig.ephemeralId, () => sig);
           loaded = true;
         }
       }
@@ -418,7 +420,7 @@ class NearbyScreenState extends State<NearbyScreen> {
     final byPerson = <String, NearbySignal>{};
     for (final sig in raw) {
       if (!sig.hasPreview) continue;
-      final key = sig.displayName.trim().toLowerCase();
+      final key = _verifiedPeers[sig.ephemeralId] ?? sig.displayName.trim().toLowerCase();
       final existing = byPerson[key];
       if (existing == null) {
         byPerson[key] = sig;
@@ -482,11 +484,11 @@ class NearbyScreenState extends State<NearbyScreen> {
     };
   }
 
-  Future<void> _hydratePeerFromSupabase(NearbySignal sig) async {
+  Future<void> _hydratePeerFromSupabase(NearbySignal sig, {bool force = false}) async {
     if (!SupabaseConfig.isInitialized) return;
     final key = sig.ephemeralId;
     if (key.isEmpty ||
-        _remotePeerCache.containsKey(key) ||
+        (!force && _remotePeerCache.containsKey(key)) ||
         _fetchingPeerKeys.contains(key)) {
       return;
     }
@@ -504,7 +506,11 @@ class NearbyScreenState extends State<NearbyScreen> {
       final remote = await sync.fetchPeerProfile(
         fallback: _profileFromSignal(sig),
       );
-      if (remote == null || !mounted) return;
+      if (!mounted) return;
+      if (remote == null || !remote.isPublic) {
+        if (force) setState(() => _remotePeerCache.remove(key));
+        return;
+      }
       _remotePeerCache[key] = remote;
       setState(() {});
       final repo = widget.networkRepository;
@@ -527,6 +533,7 @@ class NearbyScreenState extends State<NearbyScreen> {
 
   NearbySignal _withRemoteAvatar(NearbySignal s) {
     final key = s.ephemeralId;
+    if (s.avatarPath.isNotEmpty) return s;
     final remoteUrl = _remotePeerCache[key]?.avatarUrl;
     if (remoteUrl != null && remoteUrl.toLowerCase().startsWith('https://')) {
       return s.mergeWith(
@@ -728,6 +735,7 @@ class NearbyScreenState extends State<NearbyScreen> {
           padding: const EdgeInsets.only(bottom: 10),
           child: NearbyUserCard(
             profile: profile,
+            thumbnail: sig.avatarPath,
             sharedInterests: shared,
             connectionState: connState,
             seenLabel: _formatSeenDate(sig.seenAt),
@@ -758,16 +766,17 @@ class NearbyScreenState extends State<NearbyScreen> {
   Future<void> refresh() async {
     await _loadStatus();
     if (!mounted || _state != DiscoveryState.active) return;
+    final service = widget.bleService;
+    if (service is MethodChannelBleService) {
+      await service.refreshPreviews(_liveTokens);
+    }
     if (widget.profileResolver != null) await _resolveNearbyProfiles();
     if (!mounted) return;
     final peers = _signalsByToken.values
         .where((signal) =>
             signal.hasPreview && _liveTokens.contains(signal.ephemeralId))
         .toList();
-    for (final peer in peers) {
-      _remotePeerCache.remove(peer.ephemeralId);
-    }
-    await Future.wait(peers.map(_hydratePeerFromSupabase));
+    await Future.wait(peers.map((peer) => _hydratePeerFromSupabase(peer, force: true)));
   }
 
   Future<void> _loadStatus() async {
@@ -810,6 +819,9 @@ class NearbyScreenState extends State<NearbyScreen> {
                     .issueEphemeralId() ??
                 generateRotatingHexToken())
             : generateRotatingHexToken();
+        final prepare = widget.prepareAvatar ?? widget.bleService.updateLocalAvatar;
+        await prepare(avatar).timeout(const Duration(milliseconds: 900), onTimeout: () {});
+        if (!mounted) return;
         next = await widget.bleService.startDiscovery(
           ephemeralId: token,
           publicPreview: preview,
@@ -818,9 +830,7 @@ class NearbyScreenState extends State<NearbyScreen> {
           _liveTokens.clear();
         }
       }
-      if (next == DiscoveryState.active) {
-        await widget.bleService.updateLocalAvatar(avatar);
-      }
+
       if (mounted) {
         setState(() => _state = next);
         widget.onDiscoveryStateChanged?.call(next == DiscoveryState.active);

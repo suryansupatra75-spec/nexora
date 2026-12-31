@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nexora/core/widgets/nexora_refresh.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -114,10 +115,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
             ),
         ],
       ),
-      body: RefreshIndicator(
+      body: NexoraRefresh(
         onRefresh: _hydrateFromSupabase,
-        color: NexoraColors.primary,
-        backgroundColor: NexoraColors.accent,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.only(bottom: 32),

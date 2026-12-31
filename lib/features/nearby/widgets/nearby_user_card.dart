@@ -15,6 +15,7 @@ class NearbyUserCard extends StatelessWidget {
     this.sharedInterests = const [],
     this.connectionState = NearbyConnectionState.none,
     this.seenLabel,
+    this.thumbnail,
     required this.onViewProfile,
     this.onConnect,
     this.onDecline,
@@ -24,6 +25,7 @@ class NearbyUserCard extends StatelessWidget {
   final List<String> sharedInterests;
   final NearbyConnectionState connectionState;
   final String? seenLabel;
+  final String? thumbnail;
   final VoidCallback onViewProfile;
   final VoidCallback? onConnect;
   final VoidCallback? onDecline;
@@ -100,6 +102,7 @@ class NearbyUserCard extends StatelessWidget {
                     child: ProfileAvatar(
                       name: safeName,
                       source: profile.avatarUrl,
+                      thumbnail: thumbnail,
                       size: 50,
                       fontSize: 20,
                       showBorder: false,

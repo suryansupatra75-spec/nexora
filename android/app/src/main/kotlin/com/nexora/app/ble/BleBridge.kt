@@ -151,6 +151,21 @@ class BleBridge(
                 state = STATE_IDLE
                 result.success(mapOf("state" to state))
             }
+            "refreshPreviews" -> {
+                if (state == STATE_ACTIVE && hasRequiredPermissions()) {
+                    val tokens = call.argument<List<String>>("tokens").orEmpty()
+                    val now = System.currentTimeMillis()
+                    for (token in tokens.distinct().take(12)) {
+                        val device = deviceByToken[token] ?: continue
+                        if (now - (lastAttemptMs[token] ?: 0L) < FETCH_RETRY_COOLDOWN_MS) continue
+                        if (fetchQueue.any { it.second == token }) continue
+                        lastAttemptMs[token] = now
+                        fetchQueue.addLast(Pair(device, token))
+                    }
+                    processNextWork()
+                }
+                result.success(true)
+            }
             "clearPeerAvatars" -> {
                 Thread {
                     clearPeerAvatarsDir()
@@ -165,6 +180,7 @@ class BleBridge(
             "updateLocalAvatar" -> {
                 val avatarPath = call.argument<String>("avatarPath")
                 val gen = localAvatarGen.incrementAndGet()
+                if (avatarPath.isNullOrBlank()) localAvatarBytes = ByteArray(0)
                 Thread {
                     val compressed = compressAvatarThumbnail(avatarPath)
                     mainHandler.post {
@@ -1147,7 +1163,8 @@ class BleBridge(
                         if (savedPath != null && previewBytesRead != null) {
                             emitPreviewFromBytes(ephemeralId, previewBytesRead, savedPath)
                         }
-                        if (savedPath != null || (value != null && value.isEmpty())) {
+                        // An empty first read can race the sender's thumbnail compression.
+                        if (savedPath != null) {
                             lastSuccessMs[ephemeralId] = System.currentTimeMillis()
                         }
                         finishGattWork(gatt)
@@ -1466,7 +1483,13 @@ class BleBridge(
                 }
             }
             val file = File(dir, "$ephemeralId.$ext")
-            file.writeBytes(bytes)
+            val temp = File.createTempFile("avatar-", ".part", dir)
+            try {
+                temp.writeBytes(bytes)
+                if (!temp.renameTo(file)) return null
+            } finally {
+                temp.delete()
+            }
             Log.i(TAG, "Saved peer avatar: ${file.name} (${bytes.size} bytes)")
             file.absolutePath
         } catch (_: Exception) {

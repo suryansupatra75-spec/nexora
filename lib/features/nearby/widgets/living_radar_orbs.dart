@@ -30,28 +30,38 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
 
-  bool get _shouldAnimate => widget.isActive && widget.isTabVisible;
+  bool _reduceMotion = false;
+  bool get _shouldAnimate =>
+      widget.isActive && widget.isTabVisible && !_reduceMotion;
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 3600),
+      duration: const Duration(seconds: 24),
     );
-    if (_shouldAnimate) {
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.disableAnimationsOf(context);
+    _syncAnimation();
+  }
+
+  void _syncAnimation() {
+    if (_shouldAnimate && !_controller.isAnimating) {
       _controller.repeat();
+    } else if (!_shouldAnimate && _controller.isAnimating) {
+      _controller.stop();
     }
   }
 
   @override
   void didUpdateWidget(covariant LivingRadarOrbs oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_shouldAnimate && !_controller.isAnimating) {
-      _controller.repeat();
-    } else if (!_shouldAnimate && _controller.isAnimating) {
-      _controller.stop();
-    }
+    _syncAnimation();
   }
 
   @override
@@ -123,7 +133,12 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
   @override
   Widget build(BuildContext context) {
     final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2.0;
-    final visibleSignals = widget.signals.take(6).toList(growable: false);
+    // Scan order changes on every advertisement. Keep the seats stable.
+    final ordered = [...widget.signals]..sort((a, b) {
+        final byName = a.displayName.compareTo(b.displayName);
+        return byName == 0 ? a.ephemeralId.compareTo(b.ephemeralId) : byName;
+      });
+    final visibleSignals = ordered.take(6).toList(growable: false);
     final total = visibleSignals.length;
 
     return RepaintBoundary(
@@ -160,7 +175,7 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
                       painter: _RadarDialPainter(
                         active: widget.isActive,
                         animating: _shouldAnimate,
-                        progress: _controller.value,
+                        progress: (_controller.value * 6) % 1.0,
                       ),
                     ),
                   ),
@@ -188,12 +203,17 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
                   ),
                 ),
                 for (var i = 0; i < total; i++)
-                  _positionOrb(
-                    orbWidget: orbs[i],
+                  AnimatedBuilder(
+                    key: ValueKey(visibleSignals[i].ephemeralId),
+                    animation: _controller,
+                    child: orbs[i],
+                    builder: (context, child) => _positionOrb(
+                    orbWidget: child!,
                     index: i,
                     total: total,
                     center: center,
                     orbSize: orbSize,
+                    ),
                   ),
               ],
             ),
@@ -213,8 +233,8 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
     // The positions are evenly spaced for legibility; the dial never invents
     // directions or indicates exact distance.
     final angleStep = (2 * math.pi) / math.max(1, total);
-    final angle = -math.pi / 2 + (index * angleStep);
-    final radius = center * 0.69;
+    final angle = -math.pi / 2 + index * angleStep + 2 * math.pi * _controller.value;
+    final radius = center * 0.90 * 0.69;
     return Positioned(
       left: center + math.cos(angle) * radius - (orbSize / 2),
       top: center + math.sin(angle) * radius - (orbSize / 2),

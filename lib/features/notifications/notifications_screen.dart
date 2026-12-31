@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:nexora/core/widgets/nexora_refresh.dart';
 
 import '../../core/ble/ble_service.dart';
 import '../../core/theme/nexora_colors.dart';
@@ -234,13 +235,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             ),
         ],
       ),
-      body: RefreshIndicator(
+      body: NexoraRefresh(
         onRefresh: () async {
           if (repo is InMemoryNetworkRepository) await repo.hydrateRemote();
           if (mounted) setState(() {});
         },
-        color: NexoraColors.primary,
-        backgroundColor: NexoraColors.accent,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           children: [

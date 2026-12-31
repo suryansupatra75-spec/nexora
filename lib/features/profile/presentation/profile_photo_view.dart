@@ -47,6 +47,8 @@ class ProfilePhotoView extends StatelessWidget {
         height: height,
         cacheWidth: cacheWidth,
         fit: fit,
+        frameBuilder: (context, child, frame, synchronous) =>
+            frame == null ? _buildFallback() : child,
         errorBuilder: (_, __, ___) => _buildFallback(),
       );
     }
@@ -73,6 +75,7 @@ class ProfileAvatar extends StatelessWidget {
     this.size = 48,
     this.fontSize = 18,
     this.showBorder = true,
+    this.thumbnail,
   });
 
   final String name;
@@ -80,6 +83,7 @@ class ProfileAvatar extends StatelessWidget {
   final double size;
   final double fontSize;
   final bool showBorder;
+  final String? thumbnail;
 
   @override
   Widget build(BuildContext context) {
@@ -114,7 +118,13 @@ class ProfileAvatar extends StatelessWidget {
           width: size,
           height: size,
           cacheWidth: decodeWidth > 0 ? decodeWidth : null,
-          fallback: fallback,
+          fallback: thumbnail != null && thumbnail != source && thumbnail!.isNotEmpty
+              ? ProfilePhotoView(
+                  source: thumbnail,
+                  cacheWidth: decodeWidth,
+                  fallback: fallback,
+                )
+              : fallback,
         ),
       ),
     );

@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/core/ble/ble_models.dart';
 import 'package:nexora/core/ble/ble_service.dart';
 import 'package:nexora/features/nearby/nearby_screen.dart';
+import 'package:nexora/features/nearby/widgets/living_radar_orbs.dart';
+import 'package:nexora/features/nearby/widgets/nearby_user_card.dart';
 import 'package:nexora/features/network/data/in_memory_network_repository.dart';
 import 'package:nexora/features/profile/domain/user_profile.dart';
 
@@ -70,6 +72,28 @@ class _ControllableBleService implements BleService {
 }
 
 void main() {
+  testWidgets('a delayed pre-connection photo reaches both radar and card', (tester) async {
+    final ble = _ControllableBleService();
+    addTearDown(ble.dispose);
+    await tester.pumpWidget(MaterialApp(home: NearbyScreen(bleService: ble)));
+    await tester.pump();
+    for (final path in ['', '/tmp/nearby-thumbnail.webp']) {
+      ble.controller.add(NearbySignal(
+        ephemeralId: '1234567890abcdef',
+        seenAt: DateTime.utc(2026),
+        displayName: 'Dev',
+        avatarPath: path,
+      ));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final card = tester.widget<NearbyUserCard>(find.byType(NearbyUserCard));
+      final radar = tester.widget<LivingRadarOrbs>(find.byType(LivingRadarOrbs));
+      expect(card.connectionState, NearbyConnectionState.none);
+      expect(card.profile.avatarUrl ?? '', path);
+      expect(radar.signals.single.avatarPath, path);
+    }
+  });
+
   testWidgets(
     'deduplicates nearby peer, filters chips, connects, and shows profile',
     (tester) async {
