@@ -70,7 +70,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
   Future<void> _prepareAvatar(String? source) async {
     try {
       await _avatarSource.prepare(
-          source, widget.user.id, widget.bleService.updateLocalAvatar);
+          source, widget.user.id, widget.bleService.updateLocalAvatar,);
     } catch (_) {
       // A profile photo must not block scanning.
     }
@@ -105,7 +105,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
               content: Text(
-                  'Saved on this phone. Pull down on Profile to retry sync.')),
+                  'Saved on this phone. Pull down on Profile to retry sync.',),),
         );
       }
     });
@@ -133,7 +133,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-              content: Text('Could not refresh. Pull down to retry.')),
+              content: Text('Could not refresh. Pull down to retry.'),),
         );
       }
     }
@@ -206,15 +206,21 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     } catch (_) {}
   }
 
+  Future<void> _pauseDiscovery() async {
+    try {
+      await widget.bleService.pauseDiscovery();
+    } catch (_) {
+      // Read the actual adapter state even if the pause request failed.
+    }
+    if (mounted) await _nearby.currentState?.syncStatus();
+  }
+
   void _scheduleAutoPause() {
     _autoPauseTimer?.cancel();
     final hours = _profile.autoPauseHours.clamp(1, 12).toInt();
     _autoPauseTimer = Timer(Duration(hours: hours), () {
       if (!mounted || !_profile.discoveryEnabled) return;
-      try {
-        widget.bleService.pauseDiscovery();
-      } catch (_) {}
-      _handleDiscoveryStateChanged(false);
+      _pauseDiscovery();
     });
   }
 
@@ -414,7 +420,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     );
     if (remote == null || !mounted || revision != _revision || _dirty) return;
     setState(() => _profile =
-        remote.copyWith(discoveryEnabled: _profile.discoveryEnabled));
+        remote.copyWith(discoveryEnabled: _profile.discoveryEnabled),);
     _cacheProfile();
     _prepareAvatar(remote.isPublic ? remote.avatarUrl : null);
     try {
@@ -433,6 +439,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     if (sync == null) return;
     final revision = _revision;
     final deleted = _removed.map((k, v) => MapEntry(k, v.toList()));
+    var mediaPending = false;
     var resolved = next;
     final localAvatar = next.avatarUrl;
     if (localAvatar != null &&
@@ -446,6 +453,8 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
       if (url != null) {
         _avatarSource.remember(url, localAvatar);
         resolved = resolved.copyWith(avatarUrl: url);
+      } else {
+        mediaPending = true;
       }
     }
     final localCover = next.coverUrl;
@@ -457,16 +466,20 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         localPath: localCover,
         kind: 'cover',
       );
-      if (url != null) resolved = resolved.copyWith(coverUrl: url);
+      if (url != null) {
+        resolved = resolved.copyWith(coverUrl: url);
+      } else {
+        mediaPending = true;
+      }
     }
     if (!mounted || revision != _revision) return;
     final success = await sync.pushOwnProfile(resolved, removed: deleted);
     if (!mounted || revision != _revision || !success) return;
-    _dirty = false;
+    _dirty = mediaPending;
     _removed.clear();
     setState(() => _profile = resolved.copyWith(
           discoveryEnabled: _profile.discoveryEnabled,
-        ));
+        ),);
     await _cacheProfile();
   }
 
@@ -505,9 +518,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     );
     if (wasDiscoveryEnabled && !next.discoveryEnabled) {
       _cancelAutoPause();
-      try {
-        widget.bleService.pauseDiscovery();
-      } catch (_) {}
+      _pauseDiscovery();
     } else if (next.discoveryEnabled &&
         (!wasDiscoveryEnabled || prevAutoPauseHours != next.autoPauseHours)) {
       _scheduleAutoPause();

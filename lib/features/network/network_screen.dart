@@ -296,21 +296,21 @@ class _NetworkScreenState extends State<NetworkScreen> {
                             fontWeight: FontWeight.w700,
                             height: 1.05,
                             letterSpacing: -.9,
-                          )),
+                          ),),
                       SizedBox(height: 6),
                       Text('People you meet. Connections you keep.',
                           style: TextStyle(
                             color: NexoraColors.bgSurface,
                             fontSize: 12,
                             height: 1.3,
-                          )),
+                          ),),
                     ],
-                  )),
+                  ),),
                   const SizedBox(width: 12),
                   Container(
                     constraints: const BoxConstraints(minWidth: 68),
                     padding: const EdgeInsets.symmetric(
-                        vertical: 12, horizontal: 10),
+                        vertical: 12, horizontal: 10,),
                     decoration: BoxDecoration(
                       color: NexoraColors.accent,
                       borderRadius: BorderRadius.circular(12),
@@ -327,13 +327,13 @@ class _NetworkScreenState extends State<NetworkScreen> {
                               fontWeight: FontWeight.w700,
                               height: 1,
                               letterSpacing: -.8,
-                            )),
+                            ),),
                         const SizedBox(height: 4),
                         const Text('Connected',
                             style: TextStyle(
                                 color: NexoraColors.textPrimary,
                                 fontSize: 10,
-                                fontWeight: FontWeight.w600)),
+                                fontWeight: FontWeight.w600,),),
                       ],
                     ),
                   ),
@@ -429,7 +429,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
             side: BorderSide(
                 color: member.isIncoming
                     ? NexoraColors.primary.withOpacity(.36)
-                    : NexoraColors.borderSubtle),
+                    : NexoraColors.borderSubtle,),
           ),
           child: InkWell(
             borderRadius: BorderRadius.circular(12),

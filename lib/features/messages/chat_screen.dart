@@ -296,7 +296,7 @@ class _ChatScreenState extends State<ChatScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(Icons.chat_bubble_outline_rounded,
-                                  size: 40, color: NexoraColors.primary),
+                                  size: 40, color: NexoraColors.primary,),
                               SizedBox(height: 12),
                               Text(
                                 'Say hello and start a meaningful conversation.',

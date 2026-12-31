@@ -257,8 +257,9 @@ class SupabaseProfileSync {
           final handle = (rows.first['handle'] as String? ?? '').trim();
           if (handle.isNotEmpty &&
               fallback.handle.isNotEmpty &&
-              handle.toLowerCase() != fallback.handle.toLowerCase())
+              handle.toLowerCase() != fallback.handle.toLowerCase()) {
             return null;
+}
           row = rows.first;
         }
       }

@@ -16,7 +16,7 @@ void main() {
     expect(allowed('https://other.test$path'), isFalse);
     expect(allowed('$endpoint${path.replaceFirst('/me/', '/them/')}'), isFalse);
     expect(
-        allowed('$endpoint${path.replaceFirst('avatar', 'cover')}'), isFalse);
+        allowed('$endpoint${path.replaceFirst('avatar', 'cover')}'), isFalse,);
   });
 
   testWidgets('orbs stay on the dial, keep their order and remain tappable',
@@ -24,7 +24,7 @@ void main() {
     final people = [
       for (final id in ['A', 'B', 'C', 'D', 'E', 'F'])
         NearbySignal(
-            ephemeralId: id, displayName: id, seenAt: DateTime.utc(2026)),
+            ephemeralId: id, displayName: id, seenAt: DateTime.utc(2026),),
     ];
     String? tapped;
     Future<void> render(List<NearbySignal> signals, {bool visible = true}) =>
@@ -37,13 +37,13 @@ void main() {
             isTabVisible: visible,
             onSignalTap: (peer) => tapped = peer.ephemeralId,
           ),
-        ))));
+        ),),),);
     await render(people);
     await tester.pump();
     Offset point(String name) => tester.getCenter(find.text(name));
     final center = tester.getCenter(find.byIcon(Icons.radar_rounded));
     final start = point('A');
-    await tester.pump(const Duration(seconds: 6));
+    await tester.pump(const Duration(seconds: 3));
     final moved = point('A');
     expect(moved.dx, greaterThan(center.dx + 50));
     expect((moved - center).distance, closeTo((start - center).distance, .1));
@@ -71,7 +71,7 @@ void main() {
             body: NexoraRefresh(
       onRefresh: () => pending.future,
       child: ListView(physics: const AlwaysScrollableScrollPhysics()),
-    ))));
+    ),),),);
     await tester.drag(find.byType(ListView), const Offset(0, 420));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));

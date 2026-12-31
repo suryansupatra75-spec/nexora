@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/app/app.dart';
+import 'package:nexora/features/nearby/widgets/living_radar_orbs.dart';
 import 'package:nexora/core/ble/ble_models.dart';
 import 'package:nexora/core/ble/ble_service.dart';
 import 'package:nexora/core/storage/local_store.dart';
@@ -11,6 +12,7 @@ import 'package:nexora/features/auth/domain/auth_models.dart';
 
 class _FakeBleService implements BleService {
   DiscoveryState _state = DiscoveryState.idle;
+  bool emitOnStart = false;
   int statusChecks = 0;
   final _controller = StreamController<NearbySignal>.broadcast();
 
@@ -26,6 +28,14 @@ class _FakeBleService implements BleService {
     Map<String, Object?>? publicPreview,
   }) async {
     _state = DiscoveryState.active;
+    if (emitOnStart) {
+      _controller.add(NearbySignal(
+        ephemeralId: '0011223344556677',
+        displayName: 'Zara',
+        seenAt: DateTime.utc(2026),
+      ),);
+      await Future<void>.value();
+    }
     return _state;
   }
 
@@ -124,6 +134,35 @@ void main() {
     expect(find.text('Network'), findsOneWidget);
     expect(find.text('Messages'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
+  });
+
+  testWidgets('early BLE peer orbits on Nearby and resumes after switching tabs', (tester) async {
+    final ble = _FakeBleService()..emitOnStart = true;
+    await tester.pumpWidget(
+      NexoraApp(
+        bleService: ble,
+        localStore: InMemoryLocalStore(),
+        authRepository: _authenticatedRepo(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start Discovery'));
+    final peer = find.descendant(of: find.byType(LivingRadarOrbs), matching: find.text('Z'));
+    Future<void> checkMotion() async {
+      await tester.pump();
+      await tester.pump();
+      final start = tester.getCenter(peer);
+      await tester.pump(const Duration(seconds: 1));
+      expect((tester.getCenter(peer) - start).distance, greaterThan(15));
+    }
+    await checkMotion();
+    await tester.tap(find.text('Explore'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nearby'));
+    await checkMotion();
+    await tester.tap(find.text('Pause Discovery'));
+    await tester.pumpAndSettle();
+    expect(peer, findsNothing);
   });
 
   testWidgets('toggles discovery start, pause, and stop', (tester) async {

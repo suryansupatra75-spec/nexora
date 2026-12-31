@@ -22,12 +22,12 @@ void main() {
 
   test('primary actions and readable paper body text meet AA contrast', () {
     expect(_contrast(NexoraColors.textPrimary, NexoraColors.bgCanvas),
-        greaterThanOrEqualTo(4.5));
+        greaterThanOrEqualTo(4.5),);
     expect(_contrast(NexoraColors.textSecondary, NexoraColors.bgSurface),
-        greaterThanOrEqualTo(4.5));
+        greaterThanOrEqualTo(4.5),);
     expect(_contrast(NexoraColors.bgSurface, NexoraColors.primary),
-        greaterThanOrEqualTo(4.5));
+        greaterThanOrEqualTo(4.5),);
     expect(_contrast(NexoraColors.textPrimary, NexoraColors.accent),
-        greaterThanOrEqualTo(4.5));
+        greaterThanOrEqualTo(4.5),);
   });
 }

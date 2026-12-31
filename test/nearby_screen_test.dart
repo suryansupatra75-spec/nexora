@@ -85,7 +85,7 @@ void main() {
         seenAt: DateTime.utc(2026),
         displayName: 'Dev',
         avatarPath: path,
-      ));
+      ),);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       final card = tester.widget<NearbyUserCard>(find.byType(NearbyUserCard));
@@ -104,7 +104,7 @@ void main() {
       seenAt: DateTime.utc(2026),
       displayName: 'Dev',
       avatarPath: '/tmp/new-photo.webp',
-    ));
+    ),);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     final avatar = tester.widget<ProfileAvatar>(find.byType(ProfileAvatar));

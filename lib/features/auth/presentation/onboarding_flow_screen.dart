@@ -208,7 +208,7 @@ class _OnboardingPage extends StatelessWidget {
                     : index == 1
                         ? 0.0
                         : 0.7,
-                0.0),
+                0.0,),
           ),
           const SizedBox(height: 22),
           Align(

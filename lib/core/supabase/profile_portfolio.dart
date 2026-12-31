@@ -8,7 +8,7 @@ const portfolioTables = [
   'social_links',
   'experiences',
   'education',
-  'projects'
+  'projects',
 ];
 
 String? profileDate(String value) {
@@ -106,7 +106,7 @@ UserProfile readPortfolio(UserProfile base, Map<String, dynamic> row) {
           .toList();
   final links = rows('social_links')
     ..sort((a, b) => (a['display_order'] as int? ?? 0)
-        .compareTo(b['display_order'] as int? ?? 0));
+        .compareTo(b['display_order'] as int? ?? 0),);
   return UserProfile.fromLocalJson({
     ...base.toLocalJson(),
     'socialLinks': [

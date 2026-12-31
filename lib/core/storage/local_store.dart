@@ -7,6 +7,9 @@ import 'package:flutter/services.dart';
 String profileStorageKey(String uid) =>
     'profile_${uid.toLowerCase().replaceAll('-', '')}';
 
+String nearbyStorageKey(String uid) =>
+    'nearby_${uid.toLowerCase().replaceAll('-', '')}';
+
 /// Zero-dependency app-private JSON store backed by `LocalStoreBridge.kt`.
 abstract class LocalStore {
   Future<Map<String, dynamic>?> readJson(String key);

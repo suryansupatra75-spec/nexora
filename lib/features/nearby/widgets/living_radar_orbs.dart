@@ -39,7 +39,7 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 24),
+      duration: const Duration(seconds: 12),
     );
   }
 
@@ -175,7 +175,7 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
                       painter: _RadarDialPainter(
                         active: widget.isActive,
                         animating: _shouldAnimate,
-                        progress: (_controller.value * 6) % 1.0,
+                        progress: (_controller.value * 4) % 1.0,
                       ),
                     ),
                   ),
@@ -194,25 +194,32 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
                       width: 1.5,
                     ),
                   ),
-                  child: Icon(
+                  child: RotationTransition(
+                    turns: _controller.drive(Tween<double>(begin: 0, end: 4)),
+                    child: Icon(
                     Icons.radar_rounded,
                     color: widget.isActive
                         ? NexoraColors.bgSurface
                         : NexoraColors.primary,
                     size: radarSize * 0.13,
                   ),
+                  ),
                 ),
                 for (var i = 0; i < total; i++)
-                  AnimatedBuilder(
+                  Positioned.fill(
                     key: ValueKey(visibleSignals[i].ephemeralId),
-                    animation: _controller,
-                    child: orbs[i],
-                    builder: (context, child) => _positionOrb(
-                      orbWidget: child!,
-                      index: i,
-                      total: total,
-                      center: center,
-                      orbSize: orbSize,
+                    child: AnimatedBuilder(
+                      animation: _controller,
+                      child: orbs[i],
+                      builder: (context, child) {
+                        final angle = 2 * math.pi * (_controller.value + i / total - 0.25);
+                        return Center(
+                          child: Transform.translate(
+                            offset: Offset.fromDirection(angle, center * 0.90 * 0.69),
+                            child: child,
+                          ),
+                        );
+                      },
                     ),
                   ),
               ],
@@ -223,25 +230,6 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
     );
   }
 
-  Widget _positionOrb({
-    required Widget orbWidget,
-    required int index,
-    required int total,
-    required double center,
-    required double orbSize,
-  }) {
-    // The positions are evenly spaced for legibility; the dial never invents
-    // directions or indicates exact distance.
-    final angleStep = (2 * math.pi) / math.max(1, total);
-    final angle =
-        -math.pi / 2 + index * angleStep + 2 * math.pi * _controller.value;
-    final radius = center * 0.90 * 0.69;
-    return Positioned(
-      left: center + math.cos(angle) * radius - (orbSize / 2),
-      top: center + math.sin(angle) * radius - (orbSize / 2),
-      child: orbWidget,
-    );
-  }
 }
 
 class _RadarDialPainter extends CustomPainter {
@@ -259,7 +247,7 @@ class _RadarDialPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
     final radius = math.min(size.width, size.height) * 0.45;
-    final ink = NexoraColors.primary;
+    const ink = NexoraColors.primary;
 
     final disc = Paint()..color = NexoraColors.bgSurface.withOpacity(0.23);
     canvas.drawCircle(center, radius, disc);
@@ -319,6 +307,11 @@ class _RadarDialPainter extends CustomPainter {
         ..strokeWidth = 3.2
         ..strokeCap = StrokeCap.round
         ..color = NexoraColors.secondary;
+      final tip = center + Offset.fromDirection(
+        progress * math.pi * 2 - math.pi * 0.25, radius + 4,
+      );
+      canvas.drawCircle(tip, 5, Paint()..color = ink);
+      canvas.drawCircle(tip, 3.5, Paint()..color = NexoraColors.secondary);
       canvas.drawArc(
         Rect.fromCircle(center: center, radius: radius + 4),
         -math.pi / 2 + progress * math.pi * 2,

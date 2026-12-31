@@ -62,7 +62,21 @@ class NearbyScreen extends StatefulWidget {
   State<NearbyScreen> createState() => NearbyScreenState();
 }
 
-class NearbyScreenState extends State<NearbyScreen> {
+class NearbyScreenState extends State<NearbyScreen> with WidgetsBindingObserver {
+  int _statusRevision = 0;
+  String get _cacheKey => nearbyStorageKey(widget.currentProfile?.id ?? 'guest');
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) syncStatus();
+  }
+
+  @override
+  void didUpdateWidget(covariant NearbyScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.isTabVisible && widget.isTabVisible) syncStatus();
+  }
+
   static const List<String> _filters = [
     'All',
     'Developers',
@@ -91,7 +105,8 @@ class NearbyScreenState extends State<NearbyScreen> {
   @override
   void initState() {
     super.initState();
-    _loadStatus();
+    WidgetsBinding.instance.addObserver(this);
+    syncStatus();
     _loadCachedSignals();
     _networkSub = widget.networkRepository?.changes.listen((_) {
       _syncSkillPeers();
@@ -151,7 +166,7 @@ class NearbyScreenState extends State<NearbyScreen> {
   Future<void> _loadCachedSignals() async {
     final store = widget.localStore;
     if (store == null) return;
-    final json = await store.readJson('nearby_cache');
+    final json = await store.readJson(_cacheKey);
     final rawList = json?['signals'];
     if (rawList is! List || !mounted) return;
     var loaded = false;
@@ -206,7 +221,7 @@ class NearbyScreenState extends State<NearbyScreen> {
     final sorted = _signalsByToken.values.toList()
       ..sort((a, b) => b.seenAt.compareTo(a.seenAt));
     final list = sorted.take(30).map((s) => s.toJson()).toList();
-    await store.writeJson('nearby_cache', {'signals': list});
+    await store.writeJson(_cacheKey, {'signals': list});
   }
 
   String _formatSeenDate(DateTime dt) {
@@ -263,6 +278,7 @@ class NearbyScreenState extends State<NearbyScreen> {
     _signalSubscription?.cancel();
     _networkSub?.cancel();
     _historyChangesController.close();
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
@@ -486,7 +502,7 @@ class NearbyScreenState extends State<NearbyScreen> {
   }
 
   Future<void> _hydratePeerFromSupabase(NearbySignal sig,
-      {bool force = false}) async {
+      {bool force = false,}) async {
     if (!SupabaseConfig.isInitialized) return;
     final key = sig.ephemeralId;
     if (key.isEmpty ||
@@ -772,7 +788,7 @@ class NearbyScreenState extends State<NearbyScreen> {
   }
 
   Future<void> refresh() async {
-    await _loadStatus();
+    await syncStatus();
     if (!mounted || _state != DiscoveryState.active) return;
     final service = widget.bleService;
     if (service is MethodChannelBleService) {
@@ -782,32 +798,34 @@ class NearbyScreenState extends State<NearbyScreen> {
     if (!mounted) return;
     final peers = _signalsByToken.values
         .where((signal) =>
-            signal.hasPreview && _liveTokens.contains(signal.ephemeralId))
+            signal.hasPreview && _liveTokens.contains(signal.ephemeralId),)
         .toList();
     await Future.wait(
-        peers.map((peer) => _hydratePeerFromSupabase(peer, force: true)));
+        peers.map((peer) => _hydratePeerFromSupabase(peer, force: true)),);
   }
 
-  Future<void> _loadStatus() async {
+  Future<void> syncStatus() async {
+    if (_busy) return;
+    final revision = ++_statusRevision;
     try {
       final status = await widget.bleService.getStatus();
-      if (mounted) {
-        setState(() {
-          _state = status;
-          _error = null;
-        });
-      }
+      if (!mounted || revision != _statusRevision) return;
+      final changed = (_state == DiscoveryState.active) != (status == DiscoveryState.active);
+      setState(() {
+        _state = status;
+        _error = null;
+      });
+      if (changed) widget.onDiscoveryStateChanged?.call(status == DiscoveryState.active);
     } catch (_) {
-      if (mounted) {
-        setState(() {
-          _state = DiscoveryState.idle;
-        });
+      if (mounted && revision == _statusRevision) {
+        setState(() => _error = 'Unable to check Bluetooth status. Try again.');
       }
     }
   }
 
   Future<void> _toggleDiscovery() async {
     if (_busy) return;
+    _statusRevision++;
     setState(() {
       _busy = true;
       _error = null;
@@ -833,13 +851,13 @@ class NearbyScreenState extends State<NearbyScreen> {
         await prepare(avatar)
             .timeout(const Duration(milliseconds: 900), onTimeout: () {});
         if (!mounted) return;
+        // The native stream can deliver peers before startDiscovery completes.
+        _liveTokens.clear();
         next = await widget.bleService.startDiscovery(
           ephemeralId: token,
           publicPreview: preview,
         );
-        if (next == DiscoveryState.active) {
-          _liveTokens.clear();
-        }
+
       }
 
       if (mounted) {
@@ -859,6 +877,7 @@ class NearbyScreenState extends State<NearbyScreen> {
 
   Future<void> _stopDiscovery() async {
     if (_busy) return;
+    _statusRevision++;
     setState(() => _busy = true);
     try {
       _cacheWriteTimer?.cancel();
@@ -968,7 +987,7 @@ class NearbyScreenState extends State<NearbyScreen> {
                             );
                           },
                     onClearHistory: () async {
-                      await widget.localStore?.delete('nearby_cache');
+                      await widget.localStore?.delete(_cacheKey);
                       if (mounted) {
                         setState(() {
                           _signalsByToken.clear();
@@ -1335,7 +1354,7 @@ class NearbyScreenState extends State<NearbyScreen> {
               message: _error!,
               accentColor: NexoraColors.error,
               actionLabel: 'Retry',
-              onAction: _loadStatus,
+              onAction: syncStatus,
             ),
           ],
           const SizedBox(height: 25),

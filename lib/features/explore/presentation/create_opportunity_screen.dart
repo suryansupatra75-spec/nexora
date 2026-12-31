@@ -163,7 +163,7 @@ class _CreateOpportunityScreenState extends State<CreateOpportunityScreen> {
                   child: Row(
                     children: [
                       const Icon(Icons.edit_note_rounded,
-                          color: NexoraColors.textPrimary, size: 38),
+                          color: NexoraColors.textPrimary, size: 38,),
                       const SizedBox(width: 14),
                       Expanded(
                         child: Column(
@@ -186,7 +186,7 @@ class _CreateOpportunityScreenState extends State<CreateOpportunityScreen> {
                                 style: TextStyle(
                                   color: NexoraColors.textPrimary,
                                   fontSize: 12,
-                                )),
+                                ),),
                           ],
                         ),
                       ),

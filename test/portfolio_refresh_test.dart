@@ -19,19 +19,19 @@ const owner = UserProfile(
         id: 'link-1',
         platform: SocialPlatform.github,
         label: 'Code',
-        url: 'https://github.com/example'),
+        url: 'https://github.com/example',),
     SocialLink(
         id: 'link-2',
         platform: SocialPlatform.website,
         label: 'Private',
         url: 'https://example.com',
-        isVisible: false),
+        isVisible: false,),
   ],
   projects: [
     ProjectEntry(
         id: 'proj-1',
         title: 'Signal',
-        repoUrl: 'https://github.com/example/demo'),
+        repoUrl: 'https://github.com/example/demo',),
     ProjectEntry(id: 'proj-2', title: 'Confidential', isPublic: false),
   ],
   experiences: [
@@ -39,10 +39,10 @@ const owner = UserProfile(
         id: 'exp-1',
         title: 'Designer',
         organization: 'Studio',
-        startDate: '2023')
+        startDate: '2023',),
   ],
   education: [
-    EducationEntry(id: 'edu-1', institution: 'College', startYear: '2020')
+    EducationEntry(id: 'edu-1', institution: 'College', startYear: '2020'),
   ],
 );
 
@@ -68,7 +68,7 @@ void main() {
           MaterialApp(
               home: Scaffold(
                   body: SingleChildScrollView(
-                      child: ProfilePortfolio(profile: p)))),
+                      child: ProfilePortfolio(profile: p),),),),
         );
     await render(owner);
     for (final text in [
@@ -77,14 +77,14 @@ void main() {
       'College',
       'Signal',
       'Flutter',
-      'Rust'
+      'Rust',
     ]) {
       expect(find.text(text), findsOneWidget);
     }
     expect(find.text('Private'), findsNothing);
     expect(find.text('Confidential'), findsNothing);
     await render(owner.copyWith(
-        showExperience: false, showSocialLinks: false, showProjects: false));
+        showExperience: false, showSocialLinks: false, showProjects: false,),);
     for (final text in ['Code', 'Designer', 'College', 'Signal']) {
       expect(find.text(text), findsNothing);
     }
@@ -96,7 +96,7 @@ void main() {
       (tester) async {
     var completed = false;
     await tester.pumpWidget(MaterialApp(
-        home: OnboardingFlowScreen(onComplete: () => completed = true)));
+        home: OnboardingFlowScreen(onComplete: () => completed = true),),);
     await tester.drag(find.byType(PageView), const Offset(-700, 0));
     await tester.pumpAndSettle();
     expect(find.text('Discover People'), findsOneWidget);
@@ -113,7 +113,7 @@ void main() {
         home: EditProfileScreen(
       profile: owner,
       onSectionSaved: (value) => saved = value,
-    )));
+    ),),);
     await tester.ensureVisible(find.text('Skills & Interests'));
     await tester.tap(find.text('Skills & Interests'));
     await tester.pumpAndSettle();
@@ -137,7 +137,7 @@ void main() {
         home: MediaQuery(
       data: MediaQueryData(disableAnimations: true),
       child: NexoraEntrance(child: SizedBox()),
-    )));
+    ),),);
     expect(find.byType(NexoraLogo), findsNothing);
   });
 }

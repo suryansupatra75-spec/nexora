@@ -23,8 +23,9 @@ String? _yearError(String? value, [String? start]) {
   if (value == null || value.trim().isEmpty) return null;
   final year = int.tryParse(value.trim());
   if (year == null || year < 1950 || year > 2100) return 'Use 1950 to 2100.';
-  if (year < (int.tryParse(start?.trim() ?? '') ?? 1950))
+  if (year < (int.tryParse(start?.trim() ?? '') ?? 1950)) {
     return 'Check end year.';
+}
   return null;
 }
 

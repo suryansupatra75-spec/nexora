@@ -170,13 +170,17 @@ class _NexoraAppState extends State<NexoraApp> {
     try {
       await _bleService.clearPeerAvatars();
     } catch (_) {}
+    await _localStore.delete('nearby_cache');
     await _networkRepository.reset();
     await _exploreRepository.reset(clearStorage: false);
   }
 
   Future<void> _handleDeleteAccountCleanup() async {
     final uid = _authRepository.currentUser?.id;
-    if (uid != null) await _localStore.delete(profileStorageKey(uid));
+    if (uid != null) {
+      await _localStore.delete(profileStorageKey(uid));
+      await _localStore.delete(nearbyStorageKey(uid));
+    }
     await _localStore.delete('my_profile');
     try {
       await _bleService.stopDiscovery();
@@ -187,6 +191,7 @@ class _NexoraAppState extends State<NexoraApp> {
     try {
       await _mediaPickerService.clearAllMedia();
     } catch (_) {}
+    await _localStore.delete('nearby_cache');
     await _networkRepository.reset();
     await _exploreRepository.reset(clearStorage: true);
   }

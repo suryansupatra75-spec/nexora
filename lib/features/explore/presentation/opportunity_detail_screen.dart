@@ -244,7 +244,7 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
                 ),
                 child: Text(
                   isNeed ? 'I NEED' : 'I OFFER',
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: NexoraColors.textPrimary,
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
@@ -276,7 +276,7 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
                     width: 36,
                     height: 5,
                     color:
-                        isNeed ? NexoraColors.secondary : NexoraColors.primary),
+                        isNeed ? NexoraColors.secondary : NexoraColors.primary,),
                 const SizedBox(height: 12),
                 Text(
                   opp.title,
