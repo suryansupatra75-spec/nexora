@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'nexora_colors.dart';
+import 'motion.dart';
 
 /// A human editorial visual language, not a reskinned dark dashboard.
 abstract final class NexoraTheme {
@@ -136,6 +137,7 @@ abstract final class NexoraTheme {
     );
 
     return ThemeData(
+      pageTransitionsTheme: const PageTransitionsTheme(builders:{TargetPlatform.android: EditorialTransition(), TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),}), 
       useMaterial3: true,
       brightness: Brightness.light,
       colorScheme: colorScheme,

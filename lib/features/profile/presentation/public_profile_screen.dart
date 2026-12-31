@@ -11,6 +11,7 @@ import '../domain/profile_sections.dart';
 import '../domain/user_profile.dart';
 import 'photo_gallery_lightbox.dart';
 import 'profile_photo_view.dart';
+import 'profile_posts.dart';
 
 /// Screen 07 — Public User Profile.
 /// Never exposes private emails, phone numbers, hidden links, or location.
@@ -351,7 +352,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                 ),
               )
             else ...[
-              if (profile.galleryPaths.isNotEmpty) ...[
+              if(isConnected) ProfilePosts(author:profile.id,),
+              if ((widget.localPreview || isConnected) && profile.galleryPaths.isNotEmpty) ...[
                 const SizedBox(height: 22),
                 const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16),

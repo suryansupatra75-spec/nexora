@@ -184,6 +184,7 @@ abstract class NetworkRepository {
     String ephemeralId,
   );
   Future<void> receiveIncomingMessage({
+    String? messageId,
     required String memberId,
     required String displayName,
     required String body,

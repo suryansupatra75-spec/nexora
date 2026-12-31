@@ -3,6 +3,7 @@ package com.nexora.app
 import android.content.Intent
 import com.nexora.app.ble.BleBridge
 import com.nexora.app.media.MediaPickerBridge
+import com.nexora.app.media.ChatFiles
 import com.nexora.app.storage.LocalStoreBridge
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -11,6 +12,7 @@ class MainActivity : FlutterActivity() {
     private var bleBridge: BleBridge? = null
     private var localStoreBridge: LocalStoreBridge? = null
     private var mediaPickerBridge: MediaPickerBridge? = null
+    private var chatFiles: ChatFiles? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -19,6 +21,7 @@ class MainActivity : FlutterActivity() {
         bleBridge?.handleLaunchIntent(intent)
         localStoreBridge = LocalStoreBridge(applicationContext, messenger)
         mediaPickerBridge = MediaPickerBridge(this, messenger)
+        chatFiles = ChatFiles(this, messenger)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -33,6 +36,7 @@ class MainActivity : FlutterActivity() {
         resultCode: Int,
         data: Intent?,
     ) {
+        if (chatFiles?.result(requestCode, resultCode, data) == true) return
         if (mediaPickerBridge?.onActivityResult(requestCode, resultCode, data) == true) {
             return
         }
@@ -55,6 +59,8 @@ class MainActivity : FlutterActivity() {
         bleBridge = null
         localStoreBridge?.dispose()
         localStoreBridge = null
+        chatFiles?.dispose()
+        chatFiles = null
         mediaPickerBridge?.dispose()
         mediaPickerBridge = null
         super.onDestroy()

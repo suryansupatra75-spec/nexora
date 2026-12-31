@@ -1,12 +1,13 @@
 import 'dart:async';
-import 'dart:convert';
+
 
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+
 
 import '../../core/ble/ble_service.dart';
 import '../../core/config/supabase_config.dart';
-import '../../core/supabase/supabase_network_sync.dart';
+import '../network/data/hybrid_delivery.dart';
+import 'chat_attachment.dart';
 import '../../core/supabase/supabase_profile_sync.dart';
 import '../../core/theme/nexora_colors.dart';
 import '../../core/widgets/state_cards.dart';
@@ -67,21 +68,9 @@ class _ChatScreenState extends State<ChatScreen> {
     super.dispose();
   }
 
-  static String _trimUtf8Bytes(String input, int maxBytes) {
-    final out = StringBuffer();
-    var used = 0;
-    for (final rune in input.runes) {
-      final ch = String.fromCharCode(rune);
-      final len = utf8.encode(ch).length;
-      if (used + len > maxBytes) break;
-      out.write(ch);
-      used += len;
-    }
-    return out.toString();
-  }
-
   static String _statusLabelFor(String status) {
     return switch (status) {
+      'sending' => 'Sending…',
       'delivered' => 'Sent · Bluetooth',
       'delivered_online' => 'Sent · Online',
       'paused' => 'Turn on Discovery or connect online',
@@ -91,31 +80,40 @@ class _ChatScreenState extends State<ChatScreen> {
     };
   }
 
-  Future<bool> _trySendViaSupabase({
-    required ConnectionMember target,
-    required String body,
-  }) async {
-    if (!SupabaseConfig.isInitialized) return false;
-    final client = Supabase.instance.client;
-    String targetId = target.id.trim();
-    if (!isValidUuid(targetId)) {
-      final profileSync = SupabaseProfileSync(client: client);
-      final resolved = await profileSync.fetchPeerProfile(
-        fallback: UserProfile(
-          id: target.id,
-          displayName: target.displayName,
-        ),
+  Future<void> _attach() async {
+    if(_sending)return;
+    setState((){_sending=true;_error=null;});
+    try {
+      if(!SupabaseConfig.isInitialized)throw const FormatException();
+      final recipient=await resolveRecipient(_liveMember);
+      if(recipient==null)throw const FormatException();
+      if(!mounted)return;
+      final file=await ChatAttachment.pick(context,widget.currentUserId,recipient);
+      if(file==null||!mounted)return;
+      final message=await widget.networkRepository.sendMessage(
+        currentUserId:widget.currentUserId,recipientId:widget.member.id,body:file.body,
       );
-      if (resolved == null || !isValidUuid(resolved.id)) return false;
-      targetId = resolved.id;
+      await _deliver(message);
+    }on FormatException{
+      if(mounted)setState(()=>_error='Files require an online, confirmed connection.');
+    }catch(_){
+      if(mounted)setState(()=>_error='Could not share file. Check internet and choose a photo, PDF, DOCX or TXT up to 5 MB.');
+    }finally{
+      if(mounted)setState(()=>_sending=false);
     }
-    final netSync = SupabaseNetworkSync(client: client);
-    final insertedId = await netSync.sendMessage(
-      senderId: widget.currentUserId,
-      recipientId: targetId,
-      body: body,
-    );
-    return insertedId != null;
+  }
+
+  Future<void> _deliver(DirectMessage message) async {
+    if(!mounted||widget.networkRepository.blockedUserIds.contains(widget.member.id))return;
+    setState(()=>_deliveryStatus[message.id]='sending');
+    final status=await deliverMessage(message:message,member:_liveMember,ble:widget.bleService,profile:widget.currentProfile,);
+    if(mounted)setState(()=>_deliveryStatus[message.id]=status);
+  }
+
+  Future<void> _retry(DirectMessage message)async{
+    if(_sending)return;
+    setState(()=>_sending=true);
+    try{await _deliver(message);}finally{if(mounted)setState(()=>_sending=false);}
   }
 
   Future<void> _send() async {
@@ -132,55 +130,8 @@ class _ChatScreenState extends State<ChatScreen> {
         body: text,
       );
       if (!mounted) return;
-      _composerController.clear();
-      final ble = widget.bleService;
-      final me = widget.currentProfile;
-      final live = _liveMember;
-      final token = live.ephemeralId;
-      final canTryBle = ble != null && me != null && token.isNotEmpty;
-
-      // 1. Try Bluetooth first when peer token is live (works 100% offline).
-      String? bleOutcome;
-      if (canTryBle) {
-        final clip = _trimUtf8Bytes(text, 220);
-        try {
-          bleOutcome = await ble.sendPeerAction(
-            targetEphemeralId: token,
-            type: 'msg',
-            displayName: me.displayName,
-            handle: me.effectiveHandle,
-            body: clip,
-          );
-        } catch (_) {
-          bleOutcome = 'gatt_error';
-        }
-        if (!mounted) return;
-        if (bleOutcome == 'delivered') {
-          setState(() => _deliveryStatus[sent.id] = 'delivered');
-          return;
-        }
-      }
-
-      // 2. Automatically fall back to Supabase online messaging when Bluetooth
-      // is turned off, paused, or the peer is out of BLE range.
-      final sentOnline = await _trySendViaSupabase(
-        target: live,
-        body: text,
-      );
-      if (!mounted) return;
-      if (sentOnline) {
-        setState(() => _deliveryStatus[sent.id] = 'delivered_online');
-        return;
-      }
-
-      // 3. Both offline: show crisp inline status without blocking composer.
-      if (bleOutcome == 'discovery_paused') {
-        setState(() => _deliveryStatus[sent.id] = 'paused');
-      } else if (bleOutcome == 'peer_not_live' || !canTryBle) {
-        setState(() => _deliveryStatus[sent.id] = 'offline');
-      } else {
-        setState(() => _deliveryStatus[sent.id] = 'failed');
-      }
+      if(_composerController.text.trim()==text) _composerController.clear();
+      await _deliver(sent);
     } on NetworkFailure catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
@@ -317,15 +268,18 @@ class _ChatScreenState extends State<ChatScreen> {
                         ),
                       )
                     : ListView.builder(
+                        reverse:true,
                         padding: const EdgeInsets.all(16),
                         itemCount: messages.length,
                         itemBuilder: (context, index) {
-                          final msg = messages[index];
+                          final msg = messages[messages.length-1-index];
+                          final file=ChatAttachment.parse(msg.body);
                           final isMine = msg.senderId == widget.currentUserId;
                           final statusKey =
                               isMine ? (_deliveryStatus[msg.id] ?? '') : '';
                           final statusLabel = _statusLabelFor(statusKey);
                           return Align(
+                            key:ValueKey(msg.id),
                             alignment: isMine
                                 ? Alignment.centerRight
                                 : Alignment.centerLeft,
@@ -363,7 +317,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                             color: NexoraColors.borderSubtle,
                                           ),
                                   ),
-                                  child: Text(
+                                  child:file!=null?AttachmentBubble(file:file,color:isMine?NexoraColors.bgSurface:NexoraColors.textPrimary,): Text(
                                     msg.body,
                                     style: TextStyle(
                                       color: isMine
@@ -374,6 +328,8 @@ class _ChatScreenState extends State<ChatScreen> {
                                     ),
                                   ),
                                 ),
+                                if (const ['failed','offline','paused'].contains(statusKey))
+                                  TextButton.icon(onPressed:_sending?null:()=>_retry(msg),icon:const Icon(Icons.refresh_rounded,size:16),label:const Text('Retry send'),),
                                 if (statusLabel.isNotEmpty)
                                   Padding(
                                     padding: const EdgeInsets.only(bottom: 10),
@@ -395,6 +351,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         },
                       ),
           ),
+          if(_sending) const LinearProgressIndicator(minHeight:2),
           if (_error != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -416,6 +373,11 @@ class _ChatScreenState extends State<ChatScreen> {
                 top: false,
                 child: Row(
                   children: [
+                    IconButton(
+                        tooltip:'Attach photo or document',
+                        onPressed:_sending?null:_attach,
+                        icon:const Icon(Icons.attach_file_rounded),
+                    ),
                     Expanded(
                       child: TextField(
                         controller: _composerController,

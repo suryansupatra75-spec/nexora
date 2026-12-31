@@ -56,7 +56,7 @@ class ProfilePhotoView extends StatelessWidget {
       return _buildFallback();
     }
     return Image.file(
-      File(trimmed),
+      File(trimmed.replaceFirst(RegExp(r'^file://'), '')),
       width: width,
       height: height,
       cacheWidth: cacheWidth,
@@ -88,7 +88,7 @@ class ProfileAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final trimmed = name.trim();
-    final initial = trimmed.isNotEmpty ? trimmed[0].toUpperCase() : 'N';
+    final initial = trimmed.isNotEmpty ? trimmed.characters.first.toUpperCase() : 'N';
     final fallback = Center(
       child: Text(
         initial,

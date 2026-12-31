@@ -115,6 +115,7 @@ class SupabaseNetworkSync {
   }
 
   Future<String?> sendMessage({
+    required String messageId,
     required String senderId,
     required String recipientId,
     required String body,
@@ -126,6 +127,7 @@ class SupabaseNetworkSync {
       final row = await client
           .from('messages')
           .insert(<String, dynamic>{
+            'id': messageId,
             'sender_id': from,
             'recipient_id': to,
             'body': body.trim(),
@@ -133,6 +135,12 @@ class SupabaseNetworkSync {
           .select('id')
           .single();
       return row['id'] as String?;
+    } on PostgrestException catch (error) {
+      // A previous write may have succeeded before a connection timeout.
+      if (error.code != '23505') return null;
+      final prior = await client.from('messages').select('body')
+          .eq('id', messageId).eq('sender_id', from).eq('recipient_id', to).maybeSingle();
+      return prior?['body'] == body.trim() ? messageId : null;
     } catch (error) {
       debugPrint('Supabase sendMessage failed: $error');
       return null;
@@ -150,14 +158,14 @@ class SupabaseNetworkSync {
           .from('messages')
           .select()
           .or('sender_id.eq.$uid,recipient_id.eq.$uid')
-          .order('created_at', ascending: true)
+          .order('created_at', ascending: false)
           .limit(limit);
       final result = <DirectMessage>[];
       for (final raw in rows) {
         final msg = _parseMessageRow(raw, uid);
         if (msg != null) result.add(msg);
       }
-      return result;
+      return result.reversed.toList();
     } catch (error) {
       debugPrint('Supabase fetchMessagesForUser failed: $error');
       return const <DirectMessage>[];

@@ -126,8 +126,6 @@ class NearbyScreenState extends State<NearbyScreen>
         final addedLive = _liveTokens.add(signal.ephemeralId);
         if (isNew || changed || addedLive) {
           setState(() {});
-        }
-        if (isNew || changed || addedLive) {
           if (!_historyChangesController.isClosed) {
             _historyChangesController.add(null);
           }
@@ -242,7 +240,7 @@ class NearbyScreenState extends State<NearbyScreen>
         setState(() {
           _resolving = false;
           _resolveMessage =
-              'Backend not connected yet. Configure Supabase to load profiles.';
+              'Reading public profiles over Bluetooth. Keep both phones nearby.';
         });
       }
       return;
@@ -298,6 +296,13 @@ class NearbyScreenState extends State<NearbyScreen>
     };
   }
 
+  String? _memberAvatar(String token, String? remote) {
+    // Connection rows have a single photo field. Keep the BLE thumbnail
+    // usable offline even when a later online profile lookup succeeds.
+    final nearby = _signalsByToken[token]?.avatarPath;
+    return nearby != null && nearby.isNotEmpty ? nearby : remote;
+  }
+
   Future<void> _sendConnect(
     UserProfile profile,
     List<String> shared, {
@@ -318,7 +323,7 @@ class NearbyScreenState extends State<NearbyScreen>
           skills: profile.skills,
           interests: profile.interests,
           sharedInterest: shared.isNotEmpty ? shared.first : '',
-          avatarUrl: profile.avatarUrl,
+          avatarUrl: _memberAvatar(ephemeralId, profile.avatarUrl),
           ephemeralId: ephemeralId,
           status: ConnectionStatus.pending,
           isIncoming: false,
@@ -543,7 +548,7 @@ class NearbyScreenState extends State<NearbyScreen>
           headline: remote.headline,
           bio: remote.bio,
           handle: remote.handle,
-          avatarUrl: remote.avatarUrl,
+          avatarUrl: _memberAvatar(key, remote.avatarUrl),
           skills: remote.skills,
           interests: remote.interests,
         );
@@ -853,9 +858,11 @@ class NearbyScreenState extends State<NearbyScreen>
       } else {
         final token = SupabaseConfig.isInitialized
             ? (await SupabaseBleTokenService(client: Supabase.instance.client)
-                    .issueEphemeralId() ??
+                    .issueEphemeralId()
+                    .timeout(const Duration(seconds: 2), onTimeout: () => null) ??
                 generateRotatingHexToken())
             : generateRotatingHexToken();
+        if (!mounted) return;
         final prepare =
             widget.prepareAvatar ?? widget.bleService.updateLocalAvatar;
         await prepare(avatar)

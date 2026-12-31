@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:uuid/uuid.dart';
+
 import '../config/supabase_config.dart';
 
 /// Only download the signed-in user's own public storage object. Peer-provided
@@ -20,7 +22,27 @@ bool isOwnAvatarUri(Uri uri, String owner, String endpoint) {
       .any((file) => uri.path == '$prefix$file');
 }
 
+/// Android's private cache can be evicted. Never substitute a cache file
+/// belonging to a different account or an older version of the same photo.
+File? cachedAvatarFile(String source, String owner, String endpoint,
+    {Directory? directory,}) {
+  final uri = Uri.tryParse(source);
+  if (uri == null || !isOwnAvatarUri(uri, owner, endpoint)) return null;
+  const uuid = Uuid();
+  const ns = '6ba7b811-9dad-11d1-80b4-00c04fd430c8';
+  final folder = uuid.v5(ns, owner);
+  final key = uuid.v5(folder, source);
+  return File('${(directory ?? Directory.systemTemp).path}/nexora-avatar-$folder/$key');
+}
+
 class AvatarSource {
+  AvatarSource({
+    this.endpoint = SupabaseConfig.url,
+    this.directory,
+  });
+
+  final String endpoint;
+  final Directory? directory;
   String? _url;
   String? _path;
   int _version = 0;
@@ -45,14 +67,22 @@ class AvatarSource {
       await send(source);
       return;
     }
-    final uri = Uri.tryParse(source);
-    if (uri == null || !isOwnAvatarUri(uri, owner, SupabaseConfig.url)) {
+    final cached = cachedAvatarFile(source, owner, endpoint, directory: directory);
+    if (cached == null) {
       await send(null);
       return;
     }
+    final uri = Uri.parse(source);
     final local = _path;
     if (_url == source && local != null && await File(local).exists()) {
       if (version == _version) await send(local);
+      return;
+    }
+    if (await cached.exists() && await cached.length() > 0) {
+      if (version == _version) {
+        remember(source, cached.path);
+        await send(cached.path);
+      }
       return;
     }
     if (version != _version) return;
@@ -72,10 +102,19 @@ class AvatarSource {
         bytes.add(chunk);
       }
       if (bytes.isEmpty || version != _version) return;
-      temp = await Directory.systemTemp.createTemp('nexora-avatar-');
+      await cached.parent.create(recursive: true);
+      temp = await cached.parent.createTemp('download-');
       final file =
           await File('${temp.path}/photo').writeAsBytes(bytes.takeBytes());
-      if (version == _version) await send(file.path);
+      if (version != _version) return;
+      await file.rename(cached.path);
+      if (version != _version) return;
+      remember(source, cached.path);
+      await send(cached.path);
+      await for (final entry in cached.parent.list(followLinks: false)) {
+        if (version != _version) return;
+        if (entry is File && entry.path != cached.path) await entry.delete();
+      }
     } on Exception {
       // A missing thumbnail must not prevent discovery or expose an old photo.
     } finally {

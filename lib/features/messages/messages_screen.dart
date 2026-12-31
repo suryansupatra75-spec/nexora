@@ -9,6 +9,7 @@ import '../network/domain/network_models.dart';
 import '../profile/domain/user_profile.dart';
 import '../profile/presentation/profile_photo_view.dart';
 import 'chat_screen.dart';
+import 'chat_attachment.dart';
 
 /// Tab 4: Messages list matching Stitch (`NEXORA - Messages`).
 class MessagesScreen extends StatefulWidget {
@@ -175,7 +176,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                   member.id,
                 );
                 final lastMessage =
-                    thread.isNotEmpty ? thread.last.body : member.headline;
+                    thread.isNotEmpty ? (ChatAttachment.parse(thread.last.body)?.label??thread.last.body) : member.headline;
                 final unread = widget.networkRepository.unreadCountFrom(
                   member.id,
                 );

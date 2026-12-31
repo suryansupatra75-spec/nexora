@@ -14,6 +14,8 @@ import '../core/supabase/profile_portfolio.dart';
 import '../core/supabase/supabase_ble_token_service.dart';
 import '../core/supabase/supabase_profile_sync.dart';
 import '../core/theme/nexora_colors.dart';
+import '../core/theme/motion.dart';
+import '../features/nearby/widgets/nearby_user_card.dart';
 import '../core/widgets/top_notification_orb.dart';
 import '../features/auth/domain/auth_models.dart';
 import '../features/explore/data/in_memory_explore_repository.dart';
@@ -22,6 +24,7 @@ import '../features/explore/explore_screen.dart';
 import '../features/messages/messages_screen.dart';
 import '../features/nearby/nearby_screen.dart';
 import '../features/network/data/in_memory_network_repository.dart';
+import '../features/network/data/hybrid_delivery.dart';
 import '../features/network/domain/network_models.dart';
 import '../features/network/network_screen.dart';
 import '../features/profile/domain/user_profile.dart';
@@ -72,7 +75,9 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
       await _avatarSource.prepare(
         source,
         widget.user.id,
-        widget.bleService.updateLocalAvatar,
+        (path) async {
+          if (mounted) await widget.bleService.updateLocalAvatar(path);
+        },
       );
     } catch (_) {
       // A profile photo must not block scanning.
@@ -235,28 +240,34 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     _autoPauseTimer = null;
   }
 
+  final _assembler = MessageAssembler();
+
   Future<void> _handlePeerAction(PeerConnectionAction action) async {
     final name = action.displayName.trim();
-    if (name.isEmpty) return;
+    if (name.isEmpty) { return; }
     var memberId = 'peer_${name.toLowerCase().replaceAll(' ', '_')}';
     final token = action.senderEphemeralId;
-    if (_profileSync != null && token.isNotEmpty) {
+    if (token.isNotEmpty) {
       final known = [
         ...widget.networkRepository.acceptedConnections,
         ...widget.networkRepository.pendingRequests,
       ].where((peer) => peer.ephemeralId == token).toList();
       if (known.length == 1) {
         memberId = known.single.id;
-      } else {
+      } else if (_profileSync != null) {
         final matches =
             await SupabaseBleTokenService(client: Supabase.instance.client)
-                .resolveTokens([token]);
-        if (!mounted) return;
+                .resolveTokens([token]).timeout(const Duration(seconds: 3), onTimeout: () => [],);
+        if (!mounted) { return; }
         if (matches.length == 1 && matches.single.displayName.trim() == name) {
           memberId = matches.single.id;
         }
       }
     }
+    if (widget.networkRepository.blockedUserIds.contains(memberId)) { return; }
+    final knownPeer = widget.networkRepository.memberById(memberId);
+    if (action.type != 'req' && (knownPeer == null ||
+        (knownPeer.ephemeralId.isNotEmpty && knownPeer.ephemeralId != token && !isValidUuid(memberId)))) { return; }
     final avatar = action.avatarPath.isNotEmpty ? action.avatarPath : null;
 
     if (action.type == 'req') {
@@ -329,14 +340,21 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         );
       }
     } else if (action.type == 'msg') {
-      final msgBody = action.body.trim();
-      if (msgBody.isEmpty) return;
+      if (knownPeer == null || knownPeer.status == ConnectionStatus.rejected ||
+          (knownPeer.status == ConnectionStatus.pending && knownPeer.isIncoming)) { return; }
+      final decoded = _assembler.receive(memberId, action.headline, action.body);
+      if (decoded == null || decoded.body.trim().isEmpty ||
+          decoded.body.startsWith('nxfile:')) { return; }
+      final msgBody = decoded.body.trim();
+      if (decoded.id != null && widget.networkRepository.messagesWith(memberId)
+          .any((message) => message.id == decoded.id)) return;
       try {
         await widget.networkRepository.receiveIncomingMessage(
+          messageId: decoded.id,
           memberId: memberId,
           displayName: name,
           body: msgBody,
-          headline: action.headline,
+          headline: decoded.id == null ? action.headline : '',
           handle: action.handle,
           avatarUrl: avatar,
         );
@@ -568,7 +586,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     );
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => PublicProfileScreen(profile: profile),
+        builder: (_) => PublicProfileScreen(profile: profile,connectionState:member.status==ConnectionStatus.accepted?NearbyConnectionState.connected:NearbyConnectionState.none,),
       ),
     );
   }
@@ -632,7 +650,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
       extendBody: false,
       body: NexoraRefresh(
         onRefresh: _refresh,
-        child: IndexedStack(index: _selectedIndex, children: screens),
+        child: TabReveal(index:_selectedIndex, child:IndexedStack(index: _selectedIndex, children: screens),),
       ),
       bottomNavigationBar: SafeArea(
         top: false,

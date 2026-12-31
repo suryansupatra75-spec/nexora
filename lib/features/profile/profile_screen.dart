@@ -16,6 +16,7 @@ import 'presentation/photo_gallery_lightbox.dart';
 import 'presentation/privacy_settings_screen.dart';
 import 'presentation/profile_media_screen.dart';
 import 'presentation/profile_photo_view.dart';
+import 'presentation/profile_posts.dart';
 import 'presentation/public_profile_screen.dart';
 import 'presentation/settings_screen.dart';
 
@@ -617,6 +618,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ],
             ),
           ),
+          ProfilePosts(author: widget.user.id, own: true, picker: widget.mediaPickerService,),
           const SizedBox(height: 20),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
