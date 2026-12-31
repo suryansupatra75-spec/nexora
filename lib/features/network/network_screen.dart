@@ -13,6 +13,7 @@ import '../profile/presentation/profile_photo_view.dart';
 import '../profile/presentation/public_profile_screen.dart';
 import 'domain/network_models.dart';
 import 'presentation/connection_details_screen.dart';
+import 'presentation/connection_memory.dart';
 import 'presentation/safety_sheet.dart';
 
 /// Tab 3: Network — Requests & Accepted Connections.
@@ -272,7 +273,10 @@ class _NetworkScreenState extends State<NetworkScreen> {
         )
         .toList();
 
-    return Scaffold(
+    return MemoryIndex(accountId: widget.currentUserId, builder: (notes) {
+      final now = DateTime.now();
+      final due = connections.where((member) => notes[member.id]?.isDue(now) ?? false).toList();
+      return Scaffold(
       appBar: AppBar(title: const Text('Network')),
       body: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -408,12 +412,31 @@ class _NetworkScreenState extends State<NetworkScreen> {
             ),
           ),
           const SizedBox(height: 12),
+          if (due.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Card(
+                child: ExpansionTile(
+                  leading: const Icon(Icons.event_available_rounded),
+                  title: Text('Follow-ups due (${due.length})'),
+                  children: [
+                    for (final member in due)
+                      ListTile(
+                        title: Text(member.displayName),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => _openDetails(member),
+                      ),
+                  ],
+                ),
+              ),
+            ),
           _showRequests
               ? _buildRequests(requests)
               : _buildConnections(connections),
         ],
       ),
     );
+    },);
   }
 
   Widget _buildRequests(List<ConnectionMember> requests) {

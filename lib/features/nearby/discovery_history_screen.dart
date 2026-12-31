@@ -241,7 +241,7 @@ class _DiscoveryHistoryScreenState extends State<DiscoveryHistoryScreen> {
                       final profile = UserProfile(
                         id: stableId,
                         displayName: sig.displayName,
-                        headline: sig.headline,
+                        headline: sig.headline,roleLabel:sig.roleLabel,
                         bio: sig.bio,
                         handle: sig.handle,
                         avatarUrl:

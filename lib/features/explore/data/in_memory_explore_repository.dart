@@ -352,6 +352,9 @@ class InMemoryExploreRepository implements ExploreRepository {
       Set.unmodifiable(_requestedSwapPeerIds);
 
   @override
+  Set<String> get radarPeerIds => _peerProfiles.map((p) => p.userId).toSet();
+
+  @override
   Stream<void> get changes => _changesController.stream;
 
   @override

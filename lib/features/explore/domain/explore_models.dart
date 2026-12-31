@@ -94,6 +94,7 @@ abstract class ExploreRepository {
   List<String> get myTeachingSkills;
   List<String> get myLearningSkills;
   Set<String> get requestedSwapPeerIds;
+  Set<String> get radarPeerIds;
   Stream<void> get changes;
 
   Future<Opportunity> createOpportunity({

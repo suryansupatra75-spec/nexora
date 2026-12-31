@@ -1,8 +1,12 @@
+import 'dart:async';
+import '../../../core/ble/ble_models.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/nexora_colors.dart';
+import '../../network/domain/network_models.dart';
 import '../../profile/domain/user_profile.dart';
 import '../../profile/presentation/profile_photo_view.dart';
+import 'digital_handshake.dart';
 
 enum NearbyConnectionState { none, incoming, pending, connected }
 
@@ -19,6 +23,7 @@ class NearbyUserCard extends StatelessWidget {
     required this.onViewProfile,
     this.onConnect,
     this.onDecline,
+    this.networkRepository,this.signal,
   });
 
   final UserProfile profile;
@@ -29,6 +34,7 @@ class NearbyUserCard extends StatelessWidget {
   final VoidCallback onViewProfile;
   final VoidCallback? onConnect;
   final VoidCallback? onDecline;
+  final NetworkRepository? networkRepository;final NearbySignal? signal;
 
   @override
   Widget build(BuildContext context) {
@@ -37,11 +43,26 @@ class NearbyUserCard extends StatelessWidget {
     final topSkills = profile.skills.take(3).toList();
 
     final isConnected = connectionState == NearbyConnectionState.connected;
+    final repository = networkRepository;
+    void openHandshake() {
+      if (repository == null) return;
+      showDigitalHandshake(
+        context: context,
+        repository: repository,
+        profile: profile,
+        thumbnail: thumbnail,
+        onConfirm: onConnect,
+      );
+    }
+
+    final connect = repository != null && onConnect != null
+        ? openHandshake
+        : onConnect;
     final connectLabel = switch (connectionState) {
       NearbyConnectionState.connected => 'Connected',
       NearbyConnectionState.pending => 'Pending',
       NearbyConnectionState.incoming => 'Accept',
-      NearbyConnectionState.none => 'Connect',
+      NearbyConnectionState.none => repository == null ? 'Connect' : 'Handshake',
     };
 
     final effectiveSeenLabel =
@@ -125,6 +146,8 @@ class NearbyUserCard extends StatelessWidget {
                             letterSpacing: -0.35,
                           ),
                         ),
+                        if(profile.roleLabel.endsWith(' card')) Text(profile.roleLabel),
+                        if(signal!=null) OpenStatus(signal:signal!),
                         if (profile.headline.isNotEmpty) ...[
                           const SizedBox(height: 2),
                           Text(
@@ -271,7 +294,7 @@ class NearbyUserCard extends StatelessWidget {
                     Expanded(
                       child: ElevatedButton(
                         style: primaryAction,
-                        onPressed: onConnect,
+                        onPressed: connect,
                         child: Text(connectLabel),
                       ),
                     ),
@@ -305,12 +328,12 @@ class NearbyUserCard extends StatelessWidget {
                               connectionState == NearbyConnectionState.incoming
                           ? ElevatedButton(
                               style: primaryAction,
-                              onPressed: onConnect,
+                              onPressed: connect,
                               child: Text(connectLabel),
                             )
                           : OutlinedButton(
                               style: outlinedAction,
-                              onPressed: isConnected ? onViewProfile : null,
+                              onPressed: isConnected ? onViewProfile : repository == null ? null : openHandshake,
                               child: Text(connectLabel),
                             ),
                     ),
@@ -321,5 +344,36 @@ class NearbyUserCard extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+class OpenStatus extends StatefulWidget{
+  const OpenStatus({required this.signal,super.key});
+  final NearbySignal signal;
+  @override
+  State<OpenStatus> createState()=>_OpenStatusState();
+}
+class _OpenStatusState extends State<OpenStatus> {
+  Timer? timer;
+  @override
+  void initState(){super.initState();_schedule();}
+  @override
+  void didUpdateWidget(OpenStatus oldWidget){
+    super.didUpdateWidget(oldWidget);
+    if(widget.signal.openUntil!=oldWidget.signal.openUntil||widget.signal.openFor!=oldWidget.signal.openFor)_schedule();
+  }
+  void _schedule(){
+    timer?.cancel();
+    final now=DateTime.now();
+    if(widget.signal.openAt(now).isEmpty)return;
+    timer=Timer(Duration(milliseconds:widget.signal.openUntil-now.millisecondsSinceEpoch),(){if(mounted)setState((){});});
+  }
+  @override
+  void dispose(){timer?.cancel();super.dispose();}
+  @override
+  Widget build(BuildContext context){
+    final value=widget.signal.openAt(DateTime.now());
+    if(value.isEmpty||timer?.isActive!=true)return const SizedBox.shrink();
+    return Text('Open · $value',style:TextStyle(color:context.palette.primary,fontWeight:FontWeight.w700));
   }
 }

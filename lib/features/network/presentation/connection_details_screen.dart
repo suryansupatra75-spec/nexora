@@ -13,6 +13,7 @@ import '../../profile/domain/user_profile.dart';
 import '../../profile/presentation/profile_photo_view.dart';
 import '../../profile/presentation/public_profile_screen.dart';
 import '../domain/network_models.dart';
+import 'connection_memory.dart';
 import 'safety_sheet.dart';
 
 /// Screen 15 — Connection Details.
@@ -240,6 +241,7 @@ class _ConnectionDetailsScreenState extends State<ConnectionDetailsScreen> {
                   ),
                 ),
                 if (_loading) const LinearProgressIndicator(),
+                if (visible) ConnectionMemoryCard(accountId: currentUserId, peerId: live.id),
                 if (shared != null) ProfilePortfolio(profile: shared),
                 const SizedBox(height: 16),
                 Card(

@@ -63,7 +63,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
   @override
   void didUpdateWidget(covariant PublicProfileScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.profile.id != widget.profile.id) {
+    if (oldWidget.profile.id != widget.profile.id || oldWidget.connectionState!=widget.connectionState) {
       _hydrated = null;
       _hydrateFromSupabase();
     }
@@ -72,9 +72,10 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
   Future<void> _hydrateFromSupabase() async {
     if (widget.localPreview || !SupabaseConfig.isInitialized) return;
     final current = widget.profile;
+    if(current.roleLabel.endsWith(' card')&&connectionState!=NearbyConnectionState.connected)return;
     final sync = SupabaseProfileSync(client: Supabase.instance.client);
     final remote = await sync.fetchPeerProfile(fallback: current);
-    if (mounted && widget.profile.id == current.id) {
+    if (mounted && widget.profile.id == current.id && (!current.roleLabel.endsWith(' card')||connectionState==NearbyConnectionState.connected)) {
       setState(() => _hydrated = remote);
     }
   }

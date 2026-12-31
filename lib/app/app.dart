@@ -20,6 +20,7 @@ import '../features/explore/data/in_memory_explore_repository.dart';
 import '../features/explore/domain/explore_models.dart';
 import '../features/network/data/in_memory_network_repository.dart';
 import '../features/network/domain/network_models.dart';
+import '../features/network/data/connection_memories.dart';
 import 'app_shell.dart';
 
 class NexoraApp extends StatefulWidget {
@@ -210,6 +211,7 @@ class _NexoraAppState extends State<NexoraApp> {
     final uid = _authRepository.currentUser?.id;
     if (uid != null) {
       await _localStore.delete(profileStorageKey(uid));
+      await _localStore.delete(connectionMemoryKey(uid));
       await _localStore.delete(nearbyStorageKey(uid));
     }
     await _localStore.delete('my_profile');

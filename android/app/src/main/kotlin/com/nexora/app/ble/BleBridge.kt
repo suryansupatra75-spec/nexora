@@ -1311,6 +1311,8 @@ class BleBridge(
                 "roleLabel" to roleLabel,
                 "statusLabel" to statusLabel,
                 "availabilityTag" to availabilityTag,
+                "openUntil" to obj.optLong("x", 0L),
+                "openFor" to obj.optString("o", "").trim().take(30),
                 "handle" to handle,
                 "skills" to skills,
                 "interests" to interests,
@@ -1559,36 +1561,40 @@ class BleBridge(
         val skillsJson = encodeStringList(previewMap["skills"], 4, 24)
         val interestsJson = encodeStringList(previewMap["interests"], 4, 24)
 
-        val fullBytes = buildPreviewBytes(
+        val deadline = (previewMap["openUntil"] as? Number)?.toLong() ?: 0L
+        val topic = (previewMap["openFor"] as? String)?.trim().orEmpty().take(30)
+        val fullBytes = buildPreviewBytes(deadline, topic,
             name, headline, bio, roleLabel, statusLabel,
             availabilityTag, handle, skillsJson, interestsJson,
         )
         if (fullBytes.size <= MAX_PREVIEW_BYTES) return fullBytes
 
         val candidates = listOf(
-            buildPreviewBytes(
+            buildPreviewBytes(deadline, topic,
                 name, headline, bio.take(80), roleLabel, statusLabel,
                 availabilityTag, handle, skillsJson, interestsJson,
             ),
-            buildPreviewBytes(
+            buildPreviewBytes(deadline, topic,
                 name, headline, "", roleLabel, statusLabel,
                 availabilityTag, handle, skillsJson, JSONArray(),
             ),
-            buildPreviewBytes(
+            buildPreviewBytes(deadline, topic,
                 name, headline, "", roleLabel, statusLabel,
                 "", "", encodeStringList(previewMap["skills"], 2, 24), JSONArray(),
             ),
-            buildPreviewBytes(
-                name, headline, "", "", "", "", "", JSONArray(), JSONArray(),
+            buildPreviewBytes(deadline, topic,
+                name, headline, "", roleLabel, "", "", "", JSONArray(), JSONArray(),
             ),
-            buildPreviewBytes(
-                name, "", "", "", "", "", "", JSONArray(), JSONArray(),
+            buildPreviewBytes(deadline, topic,
+                name, "", "", roleLabel, "", "", "", JSONArray(), JSONArray(),
             ),
         )
         return candidates.firstOrNull { it.size <= MAX_PREVIEW_BYTES } ?: ByteArray(0)
     }
 
     private fun buildPreviewBytes(
+        deadline: Long,
+        topic: String,
         name: String,
         headline: String,
         bio: String,
@@ -1601,6 +1607,10 @@ class BleBridge(
     ): ByteArray {
         val obj = JSONObject().apply {
             put("n", name)
+            if (topic.isNotEmpty() && deadline > System.currentTimeMillis()) {
+                put("x", deadline)
+                put("o", topic)
+            }
             if (headline.isNotEmpty()) put("h", headline)
             if (bio.isNotEmpty()) put("b", bio)
             if (roleLabel.isNotEmpty()) put("r", roleLabel)

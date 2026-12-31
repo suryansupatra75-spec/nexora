@@ -9,6 +9,7 @@ import 'domain/explore_models.dart';
 import 'presentation/create_opportunity_screen.dart';
 import 'presentation/opportunity_detail_screen.dart';
 import 'presentation/skill_exchange_screen.dart';
+import 'presentation/team_finder_screen.dart';
 
 /// Tab 2: Opportunity Radar — editorial browsable feed with bookmarks and filters.
 class ExploreScreen extends StatefulWidget {
@@ -266,6 +267,21 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     ),
                   ),
                 ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.groups_outlined),
+              label: const Text('Team Finder'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => TeamFinderScreen(
+                    userId: widget.currentUserId,
+                    repository: widget.exploreRepository,
+                  ),
+                ),
               ),
             ),
           ),

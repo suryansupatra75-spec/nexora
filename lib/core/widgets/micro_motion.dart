@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../theme/nexora_colors.dart';
 
 /// Paint-only press response. The child retains its own semantics and gestures.
@@ -120,6 +121,7 @@ class _ShimmerBlockState extends State<ShimmerBlock>
 }
 
 void celebrateConnection(BuildContext context) {
+  HapticFeedback.mediumImpact();
   if (MediaQuery.disableAnimationsOf(context)) return;
   final overlay = Overlay.maybeOf(context);
   if (overlay == null) return;
@@ -147,15 +149,17 @@ void celebrateConnection(BuildContext context) {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        Icons.check_circle_rounded,
+                        Icons.handshake_rounded,
                         color: context.palette.accent,
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        'Connected',
-                        style: TextStyle(
-                          color: context.palette.bgSurface,
-                          fontWeight: FontWeight.bold,
+                      Flexible(
+                        child: Text(
+                          'Handshake complete',
+                          style: TextStyle(
+                            color: context.palette.bgSurface,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ],

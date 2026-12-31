@@ -676,43 +676,18 @@ class InMemoryNetworkRepository implements NetworkRepository {
     }
     final idx = _members.indexWhere((m) => m.id == memberId);
     final label = displayName.trim().isNotEmpty ? displayName.trim() : 'Member';
-    if (idx == -1) {
-      _members.add(
-        ConnectionMember(
-          id: memberId,
-          displayName: label,
-          headline: headline,
-          avatarUrl: avatarUrl,
-          ephemeralId: ephemeralId,
-          status: ConnectionStatus.accepted,
-          isIncoming: false,
-        ),
-      );
-    } else {
-      final existing = _members[idx];
-      final nextHeadline = _pick(headline, existing.headline);
-      final nextAvatar = avatarUrl ?? existing.avatarUrl;
-      final nextToken = _pick(ephemeralId, existing.ephemeralId);
-      if (existing.status == ConnectionStatus.accepted) {
-        if (nextHeadline != existing.headline ||
-            nextAvatar != existing.avatarUrl ||
-            nextToken != existing.ephemeralId) {
-          _members[idx] = existing.copyWith(
-            headline: nextHeadline,
-            avatarUrl: nextAvatar,
-            ephemeralId: nextToken,
-          );
-          _notify();
-        }
-        return;
-      }
-      _members[idx] = existing.copyWith(
-        status: ConnectionStatus.accepted,
-        headline: nextHeadline,
-        avatarUrl: nextAvatar,
-        ephemeralId: nextToken,
-      );
+    // A reply is meaningful only for a request we actually sent.
+    if (idx == -1) return;
+    final existing = _members[idx];
+    if (existing.status != ConnectionStatus.pending || existing.isIncoming) {
+      return;
     }
+    _members[idx] = existing.copyWith(
+      status: ConnectionStatus.accepted,
+      headline: _pick(headline, existing.headline),
+      avatarUrl: avatarUrl ?? existing.avatarUrl,
+      ephemeralId: _pick(ephemeralId, existing.ephemeralId),
+    );
     _addNotification(
       NetworkNotificationKind.connectionAccepted,
       '$label accepted your request',
@@ -725,7 +700,9 @@ class InMemoryNetworkRepository implements NetworkRepository {
   @override
   Future<void> receiveRequestDeclined(String memberId) async {
     final idx = _members.indexWhere((m) => m.id == memberId);
-    if (idx == -1) {
+    if (idx == -1 ||
+        _members[idx].status != ConnectionStatus.pending ||
+        _members[idx].isIncoming) {
       return;
     }
     final name = _members[idx].displayName;

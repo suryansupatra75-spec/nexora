@@ -27,6 +27,7 @@ grant select,insert,delete on storage.objects to authenticated;
 \i supabase/migrations/20261231000001_profile_posts.sql
 \i supabase/migrations/20261231130000_chat_files.sql
 \i supabase/migrations/20261231182349_profile_frames_and_connection_levels.sql
+\i supabase/migrations/20270101000001_teams.sql
 grant select on public.profiles, public.messages to authenticated;
 grant insert on public.messages to authenticated;
 \set a '11111111-1111-4111-8111-111111111111'
@@ -59,6 +60,36 @@ do $$ begin
   assert (select count(*) from storage.objects)=0, 'Stranger can see files';
   assert (select count(*) from public.messages)=0, 'Stranger can see messages';
 end $$;
+-- Team Finder. Only the host can decide, and applications are private.
+set local test.user_id = :'a';
+select public.team_action('create',p_title => 'Studio', p_body => 'Video editing suite', p_roles => array['Designer','Engineer']);
+select (row_data->>'id')::uuid as room_key from public.team_board() row_data \gset
+set local test.user_id = :'b';
+select public.team_action('apply', :'room_key', p_body => 'My private pitch',p_role => 'Engineer');
+set local test.user_id = :'c';
+do $$ begin
+  assert (select jsonb_array_length(t->'applications') from public.team_board() t) = 0,
+    'Applicant details exposed to a third party';
+  assert not has_table_privilege(current_user,'public.team_applications','SELECT'),
+    'Direct access to proposals';
+  begin
+    perform public.team_action('accept',(select (t->>'id')::uuid from public.team_board() t),'22222222-2222-4222-8222-222222222222');
+    raise exception 'Allowed third-party acceptance';
+  exception when raise_exception then
+    if sqlerrm <> 'Action unavailable' then raise; end if;
+  end;
+end $$;
+select public.team_action('apply', :'room_key', p_body => 'A second pitch',p_role => 'Engineer');
+set local test.user_id = :'a';
+select public.team_action('accept', :'room_key', :'b');
+set local test.user_id = :'c';
+do $$ begin
+  assert (select t #>> '{applications,0,status}' from public.team_board() t) = 'declined',
+    'Competing application still pending';
+  assert (select t #>> '{filled,0}' from public.team_board() t) = 'Engineer',
+    'Accepted role missing';
+end $$;
+select public.team_action('withdraw', :'room_key');
 reset role;
 insert into public.blocks(blocker_id,blocked_id) values (:'a',:'b');
 set local role authenticated;
@@ -66,6 +97,7 @@ set local test.user_id = :'b';
 do $$ begin
   assert public.connection_total('11111111-1111-4111-8111-111111111111') is null, 'Badge exposed after block';
   assert public.connection_total(auth.uid())=0, 'Blocked peer counted';
+  assert not exists (select from public.team_board()), 'Blocked team is visible';
   assert (select count(*) from storage.objects)=0, 'Block failed to revoke access';
 end $$;
 rollback;
