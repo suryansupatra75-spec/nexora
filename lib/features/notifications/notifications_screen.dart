@@ -255,21 +255,30 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.notifications_active_outlined,
-                        color: NexoraColors.textPrimary, size: 28,),
+                    const Icon(
+                      Icons.notifications_active_outlined,
+                      color: NexoraColors.textPrimary,
+                      size: 28,
+                    ),
                     const SizedBox(width: 12),
                     const Expanded(
-                        child: Text('Your activity',
-                            style: TextStyle(
-                              fontFamily: 'NexoraPoster',
-                              fontSize: 27,
-                              fontWeight: FontWeight.w700,
-                              color: NexoraColors.textPrimary,
-                            ),),),
-                    Text('${items.where((item) => !item.isRead).length} unread',
-                        style: const TextStyle(
-                            color: NexoraColors.textPrimary,
-                            fontWeight: FontWeight.w700,),),
+                      child: Text(
+                        'Your activity',
+                        style: TextStyle(
+                          fontFamily: 'NexoraPoster',
+                          fontSize: 27,
+                          fontWeight: FontWeight.w700,
+                          color: NexoraColors.textPrimary,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '${items.where((item) => !item.isRead).length} unread',
+                      style: const TextStyle(
+                        color: NexoraColors.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ],
                 ),
               ),

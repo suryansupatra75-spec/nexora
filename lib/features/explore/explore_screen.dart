@@ -216,21 +216,26 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Opportunity Radar',
-                            style: TextStyle(
-                              color: NexoraColors.textPrimary,
-                              fontSize: 31,
-                              fontFamily: 'NexoraPoster',
-                              fontWeight: FontWeight.w700,
-                              height: 1.04,
-                              letterSpacing: -1.1,
-                            ),),
+                        Text(
+                          'Opportunity Radar',
+                          style: TextStyle(
+                            color: NexoraColors.textPrimary,
+                            fontSize: 31,
+                            fontFamily: 'NexoraPoster',
+                            fontWeight: FontWeight.w700,
+                            height: 1.04,
+                            letterSpacing: -1.1,
+                          ),
+                        ),
                         SizedBox(height: 7),
-                        Text('Find a collaborator or offer what you do best.',
-                            style: TextStyle(
-                                color: NexoraColors.textPrimary,
-                                fontSize: 12,
-                                height: 1.35,),),
+                        Text(
+                          'Find a collaborator or offer what you do best.',
+                          style: TextStyle(
+                            color: NexoraColors.textPrimary,
+                            fontSize: 12,
+                            height: 1.35,
+                          ),
+                        ),
                       ],
                     ),
                   ),

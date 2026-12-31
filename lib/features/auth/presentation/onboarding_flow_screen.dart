@@ -203,12 +203,13 @@ class _OnboardingPage extends StatelessWidget {
           EditorialHero(
             height: 200,
             alignment: Alignment(
-                index == 0
-                    ? -0.7
-                    : index == 1
-                        ? 0.0
-                        : 0.7,
-                0.0,),
+              index == 0
+                  ? -0.7
+                  : index == 1
+                      ? 0.0
+                      : 0.7,
+              0.0,
+            ),
           ),
           const SizedBox(height: 22),
           Align(

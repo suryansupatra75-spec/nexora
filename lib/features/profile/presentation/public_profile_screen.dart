@@ -469,7 +469,8 @@ class ProfilePortfolio extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final skill in profile.wantedSkills) _QuietPill(label: skill),
+              for (final skill in profile.wantedSkills)
+                _QuietPill(label: skill),
             ],
           ),
         ],
@@ -732,14 +733,16 @@ class _ProjectCard extends StatelessWidget {
                   children: [
                     if (entry.projectUrl.isNotEmpty)
                       TextButton.icon(
-                          onPressed: () => onCopyUrl(entry.projectUrl),
-                          icon: const Icon(Icons.copy, size: 15),
-                          label: const Text('Copy project link'),),
+                        onPressed: () => onCopyUrl(entry.projectUrl),
+                        icon: const Icon(Icons.copy, size: 15),
+                        label: const Text('Copy project link'),
+                      ),
                     if (entry.repoUrl.isNotEmpty)
                       TextButton.icon(
-                          onPressed: () => onCopyUrl(entry.repoUrl),
-                          icon: const Icon(Icons.code, size: 16),
-                          label: const Text('Copy repository'),),
+                        onPressed: () => onCopyUrl(entry.repoUrl),
+                        icon: const Icon(Icons.code, size: 16),
+                        label: const Text('Copy repository'),
+                      ),
                   ],
                 ),
               if (entry.technologies.isNotEmpty) ...[

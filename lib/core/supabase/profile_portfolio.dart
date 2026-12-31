@@ -105,8 +105,10 @@ UserProfile readPortfolio(UserProfile base, Map<String, dynamic> row) {
           .whereType<Map<String, dynamic>>()
           .toList();
   final links = rows('social_links')
-    ..sort((a, b) => (a['display_order'] as int? ?? 0)
-        .compareTo(b['display_order'] as int? ?? 0),);
+    ..sort(
+      (a, b) => (a['display_order'] as int? ?? 0)
+          .compareTo(b['display_order'] as int? ?? 0),
+    );
   return UserProfile.fromLocalJson({
     ...base.toLocalJson(),
     'socialLinks': [

@@ -273,10 +273,10 @@ class _OpportunityDetailScreenState extends State<OpportunityDetailScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                    width: 36,
-                    height: 5,
-                    color:
-                        isNeed ? NexoraColors.secondary : NexoraColors.primary,),
+                  width: 36,
+                  height: 5,
+                  color: isNeed ? NexoraColors.secondary : NexoraColors.primary,
+                ),
                 const SizedBox(height: 12),
                 Text(
                   opp.title,

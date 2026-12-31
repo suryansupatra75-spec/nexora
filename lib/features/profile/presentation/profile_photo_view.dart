@@ -165,7 +165,11 @@ class _EditorialCoverPainter extends CustomPainter {
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTWH(
-            size.width * .6, -height * .3, height * 1.15, height * 1.8,),
+          size.width * .6,
+          -height * .3,
+          height * 1.15,
+          height * 1.8,
+        ),
         Radius.circular(height * .52),
       ),
       paint..color = NexoraColors.secondary,

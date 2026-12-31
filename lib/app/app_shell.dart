@@ -70,7 +70,10 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
   Future<void> _prepareAvatar(String? source) async {
     try {
       await _avatarSource.prepare(
-          source, widget.user.id, widget.bleService.updateLocalAvatar,);
+        source,
+        widget.user.id,
+        widget.bleService.updateLocalAvatar,
+      );
     } catch (_) {
       // A profile photo must not block scanning.
     }
@@ -104,8 +107,10 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
       if (mounted && _dirty && revision == _revision) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-              content: Text(
-                  'Saved on this phone. Pull down on Profile to retry sync.',),),
+            content: Text(
+              'Saved on this phone. Pull down on Profile to retry sync.',
+            ),
+          ),
         );
       }
     });
@@ -133,7 +138,8 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-              content: Text('Could not refresh. Pull down to retry.'),),
+            content: Text('Could not refresh. Pull down to retry.'),
+          ),
         );
       }
     }
@@ -419,8 +425,10 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
       fallback: _profile,
     );
     if (remote == null || !mounted || revision != _revision || _dirty) return;
-    setState(() => _profile =
-        remote.copyWith(discoveryEnabled: _profile.discoveryEnabled),);
+    setState(
+      () => _profile =
+          remote.copyWith(discoveryEnabled: _profile.discoveryEnabled),
+    );
     _cacheProfile();
     _prepareAvatar(remote.isPublic ? remote.avatarUrl : null);
     try {
@@ -477,9 +485,11 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     if (!mounted || revision != _revision || !success) return;
     _dirty = mediaPending;
     _removed.clear();
-    setState(() => _profile = resolved.copyWith(
-          discoveryEnabled: _profile.discoveryEnabled,
-        ),);
+    setState(
+      () => _profile = resolved.copyWith(
+        discoveryEnabled: _profile.discoveryEnabled,
+      ),
+    );
     await _cacheProfile();
   }
 

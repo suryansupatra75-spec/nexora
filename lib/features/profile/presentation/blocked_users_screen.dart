@@ -110,8 +110,9 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                   title: Text(
                     label,
                     style: const TextStyle(
-                        color: NexoraColors.textPrimary,
-                        fontWeight: FontWeight.w700,),
+                      color: NexoraColors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   subtitle: Text(
                     rawName.isNotEmpty

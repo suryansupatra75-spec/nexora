@@ -197,12 +197,12 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
                   child: RotationTransition(
                     turns: _controller.drive(Tween<double>(begin: 0, end: 4)),
                     child: Icon(
-                    Icons.radar_rounded,
-                    color: widget.isActive
-                        ? NexoraColors.bgSurface
-                        : NexoraColors.primary,
-                    size: radarSize * 0.13,
-                  ),
+                      Icons.radar_rounded,
+                      color: widget.isActive
+                          ? NexoraColors.bgSurface
+                          : NexoraColors.primary,
+                      size: radarSize * 0.13,
+                    ),
                   ),
                 ),
                 for (var i = 0; i < total; i++)
@@ -212,10 +212,15 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
                       animation: _controller,
                       child: orbs[i],
                       builder: (context, child) {
-                        final angle = 2 * math.pi * (_controller.value + i / total - 0.25);
+                        final angle = 2 *
+                            math.pi *
+                            (_controller.value + i / total - 0.25);
                         return Center(
                           child: Transform.translate(
-                            offset: Offset.fromDirection(angle, center * 0.90 * 0.69),
+                            offset: Offset.fromDirection(
+                              angle,
+                              center * 0.90 * 0.69,
+                            ),
                             child: child,
                           ),
                         );
@@ -229,7 +234,6 @@ class _LivingRadarOrbsState extends State<LivingRadarOrbs>
       ),
     );
   }
-
 }
 
 class _RadarDialPainter extends CustomPainter {
@@ -307,9 +311,11 @@ class _RadarDialPainter extends CustomPainter {
         ..strokeWidth = 3.2
         ..strokeCap = StrokeCap.round
         ..color = NexoraColors.secondary;
-      final tip = center + Offset.fromDirection(
-        progress * math.pi * 2 - math.pi * 0.25, radius + 4,
-      );
+      final tip = center +
+          Offset.fromDirection(
+            progress * math.pi * 2 - math.pi * 0.25,
+            radius + 4,
+          );
       canvas.drawCircle(tip, 5, Paint()..color = ink);
       canvas.drawCircle(tip, 3.5, Paint()..color = NexoraColors.secondary);
       canvas.drawArc(

@@ -162,8 +162,11 @@ class _CreateOpportunityScreenState extends State<CreateOpportunityScreen> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.edit_note_rounded,
-                          color: NexoraColors.textPrimary, size: 38,),
+                      const Icon(
+                        Icons.edit_note_rounded,
+                        color: NexoraColors.textPrimary,
+                        size: 38,
+                      ),
                       const SizedBox(width: 14),
                       Expanded(
                         child: Column(
@@ -182,11 +185,13 @@ class _CreateOpportunityScreenState extends State<CreateOpportunityScreen> {
                               ),
                             ),
                             const SizedBox(height: 4),
-                            const Text('Explain what you need or can offer.',
-                                style: TextStyle(
-                                  color: NexoraColors.textPrimary,
-                                  fontSize: 12,
-                                ),),
+                            const Text(
+                              'Explain what you need or can offer.',
+                              style: TextStyle(
+                                color: NexoraColors.textPrimary,
+                                fontSize: 12,
+                              ),
+                            ),
                           ],
                         ),
                       ),

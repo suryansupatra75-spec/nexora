@@ -259,7 +259,7 @@ class SupabaseProfileSync {
               fallback.handle.isNotEmpty &&
               handle.toLowerCase() != fallback.handle.toLowerCase()) {
             return null;
-}
+          }
           row = rows.first;
         }
       }

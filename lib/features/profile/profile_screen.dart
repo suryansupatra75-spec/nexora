@@ -50,7 +50,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   UserProfile get _profile => widget.latestProfile?.call() ?? widget.profile;
 
   Future<void> _editSection<T>(
-      Widget editor, UserProfile Function(T) apply,) async {
+    Widget editor,
+    UserProfile Function(T) apply,
+  ) async {
     final value = await Navigator.of(context).push<T>(
       MaterialPageRoute<T>(builder: (_) => editor),
     );
@@ -58,7 +60,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _section(
-      IconData icon, String name, List<String> items, VoidCallback edit,) {
+    IconData icon,
+    String name,
+    List<String> items,
+    VoidCallback edit,
+  ) {
     return ListTile(
       leading: Icon(icon),
       title: Text(name),
@@ -67,8 +73,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: Icon(items.isEmpty ? Icons.add_rounded : Icons.edit_outlined,
-          size: 19,),
+      trailing: Icon(
+        items.isEmpty ? Icons.add_rounded : Icons.edit_outlined,
+        size: 19,
+      ),
       onTap: edit,
     );
   }
@@ -566,13 +574,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ],
                   () => _editSection<SkillsInterestsResult>(
                     SkillsInterestsScreen(
-                        initialOffered: profile.skills,
-                        initialWanted: profile.wantedSkills,
-                        initialInterests: profile.interests,),
+                      initialOffered: profile.skills,
+                      initialWanted: profile.wantedSkills,
+                      initialInterests: profile.interests,
+                    ),
                     (result) => _profile.copyWith(
-                        skills: result.offeredSkills,
-                        wantedSkills: result.wantedSkills,
-                        interests: result.interests,),
+                      skills: result.offeredSkills,
+                      wantedSkills: result.wantedSkills,
+                      interests: result.interests,
+                    ),
                   ),
                 ),
                 const Divider(),
@@ -585,11 +595,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ],
                   () => _editSection<ExperienceEducationResult>(
                     ExperienceEducationScreen(
-                        initialExperiences: profile.experiences,
-                        initialEducation: profile.education,),
+                      initialExperiences: profile.experiences,
+                      initialEducation: profile.education,
+                    ),
                     (result) => _profile.copyWith(
-                        experiences: result.experiences,
-                        education: result.education,),
+                      experiences: result.experiences,
+                      education: result.education,
+                    ),
                   ),
                 ),
                 const Divider(),

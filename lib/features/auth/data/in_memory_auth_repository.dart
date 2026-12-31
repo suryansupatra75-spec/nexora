@@ -133,6 +133,7 @@ class InMemoryAuthRepository implements AuthRepository {
     if (active != null) {
       _accounts.remove(active.email);
       await _localStore?.delete(profileStorageKey(active.id));
+      await _localStore?.delete(nearbyStorageKey(active.id));
     }
     _currentUser = null;
     final store = _localStore;

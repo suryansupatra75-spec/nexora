@@ -36,7 +36,8 @@ class NexoraRefresh extends StatelessWidget {
           if (!context.mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-                content: Text('Refresh interrupted. Pull down to retry.'),),
+              content: Text('Refresh interrupted. Pull down to retry.'),
+            ),
           );
         }
       },

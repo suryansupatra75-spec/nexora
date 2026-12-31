@@ -80,12 +80,14 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: NearbyScreen(bleService: ble)));
     await tester.pump();
     for (final path in ['', '/tmp/nearby-thumbnail.webp']) {
-      ble.controller.add(NearbySignal(
-        ephemeralId: '1234567890abcdef',
-        seenAt: DateTime.utc(2026),
-        displayName: 'Dev',
-        avatarPath: path,
-      ),);
+      ble.controller.add(
+        NearbySignal(
+          ephemeralId: '1234567890abcdef',
+          seenAt: DateTime.utc(2026),
+          displayName: 'Dev',
+          avatarPath: path,
+        ),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       final card = tester.widget<NearbyUserCard>(find.byType(NearbyUserCard));
@@ -99,12 +101,14 @@ void main() {
     card.onViewProfile();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 450));
-    ble.controller.add(NearbySignal(
-      ephemeralId: '1234567890abcdef',
-      seenAt: DateTime.utc(2026),
-      displayName: 'Dev',
-      avatarPath: '/tmp/new-photo.webp',
-    ),);
+    ble.controller.add(
+      NearbySignal(
+        ephemeralId: '1234567890abcdef',
+        seenAt: DateTime.utc(2026),
+        displayName: 'Dev',
+        avatarPath: '/tmp/new-photo.webp',
+      ),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     final avatar = tester.widget<ProfileAvatar>(find.byType(ProfileAvatar));

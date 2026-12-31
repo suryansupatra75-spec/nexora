@@ -34,7 +34,9 @@ class InMemoryExploreRepository implements ExploreRepository {
   Future<void> hydrateRemote() async {
     final sync = _remoteSync;
     if (sync == null) return;
+    final generation = _generation;
     final remote = await sync.fetchActiveOpportunities();
+    if (generation != _generation || _changesController.isClosed) return;
     if (remote.isEmpty) return;
     var changed = false;
     for (final opp in remote) {

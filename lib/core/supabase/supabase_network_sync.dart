@@ -282,7 +282,8 @@ class SupabaseNetworkSync {
       final profiles = await client
           .from('profiles')
           .select(
-              'id,display_name,headline,handle,avatar_url,skills,interests,is_public',)
+            'id,display_name,headline,handle,avatar_url,skills,interests,is_public',
+          )
           .inFilter('id', result.map((m) => m.id).toList());
       final byId = {for (final row in profiles) row['id']: row};
       return result.map((member) {

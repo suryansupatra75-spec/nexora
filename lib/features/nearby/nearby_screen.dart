@@ -62,9 +62,11 @@ class NearbyScreen extends StatefulWidget {
   State<NearbyScreen> createState() => NearbyScreenState();
 }
 
-class NearbyScreenState extends State<NearbyScreen> with WidgetsBindingObserver {
+class NearbyScreenState extends State<NearbyScreen>
+    with WidgetsBindingObserver {
   int _statusRevision = 0;
-  String get _cacheKey => nearbyStorageKey(widget.currentProfile?.id ?? 'guest');
+  String get _cacheKey =>
+      nearbyStorageKey(widget.currentProfile?.id ?? 'guest');
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -501,8 +503,10 @@ class NearbyScreenState extends State<NearbyScreen> with WidgetsBindingObserver 
     };
   }
 
-  Future<void> _hydratePeerFromSupabase(NearbySignal sig,
-      {bool force = false,}) async {
+  Future<void> _hydratePeerFromSupabase(
+    NearbySignal sig, {
+    bool force = false,
+  }) async {
     if (!SupabaseConfig.isInitialized) return;
     final key = sig.ephemeralId;
     if (key.isEmpty ||
@@ -797,11 +801,14 @@ class NearbyScreenState extends State<NearbyScreen> with WidgetsBindingObserver 
     if (widget.profileResolver != null) await _resolveNearbyProfiles();
     if (!mounted) return;
     final peers = _signalsByToken.values
-        .where((signal) =>
-            signal.hasPreview && _liveTokens.contains(signal.ephemeralId),)
+        .where(
+          (signal) =>
+              signal.hasPreview && _liveTokens.contains(signal.ephemeralId),
+        )
         .toList();
     await Future.wait(
-        peers.map((peer) => _hydratePeerFromSupabase(peer, force: true)),);
+      peers.map((peer) => _hydratePeerFromSupabase(peer, force: true)),
+    );
   }
 
   Future<void> syncStatus() async {
@@ -810,12 +817,15 @@ class NearbyScreenState extends State<NearbyScreen> with WidgetsBindingObserver 
     try {
       final status = await widget.bleService.getStatus();
       if (!mounted || revision != _statusRevision) return;
-      final changed = (_state == DiscoveryState.active) != (status == DiscoveryState.active);
+      final changed = (_state == DiscoveryState.active) !=
+          (status == DiscoveryState.active);
       setState(() {
         _state = status;
         _error = null;
       });
-      if (changed) widget.onDiscoveryStateChanged?.call(status == DiscoveryState.active);
+      if (changed) {
+        widget.onDiscoveryStateChanged?.call(status == DiscoveryState.active);
+      }
     } catch (_) {
       if (mounted && revision == _statusRevision) {
         setState(() => _error = 'Unable to check Bluetooth status. Try again.');
@@ -857,7 +867,6 @@ class NearbyScreenState extends State<NearbyScreen> with WidgetsBindingObserver 
           ephemeralId: token,
           publicPreview: preview,
         );
-
       }
 
       if (mounted) {

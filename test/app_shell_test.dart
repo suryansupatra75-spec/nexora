@@ -29,11 +29,13 @@ class _FakeBleService implements BleService {
   }) async {
     _state = DiscoveryState.active;
     if (emitOnStart) {
-      _controller.add(NearbySignal(
-        ephemeralId: '0011223344556677',
-        displayName: 'Zara',
-        seenAt: DateTime.utc(2026),
-      ),);
+      _controller.add(
+        NearbySignal(
+          ephemeralId: '0011223344556677',
+          displayName: 'Zara',
+          seenAt: DateTime.utc(2026),
+        ),
+      );
       await Future<void>.value();
     }
     return _state;
@@ -136,7 +138,9 @@ void main() {
     expect(find.text('Profile'), findsOneWidget);
   });
 
-  testWidgets('early BLE peer orbits on Nearby and resumes after switching tabs', (tester) async {
+  testWidgets(
+      'early BLE peer orbits on Nearby and resumes after switching tabs',
+      (tester) async {
     final ble = _FakeBleService()..emitOnStart = true;
     await tester.pumpWidget(
       NexoraApp(
@@ -147,7 +151,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start Discovery'));
-    final peer = find.descendant(of: find.byType(LivingRadarOrbs), matching: find.text('Z'));
+    final peer = find.descendant(
+      of: find.byType(LivingRadarOrbs),
+      matching: find.text('Z'),
+    );
     Future<void> checkMotion() async {
       await tester.pump();
       await tester.pump();
@@ -155,6 +162,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect((tester.getCenter(peer) - start).distance, greaterThan(15));
     }
+
     await checkMotion();
     await tester.tap(find.text('Explore'));
     await tester.pumpAndSettle();
