@@ -43,6 +43,7 @@ class _ChatScreenState extends State<ChatScreen> {
   StreamSubscription<void>? _sub;
   String? _error;
   bool _sending = false;
+  bool _choosing = false;
 
   ConnectionMember get _liveMember =>
       widget.networkRepository.memberById(widget.member.id) ?? widget.member;
@@ -80,12 +81,36 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _attach() async {
-    if (_sending) return;
+    if (_sending || _choosing) return;
+    FocusScope.of(context).unfocus();
+    _choosing = true;
+    final FileRoute? route;
+    try {
+      route = await chooseFileRoute(context);
+    } finally {
+      _choosing = false;
+    }
+    if (!mounted ||
+        route == null ||
+        _sending ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
     setState(() {
       _sending = true;
       _error = null;
     });
     try {
+      final repo = widget.networkRepository;
+      if (repo.blockedUserIds.contains(widget.member.id) ||
+          repo.statusForMember(widget.member.id) != ConnectionStatus.accepted) {
+        setState(() => _error = 'Connect before sharing files.');
+        return;
+      }
+      if (route == FileRoute.nearby) {
+        await openQuickShare();
+        return;
+      }
       if (!SupabaseConfig.isInitialized) throw const FormatException();
       final recipient = await resolveRecipient(_liveMember);
       if (recipient == null) throw const FormatException();
@@ -108,8 +133,9 @@ class _ChatScreenState extends State<ChatScreen> {
     } catch (_) {
       if (mounted) {
         setState(
-          () => _error =
-              'Could not share file. Check internet and choose a photo, PDF, DOCX or TXT up to 5 MB.',
+          () => _error = route == FileRoute.nearby
+              ? 'Could not open Android sharing. Try another local file.'
+              : 'Could not share file. Check internet and choose a photo, PDF, DOCX or TXT up to 5 MB.',
         );
       }
     } finally {

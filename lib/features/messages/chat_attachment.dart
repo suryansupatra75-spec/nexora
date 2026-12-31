@@ -20,6 +20,71 @@ const _types = {
 };
 const _limit = 5 * 1024 * 1024;
 
+enum FileRoute { nearby, online }
+
+Future<FileRoute?> chooseFileRoute(BuildContext context) async {
+  if (Theme.of(context).platform == TargetPlatform.android) {
+    bool? online;
+    try {
+      online = await _channel
+          .invokeMethod<bool>('internetAvailable')
+          .timeout(const Duration(seconds: 2));
+    } catch (_) {
+      // An unknown network state must still allow a manual choice.
+    }
+    if (!context.mounted) return null;
+    if (online == false) return FileRoute.nearby;
+  }
+  if (!context.mounted) return null;
+  return showModalBottomSheet<FileRoute>(
+    context: context,
+    showDragHandle: true,
+    builder: (sheet) => SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Text(
+                'Share a file',
+                style: Theme.of(sheet).textTheme.headlineSmall,
+              ),
+            ),
+            if (Theme.of(sheet).platform == TargetPlatform.android) ...[
+              ListTile(
+                leading: const Icon(Icons.nearby_share_rounded),
+                title: const Text('Quick Share'),
+                subtitle: const Text(
+                  'Offline · Pick a local file, then choose Quick Share '
+                  'and confirm the nearby device in Android. '
+                  'The file stays out of chat history.',
+                ),
+                trailing: const Icon(Icons.open_in_new_rounded),
+                onTap: () => Navigator.pop(sheet, FileRoute.nearby),
+              ),
+              const Divider(),
+            ],
+            ListTile(
+              leading: const Icon(Icons.cloud_upload_outlined),
+              title: const Text('Send online'),
+              subtitle: const Text(
+                'Save in chat · Photo, PDF, DOCX or TXT up to 5 MB',
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.pop(sheet, FileRoute.online),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+Future<void> openQuickShare() => _channel.invokeMethod<void>('quickShare');
+
 class ChatAttachment {
   const ChatAttachment(this.path, this.name, this.mime, this.size);
   final String path;
