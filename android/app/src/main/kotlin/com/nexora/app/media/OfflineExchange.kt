@@ -140,7 +140,7 @@ class OfflineExchange(context: Context, messenger: BinaryMessenger) {
         }
 
         fun run(adapter: BluetoothAdapter, peer: BluetoothDevice, bytes: ByteArray?) {
-            val result = try {
+            val result: Any? = try {
                 if (bytes == null) receive(adapter, peer) else send(peer, bytes)
             } catch (_: Exception) {
                 null

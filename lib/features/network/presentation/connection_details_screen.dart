@@ -58,7 +58,9 @@ class _ConnectionDetailsScreenState extends State<ConnectionDetailsScreen> {
   Future<void> _readDirect() async {
     if (!_allowed) return;
     final card = await OfflineBundle.load(currentUserId, member.id);
-    if (mounted && _allowed) setState(() => _direct = card);
+    if (mounted && _allowed && _details?.isPublic != false) {
+      setState(() => _direct = card);
+    }
   }
 
   Widget _received(OfflineBundle card) {

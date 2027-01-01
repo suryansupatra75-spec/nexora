@@ -74,12 +74,19 @@ class OfflineProfiles {
 
   Future<void> _persist(UserProfile profile, int count, int version) async {
     final stamp = DateTime.now().microsecondsSinceEpoch;
+    final previous = await saved('profile');
     final data = {
+      if (profile.avatarUrl != null &&
+          profile.avatarUrl == previous?['source'] &&
+          previous?['portrait'] is String)
+        'portrait': previous!['portrait'] as String,
+      'source': profile.avatarUrl,
       'profile': sharedFields(profile),
       'total': count,
       'stamp': stamp,
     };
     await store('profile', data, version);
+    if (data.containsKey('portrait')) return;
     final photo = await avatar(profile.avatarUrl);
     if (photo != null && version == OfflineVault.generation) {
       final latest = await saved('profile');

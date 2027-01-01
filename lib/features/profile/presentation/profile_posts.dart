@@ -170,7 +170,13 @@ class _ProfilePostsState extends State<ProfilePosts> {
       });
       Future<void> persist() => shelf.store(
             'posts',
-            {'images': images, 'posts': opportunities},
+            {
+              'images': {
+                for (final path in photos.take(6))
+                  if (images.containsKey(path)) path: images[path],
+              },
+              'posts': opportunities,
+            },
             version,
           );
       await persist();
