@@ -111,7 +111,10 @@ Map<String, dynamic> sharedFields(UserProfile p) {
 class OfflineBundle {
   const OfflineBundle._(this.profile, this.photos, this.avatar);
   final Uint8List? avatar;
-  UserProfile forPeer(String id)=>profile.copyWith(id:id,avatarUrl:avatar==null?null:'snapshot:${base64Encode(avatar!)}');
+  UserProfile forPeer(String id) => profile.copyWith(
+        id: id,
+        avatarUrl: avatar == null ? null : 'snapshot:${base64Encode(avatar!)}',
+      );
   final UserProfile profile;
   final List<Uint8List> photos;
   static const maxBytes = 1024 * 1024;
@@ -130,8 +133,12 @@ class OfflineBundle {
         photos.addAll(images.values.whereType<String>().take(3));
       }
     }
-    final bytes =
-        OfflineVault.encode({'version': 1, 'profile': data, 'photos': photos,if(avatar!=null&&avatar.isNotEmpty)'avatar':base64Encode(avatar)});
+    final bytes = OfflineVault.encode({
+      'version': 1,
+      'profile': data,
+      'photos': photos,
+      if (avatar != null && avatar.isNotEmpty) 'avatar': base64Encode(avatar),
+    });
     if (bytes.length > maxBytes) {
       throw const FormatException('Card is too large');
     }
@@ -161,8 +168,13 @@ class OfflineBundle {
             photo[1] != 216) throw const FormatException();
         photos.add(photo);
       }
-      final avatar=doc['avatar']==null?null:base64Decode(doc['avatar'] as String);
-      if(avatar!=null&&(avatar.length<4||avatar.length>180*1024||avatar[0]!=255||avatar[1]!=216))throw const FormatException();
+      final avatar =
+          doc['avatar'] == null ? null : base64Decode(doc['avatar'] as String);
+      if (avatar != null &&
+          (avatar.length < 4 ||
+              avatar.length > 180 * 1024 ||
+              avatar[0] != 255 ||
+              avatar[1] != 216)) throw const FormatException();
       return OfflineBundle._(profile, photos, avatar);
     } catch (_) {
       throw const FormatException('Invalid Bluetooth card');
@@ -181,10 +193,14 @@ class OfflineBundle {
       if (safe == null) throw const FormatException('Invalid photo');
       images.add(base64Encode(safe));
     }
-    final portrait=bundle.avatar==null?null:await OfflineVault.thumbnail(bundle.avatar!);
-    if(bundle.avatar!=null&&portrait==null)throw const FormatException();
+    final portrait = bundle.avatar == null
+        ? null
+        : await OfflineVault.thumbnail(bundle.avatar!);
+    if (bundle.avatar != null && portrait == null) {
+      throw const FormatException();
+    }
     final bytes = OfflineVault.encode({
-      if(portrait!=null)'avatar':base64Encode(portrait),
+      if (portrait != null) 'avatar': base64Encode(portrait),
       'version': 1,
       'saved': DateTime.now().millisecondsSinceEpoch,
       'profile': sharedFields(bundle.profile),

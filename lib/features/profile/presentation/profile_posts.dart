@@ -341,8 +341,8 @@ class _ProfilePostsState extends State<ProfilePosts> {
     }
   }
 
-  Widget _photo(String path,{Uint8List? direct}) {
-    final bytes = direct==null?_download(path):Future.value(direct);
+  Widget _photo(String path, {Uint8List? direct}) {
+    final bytes = direct == null ? _download(path) : Future.value(direct);
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -393,8 +393,10 @@ class _ProfilePostsState extends State<ProfilePosts> {
 
   @override
   Widget build(BuildContext context) {
-    final direct=widget.nearbyPhotos??const <Uint8List>[];
-    final useNearby=widget.nearbyPhotos!=null&&(!_ready||_failed||_saved!=null||_busy&&_photos.isEmpty);
+    final direct = widget.nearbyPhotos ?? const <Uint8List>[];
+    final useNearby = widget.nearbyPhotos != null &&
+        (direct.isNotEmpty || _photos.isEmpty) &&
+        (!_ready || _failed || _saved != null || _busy && _photos.isEmpty);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: Column(
@@ -432,7 +434,12 @@ class _ProfilePostsState extends State<ProfilePosts> {
             Text(
               'Saved offline · ${MaterialLocalizations.of(context).formatShortDate(_saved!)}',
             ),
-          if(useNearby)Text(direct.isEmpty?'No photo posts shared nearby.':'Synced nearby')
+          if (useNearby)
+            Text(
+              direct.isEmpty
+                  ? 'No photo posts shared nearby.'
+                  : 'Synced nearby',
+            )
           else if (!_ready)
             const Text('Posts need a linked online profile.')
           else if (_failed && _saved == null)
@@ -446,18 +453,20 @@ class _ProfilePostsState extends State<ProfilePosts> {
                   ? 'Publish a photo or post an opportunity in Explore.'
                   : 'No posts yet.',
             ),
-          if (useNearby?direct.isNotEmpty:_photos.isNotEmpty)
+          if (useNearby ? direct.isNotEmpty : _photos.isNotEmpty)
             SizedBox(
               height: 162,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                itemCount: useNearby?direct.length:_photos.length,
+                itemCount: useNearby ? direct.length : _photos.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 8),
                 itemBuilder: (_, index) => SizedBox(
                   width: 138,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(14),
-                    child: useNearby?_photo('',direct:direct[index]):_photo(_photos[index]),
+                    child: useNearby
+                        ? _photo('', direct: direct[index])
+                        : _photo(_photos[index]),
                   ),
                 ),
               ),

@@ -140,7 +140,7 @@ class _ConnectionDetailsScreenState extends State<ConnectionDetailsScreen> {
   }
 
   @override
-  void dispose(){
+  void dispose() {
     NearbyAutoSync.revision.removeListener(_readDirect);
     super.dispose();
   }
@@ -191,7 +191,9 @@ class _ConnectionDetailsScreenState extends State<ConnectionDetailsScreen> {
         final visible = _allowed &&
             live.status == ConnectionStatus.accepted &&
             !networkRepository.blockedUserIds.contains(live.id);
-        final shared = visible ? _details ?? _direct?.forPeer(live.id) ?? _preview(live) : null;
+        final shared = visible
+            ? _details ?? _direct?.forPeer(live.id) ?? _preview(live)
+            : null;
         return Scaffold(
           appBar: AppBar(
             title: const Text('Connection'),

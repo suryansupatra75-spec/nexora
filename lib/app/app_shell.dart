@@ -237,8 +237,11 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     _initProfiles();
     final netRepo = widget.networkRepository;
     if (netRepo is InMemoryNetworkRepository) {
-      _autoSync=NearbyAutoSync(netRepo,()=>_profile,(message){
-        if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(message)));
+      _autoSync = NearbyAutoSync(netRepo, () => _profile, (message) {
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(message)));
+        }
       });
       netRepo.hydrateRemote();
     }
@@ -671,7 +674,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     } else {
       _cancelAutoPause();
     }
-    if(!active)_autoSync?.cancel();
+    if (!active) _autoSync?.cancel();
     if (!active && _until != null) _availability('');
     _profileSync?.setDiscovery(widget.user.id, active && _profile.isPublic);
     if (_profile.discoveryEnabled == active) return;
