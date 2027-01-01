@@ -1,6 +1,8 @@
 package com.nexora.app
 
 import android.content.Intent
+import com.nexora.app.storage.OfflineVault
+import com.nexora.app.media.OfflineExchange
 import com.nexora.app.ble.BleBridge
 import com.nexora.app.media.MediaPickerBridge
 import com.nexora.app.media.ChatFiles
@@ -9,6 +11,8 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 
 class MainActivity : FlutterActivity() {
+    private var offlineVault: OfflineVault? = null
+    private var offlineExchange: OfflineExchange? = null
     private var bleBridge: BleBridge? = null
     private var localStoreBridge: LocalStoreBridge? = null
     private var mediaPickerBridge: MediaPickerBridge? = null
@@ -17,6 +21,8 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
+        offlineVault = OfflineVault(this, messenger)
+        offlineExchange = OfflineExchange(this, messenger)
         bleBridge = BleBridge(this, messenger)
         bleBridge?.handleLaunchIntent(intent)
         localStoreBridge = LocalStoreBridge(applicationContext, messenger)
@@ -55,6 +61,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        offlineExchange?.dispose()
+        offlineVault?.dispose()
         bleBridge?.dispose()
         bleBridge = null
         localStoreBridge?.dispose()

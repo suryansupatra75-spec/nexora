@@ -1,3 +1,5 @@
+import 'dart:async';
+import '../../../core/storage/offline_profiles.dart';
 import 'package:flutter/material.dart';
 import 'package:nexora/core/widgets/nexora_refresh.dart';
 import 'package:flutter/services.dart';
@@ -46,6 +48,12 @@ class PublicProfileScreen extends StatefulWidget {
 
 class _PublicProfileScreenState extends State<PublicProfileScreen> {
   UserProfile? _hydrated;
+  DateTime? _saved;
+  int? _count;
+  int _loadId=0;
+  Timer? _retry;
+  @override
+  void dispose(){_retry?.cancel();super.dispose();}
 
   UserProfile get profile => _hydrated ?? widget.profile;
   NearbyConnectionState get connectionState => widget.connectionState;
@@ -65,19 +73,35 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.profile.id != widget.profile.id ||
         oldWidget.connectionState != widget.connectionState) {
-      _hydrated = null;
+      _hydrated = null;_saved=null;_count=null;
       _hydrateFromSupabase();
     }
   }
 
   Future<void> _hydrateFromSupabase() async {
+    _retry?.cancel();
     if (widget.localPreview || !SupabaseConfig.isInitialized) return;
     final current = widget.profile;
+    final request=++_loadId;
+    final shelf=OfflineProfiles(OfflineProfiles.account,current.id);
+    if(connectionState==NearbyConnectionState.connected&&shelf.valid){
+      var online=false;
+      await shelf.load(current,(p,saved,count){
+        online=saved==null;
+        if(mounted&&request==_loadId&&widget.profile.id==p.id&&connectionState==NearbyConnectionState.connected){
+          setState((){_hydrated=p;_saved=saved;_count=count;});
+        }
+      });
+      if(!online&&mounted&&request==_loadId){
+        _retry=Timer(const Duration(minutes:1),_hydrateFromSupabase);
+      }
+      return;
+    }
     if (current.roleLabel.endsWith(' card') &&
         connectionState != NearbyConnectionState.connected) return;
     final sync = SupabaseProfileSync(client: Supabase.instance.client);
     final remote = await sync.fetchPeerProfile(fallback: current);
-    if (mounted &&
+    if (mounted && request==_loadId &&
         widget.profile.id == current.id &&
         (!current.roleLabel.endsWith(' card') ||
             connectionState == NearbyConnectionState.connected)) {
@@ -225,7 +249,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                     ),
                   ),
                   if (profile.isPublic && (isConnected || widget.localPreview))
-                    ConnectionBadge(id: profile.id, direct: isConnected),
+                    ConnectionBadge(id: profile.id, direct: isConnected,localCount:_count),
+                  if(_saved!=null)Text('Saved offline · ${MaterialLocalizations.of(context).formatShortDate(_saved!)}'),
                   if (profile.isPublic && profile.headline.isNotEmpty) ...[
                     const SizedBox(height: 6),
                     Text(

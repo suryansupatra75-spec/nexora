@@ -1,3 +1,4 @@
+import '../core/storage/offline_bundle.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthUser;
 
@@ -196,6 +197,7 @@ class _NexoraAppState extends State<NexoraApp> {
   }
 
   Future<void> _handleSignOutCleanup() async {
+    await OfflineVault.purge('');
     try {
       await _bleService.stopDiscovery();
     } catch (_) {}
@@ -208,6 +210,7 @@ class _NexoraAppState extends State<NexoraApp> {
   }
 
   Future<void> _handleDeleteAccountCleanup() async {
+    await OfflineVault.purge('');
     final uid = _authRepository.currentUser?.id;
     if (uid != null) {
       await _localStore.delete(profileStorageKey(uid));

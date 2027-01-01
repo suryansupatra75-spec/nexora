@@ -1,3 +1,4 @@
+import '../../../core/storage/offline_bundle.dart';
 import 'dart:async';
 
 import 'package:uuid/uuid.dart';
@@ -52,6 +53,10 @@ class InMemoryNetworkRepository implements NetworkRepository {
     }
     for (final member in remote) {
       if (_blockedIds.contains(member.id)) continue;
+      if(member.status!=ConnectionStatus.accepted&&statusForMember(member.id)==ConnectionStatus.accepted){
+        await OfflineVault.purge(OfflineVault.prefix(uid,member.id));
+        if(uid!=_remoteUid||generation!=_generation)return;
+      }
       final index = _members.indexWhere((m) => m.id == member.id);
       if (index >= 0) {
         final old = _members[index];
@@ -832,6 +837,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
     final uid = _remoteUid;
     if (uid != null) {
       _remoteSync?.blockUser(blockerId: uid, blockedId: cleanId);
+      await OfflineVault.purge(OfflineVault.prefix(uid,cleanId));
     }
   }
 
