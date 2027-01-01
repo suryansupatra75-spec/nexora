@@ -133,8 +133,17 @@ class BleBridge(
         eventChannel.setStreamHandler(this)
     }
 
+    fun syncToken(peer: String): String? =
+        localEphemeralId.takeIf {
+            state == STATE_ACTIVE && localPreviewBytes.isNotEmpty() &&
+                deviceByToken.containsKey(peer) && it != peer && HEX_TOKEN_REGEX.matches(it)
+        }
+
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "autoSyncAvatar" -> result.success(
+                if (state == STATE_ACTIVE && localPreviewBytes.isNotEmpty()) localAvatarBytes else null
+            )
             "getStatus" -> result.success(mapOf("state" to resolveCurrentState()))
             "startDiscovery" -> handleStartDiscovery(call, result)
             "pauseDiscovery" -> {

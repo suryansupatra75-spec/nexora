@@ -146,6 +146,13 @@ class InMemoryNetworkRepository implements NetworkRepository {
   final List<NetworkNotification> _notifications = [];
   final Set<String> _removedMembersDuringRace = {};
   final Set<String> _unblockedDuringRace = {};
+  // Only user-driven pending -> accepted transitions start a nearby transfer.
+  // Hydration, ordinary re-scans and duplicate replies must never trigger one.
+  final _handshakes=StreamController<ConnectionMember>.broadcast();
+  Stream<ConnectionMember> get handshakes=>_handshakes.stream;
+  void _handshake(ConnectionMember peer){
+    if(peer.ephemeralId.isNotEmpty&&!_handshakes.isClosed)_handshakes.add(peer);
+  }
   final _changesController = StreamController<void>.broadcast();
   Future<void>? _restoreFuture;
   bool _restored = false;
@@ -568,7 +575,8 @@ class InMemoryNetworkRepository implements NetworkRepository {
           'Mutual connection confirmed nearby.',
           memberId: existing.id,
         );
-        _notify();
+        _handshake(_members[existingIdx]);
+    _notify();
         final uid = _remoteUid;
         if (uid != null) {
           _remoteSync?.respondToRequest(
@@ -633,7 +641,8 @@ class InMemoryNetworkRepository implements NetworkRepository {
           'Both sides tapped Connect nearby.',
           memberId: member.id,
         );
-        _notify();
+        _handshake(_members[idx]);
+    _notify();
         return ConnectionStatus.accepted;
       }
       _members[idx] = existing.copyWith(
@@ -700,6 +709,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
       'You can now connect in Network.',
       memberId: memberId,
     );
+    _handshake(_members[idx]);
     _notify();
   }
 
@@ -771,6 +781,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
       'Tap to view profile or start chatting.',
       memberId: memberId,
     );
+    _handshake(_members[index]);
     _notify();
     final uid = _remoteUid;
     if (uid != null) {
@@ -1222,6 +1233,7 @@ class InMemoryNetworkRepository implements NetworkRepository {
     _generation++;
     _remoteSync?.unsubscribeChannel(_messagesChannel);
     _messagesChannel = null;
+    _handshakes.close();
     _changesController.close();
   }
 }

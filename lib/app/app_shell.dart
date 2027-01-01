@@ -1,3 +1,4 @@
+import '../features/network/presentation/offline_exchange.dart';
 import '../features/nearby/discovery_card.dart';
 import 'dart:async';
 
@@ -236,6 +237,9 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     _initProfiles();
     final netRepo = widget.networkRepository;
     if (netRepo is InMemoryNetworkRepository) {
+      _autoSync=NearbyAutoSync(netRepo,()=>_profile,(message){
+        if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(message)));
+      });
       netRepo.hydrateRemote();
     }
     _syncBlockedNames();
@@ -249,6 +253,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
 
   @override
   void dispose() {
+    _autoSync?.dispose();
     _availabilityTimer?.cancel();
     _prepareAvatar(null);
     _autoPauseTimer?.cancel();
@@ -312,6 +317,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     _autoPauseTimer = null;
   }
 
+  NearbyAutoSync? _autoSync;
   final _assembler = MessageAssembler();
 
   Future<void> _handlePeerAction(PeerConnectionAction action) async {
@@ -631,6 +637,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     }
     final wasDiscoveryEnabled = _profile.discoveryEnabled;
     final prevAutoPauseHours = _profile.autoPauseHours;
+    _autoSync?.cancel();
     setState(() => _profile = next);
     _cacheProfile();
     _queueSync();
@@ -664,6 +671,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     } else {
       _cancelAutoPause();
     }
+    if(!active)_autoSync?.cancel();
     if (!active && _until != null) _availability('');
     _profileSync?.setDiscovery(widget.user.id, active && _profile.isPublic);
     if (_profile.discoveryEnabled == active) return;

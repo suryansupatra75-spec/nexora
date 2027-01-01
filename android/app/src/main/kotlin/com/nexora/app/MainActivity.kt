@@ -22,8 +22,10 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         offlineVault = OfflineVault(this, messenger)
-        offlineExchange = OfflineExchange(this, messenger)
         bleBridge = BleBridge(this, messenger)
+        offlineExchange = OfflineExchange(this, messenger) { peer ->
+            bleBridge?.syncToken(peer)
+        }
         bleBridge?.handleLaunchIntent(intent)
         localStoreBridge = LocalStoreBridge(applicationContext, messenger)
         mediaPickerBridge = MediaPickerBridge(this, messenger)
@@ -54,6 +56,7 @@ class MainActivity : FlutterActivity() {
         permissions: Array<out String>,
         grantResults: IntArray,
     ) {
+        if (offlineExchange?.permissions(requestCode) == true) return
         if (bleBridge?.onRequestPermissionsResult(requestCode, grantResults) == true) {
             return
         }

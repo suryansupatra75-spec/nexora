@@ -47,6 +47,18 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Export SDK formatting
+        run: |
+          dart format lib test
+          dart fix --apply --code=require_trailing_commas,prefer_const_constructors,prefer_final_locals,curly_braces_in_flow_control_structures,unused_import,prefer_const_literals_to_create_immutables,unnecessary_const,unnecessary_import
+          dart format lib test
+          git diff -- lib test > "${{ runner.temp }}/format.patch"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: format-patch
+          path: ${{ runner.temp }}/format.patch
+          retention-days: 1
+
       - name: Static analysis
         run: flutter analyze
 

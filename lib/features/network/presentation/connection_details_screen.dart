@@ -68,12 +68,12 @@ class _ConnectionDetailsScreenState extends State<ConnectionDetailsScreen> {
     return Card(
       child: ExpansionTile(
         leading: const Icon(Icons.offline_pin_outlined),
-        title: const Text('Saved Bluetooth card'),
+        title: const Text('Saved nearby card'),
         subtitle: Text('${p.displayName} · ${card.photos.length} photo posts'),
         childrenPadding: const EdgeInsets.all(12),
         children: [
           const Text(
-            'Shared directly by a paired device. Account details are self-reported.',
+            'Saved during your nearby handshake. Account details are self-reported.',
           ),
           if (p.headline.isNotEmpty) Text(p.headline),
           if (p.bio.isNotEmpty) Text(p.bio),
@@ -134,8 +134,15 @@ class _ConnectionDetailsScreenState extends State<ConnectionDetailsScreen> {
   @override
   void initState() {
     super.initState();
+    NearbyAutoSync.revision.addListener(_readDirect);
     _readDirect();
     _refresh();
+  }
+
+  @override
+  void dispose(){
+    NearbyAutoSync.revision.removeListener(_readDirect);
+    super.dispose();
   }
 
   Future<void> _refresh() async {
@@ -184,7 +191,7 @@ class _ConnectionDetailsScreenState extends State<ConnectionDetailsScreen> {
         final visible = _allowed &&
             live.status == ConnectionStatus.accepted &&
             !networkRepository.blockedUserIds.contains(live.id);
-        final shared = visible ? _details ?? _preview(live) : null;
+        final shared = visible ? _details ?? _direct?.forPeer(live.id) ?? _preview(live) : null;
         return Scaffold(
           appBar: AppBar(
             title: const Text('Connection'),
@@ -334,15 +341,6 @@ class _ConnectionDetailsScreenState extends State<ConnectionDetailsScreen> {
                 if (visible && _saved != null)
                   Text(
                     'Saved offline · ${MaterialLocalizations.of(context).formatShortDate(_saved!)}',
-                  ),
-                if (visible &&
-                    currentProfile != null &&
-                    currentProfile!.id == currentUserId)
-                  OfflineExchange(
-                    me: currentProfile!,
-                    peer: live,
-                    repository: networkRepository,
-                    onSaved: _readDirect,
                   ),
                 if (visible && _direct != null) _received(_direct!),
                 if (visible)

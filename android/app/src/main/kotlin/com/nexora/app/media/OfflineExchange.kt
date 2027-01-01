@@ -1,207 +1,247 @@
 package com.nexora.app.media
 
 import android.Manifest
-import android.annotation.SuppressLint
-import android.bluetooth.BluetoothAdapter
-import android.bluetooth.BluetoothDevice
-import android.bluetooth.BluetoothManager
-import android.content.Context
+import android.app.Activity
+import android.app.AlertDialog
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import com.google.android.gms.nearby.Nearby
+import com.google.android.gms.nearby.connection.*
 import io.flutter.plugin.common.BinaryMessenger
-import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
-import java.io.Closeable
-import java.io.DataInputStream
-import java.io.DataOutputStream
-import java.io.IOException
-import java.util.UUID
-import java.util.concurrent.Executors
+import java.nio.ByteBuffer
+import java.security.MessageDigest
 
-/**
- * A one-shot, user-initiated transfer, separate from BLE discovery and messages.
- * Pairing authenticates the selected phone, not its owner's NEXORA account.
- * Never treat received data as a verified account or connection.
+/** A single authenticated, bidirectional Nearby session for a fresh BLE handshake.
+ * Discovery hints are public. The human comparison authenticates the encrypted link.
  */
-@SuppressLint("MissingPermission")
-class OfflineExchange(context: Context, messenger: BinaryMessenger) {
+class OfflineExchange(
+    private val activity: Activity,
+    messenger: BinaryMessenger,
+    private val localToken: (String) -> String?,
+) {
     private companion object {
-        val service = UUID.fromString("b8b273c1-3801-4d67-8dfc-76ae7738e764")
-        const val READY = 0x4E585201 // NXR, protocol 1
-        const val RECEIVED = 0x4E584101 // NXA, transport acknowledgement
-        const val MAX_BYTES = 1024 * 1024
-        const val TIMEOUT = 60_000L
+        const val PERMISSION = 6503
+        const val MAX = 1024 * 1024
+        const val PART = 28 * 1024
+        const val ACK = -1
+        val tokenPattern = Regex("[0-9a-f]{16}")
     }
 
-    private val app = context.applicationContext
     private val channel = MethodChannel(messenger, "com.nexora.app/exchange")
     private val main = Handler(Looper.getMainLooper())
-    private val worker = Executors.newSingleThreadExecutor()
-    private val closer = Executors.newSingleThreadExecutor()
-    // Random picker handles last only until the next device list or selection.
-    private val choices = mutableMapOf<String, BluetoothDevice>()
-    private var active: Transfer? = null
+    private val client by lazy { Nearby.getConnectionsClient(activity) }
+    private var current: Session? = null
 
     init {
-        channel.setMethodCallHandler(::handle)
-    }
-
-    private fun handle(call: MethodCall, reply: MethodChannel.Result) {
-        if (call.method == "cancel") {
-            choices.clear()
-            stop("cancelled", "Transfer cancelled.")
-            reply.success(true)
-            return
-        }
-        if (active != null) {
-            reply.error("busy", "A transfer is already running.", null)
-            return
-        }
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                app.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) !=
-                PackageManager.PERMISSION_GRANTED
-            ) throw SecurityException()
-            val adapter = (app.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
-            if (adapter == null || !adapter.isEnabled) {
-                reply.error("bluetooth_off", "Turn on Bluetooth on both phones.", null)
-                return
-            }
+        channel.setMethodCallHandler { call, reply ->
             when (call.method) {
-                "devices" -> {
-                    choices.clear()
-                    val devices = adapter.bondedDevices.orEmpty()
-                        .filter { it.type != BluetoothDevice.DEVICE_TYPE_LE }
-                        .mapNotNull { device ->
-                            val name = device.name?.filterNot { it.isISOControl() }?.trim()?.take(64)
-                            if (name.isNullOrBlank() || BluetoothAdapter.checkBluetoothAddress(name.uppercase())) {
-                                return@mapNotNull null
-                            }
-                            val handle = UUID.randomUUID().toString()
-                            choices[handle] = device
-                            mapOf("id" to handle, "name" to name)
-                        }
-                        .sortedBy { it.getValue("name") }
-                    reply.success(devices)
+                "cancel" -> {
+                    current?.end("cancelled")
+                    reply.success(true)
                 }
-                "send", "receive" -> {
-                    val peer = choices[call.argument<String>("id").orEmpty()]
-                    val bytes = if (call.method == "send") call.argument<ByteArray>("bytes") else null
-                    if (peer == null || peer.bondState != BluetoothDevice.BOND_BONDED) {
-                        reply.error("unpaired", "Select a paired phone again.", null)
-                        return
+                "sync" -> {
+                    val peer = call.argument<String>("peer").orEmpty()
+                    val local = localToken(peer)
+                    val bytes = call.argument<ByteArray>("bytes")
+                    if (current != null || local == null || !tokenPattern.matches(peer) ||
+                        bytes == null || bytes.size !in 1..MAX) {
+                        reply.error("unavailable", "No live handshake", null)
+                    } else {
+                        val session = Session(local, peer, call.argument<String>("name").orEmpty().take(48), bytes, reply)
+                        current = session
+                        main.postDelayed(session.expire, 90000)
+                        try {
+                            val needed = missing()
+                            if (needed.isEmpty()) session.start()
+                            else activity.requestPermissions(needed, PERMISSION)
+                        } catch (_: Exception) { session.end("unavailable") }
                     }
-                    if (call.method == "send" && (bytes == null || bytes.size !in 1..MAX_BYTES)) {
-                        reply.error("size", "Choose a smaller card (up to 1 MiB).", null)
-                        return
-                    }
-                    choices.clear()
-                    val transfer = Transfer(reply)
-                    active = transfer
-                    main.postDelayed(transfer.timeout, TIMEOUT)
-                    worker.execute { transfer.run(adapter, peer, bytes) }
                 }
                 else -> reply.notImplemented()
             }
-        } catch (_: SecurityException) {
-            reply.error("permission", "Allow Nearby devices in Android settings.", null)
-        } catch (_: Exception) {
-            reply.error("unavailable", "Could not access paired phones.", null)
         }
     }
 
-    private inner class Transfer(val reply: MethodChannel.Result) {
-        val timeout = Runnable {
-            if (active === this) stop("timeout", "Transfer timed out. Start Receive first.")
-        }
-        private var stopped = false
-        private val resources = mutableListOf<Closeable>()
+    private fun missing(): Array<String> {
+        val permissions = if (Build.VERSION.SDK_INT >= 33) {
+            listOf(Manifest.permission.NEARBY_WIFI_DEVICES)
+        } else listOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
+        return permissions.filter { activity.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }.toTypedArray()
+    }
 
-        // Cancel must also close sockets created while the worker was starting.
-        private fun <T : Closeable> track(resource: T): T {
-            synchronized(this) {
-                if (!stopped) {
-                    resources.add(resource)
-                    return resource
+    fun permissions(code: Int): Boolean {
+        if (code != PERMISSION) return false
+        current?.let {
+            if (missing().isEmpty()) it.start() else it.end("permission")
+        }
+        return true
+    }
+
+    private inner class Session(
+        val local: String,
+        val peer: String,
+        val name: String,
+        val outgoing: ByteArray,
+        val reply: MethodChannel.Result,
+    ) {
+        val expire = Runnable { end("timeout") }
+        private val host = local < peer
+        private val pair = if (host) local + peer else peer + local
+        private val hint = MessageDigest.getInstance("SHA-256").digest(pair.toByteArray())
+            .take(12).joinToString("") { "%02x".format(it) }
+        private val service = "com.nexora.app.sync.v1"
+        private var endpoint: String? = null
+        private var dialog: AlertDialog? = null
+        private var verified = false
+        private var connected = false
+        private var remoteDone = false
+        private var localDone = false
+        private var finished = false
+        private val parts = mutableMapOf<Int, ByteArray>()
+        private var size = 0
+        private var incoming: ByteArray? = null
+        private val active get() = current === this
+
+        fun start() {
+            if (!active || localToken(peer) != local) return end("cancelled")
+            try {
+                if (host) {
+                    client.startAdvertising(hint, service, lifecycle,
+                        AdvertisingOptions.Builder().setStrategy(Strategy.P2P_POINT_TO_POINT).build())
+                        .addOnFailureListener { end("unavailable") }
+                } else {
+                    client.startDiscovery(service, discovery,
+                        DiscoveryOptions.Builder().setStrategy(Strategy.P2P_POINT_TO_POINT).build())
+                        .addOnFailureListener { end("unavailable") }
+                }
+            } catch (_: Exception) { end("unavailable") }
+        }
+
+        private val discovery = object : EndpointDiscoveryCallback() {
+            override fun onEndpointFound(id: String, info: DiscoveredEndpointInfo) {
+                if (!active || endpoint != null || info.endpointName != hint || info.serviceId != service) return
+                endpoint = id
+                client.stopDiscovery()
+                client.requestConnection(hint, id, lifecycle).addOnFailureListener { end("unavailable") }
+            }
+            override fun onEndpointLost(id: String) {}
+        }
+
+        private val lifecycle = object : ConnectionLifecycleCallback() {
+            override fun onConnectionInitiated(id: String, info: ConnectionInfo) {
+                if (!active) return
+                if (info.endpointName != hint || info.isIncomingConnection != host ||
+                    (endpoint != null && endpoint != id) || dialog != null || verified) {
+                    client.rejectConnection(id)
+                    return
+                }
+                endpoint = id
+                client.stopAdvertising()
+                val digits = info.authenticationDigits
+                if (digits.isNullOrBlank() || activity.isFinishing || activity.isDestroyed ||
+                    !activity.hasWindowFocus()) return end("cancelled")
+                dialog = AlertDialog.Builder(activity)
+                    .setTitle("Digital handshake · $digits")
+                    .setMessage("Check that $name sees the same code. Confirm to sync visible profile details, your photo and up to 3 recent photo posts on both phones.")
+                    .setNegativeButton("Cancel") { _, _ -> end("cancelled") }
+                    .setOnCancelListener { end("cancelled") }
+                    .setPositiveButton("Codes match") { _, _ ->
+                        if (active && localToken(peer) == local) {
+                            verified = true
+                            client.acceptConnection(id, payloads).addOnFailureListener { end("unavailable") }
+                        } else end("cancelled")
+                    }.show()
+            }
+            override fun onConnectionResult(id: String, result: ConnectionResolution) {
+                if (!active || id != endpoint) return
+                if (!verified || !result.status.isSuccess || localToken(peer) != local) return end("cancelled")
+                connected = true
+                sendPart(0)
+            }
+            override fun onDisconnected(id: String) {
+                if (active && id == endpoint) end(if (finished) null else "interrupted")
+            }
+        }
+
+        private fun sendPart(offset: Int) {
+            if (!active || offset >= outgoing.size) return
+            if (!verified || !connected || localToken(peer) != local) return end("cancelled")
+            val length = minOf(PART, outgoing.size - offset)
+            val frame = ByteBuffer.allocate(8 + length).putInt(outgoing.size).putInt(offset)
+                .put(outgoing, offset, length).array()
+            client.sendPayload(endpoint!!, Payload.fromBytes(frame))
+                .addOnSuccessListener { sendPart(offset + length) }
+                .addOnFailureListener { end("interrupted") }
+        }
+
+        private val payloads = object : PayloadCallback() {
+            override fun onPayloadReceived(id: String, payload: Payload) {
+                if (!active || endpoint != id || !verified || finished) return
+                if (payload.type != Payload.Type.BYTES) {
+                    client.cancelPayload(payload.id)
+                    return end("invalid")
+                }
+                val bytes = payload.asBytes() ?: return end("invalid")
+                if (bytes.size !in 8..(8 + PART)) return end("invalid")
+                val input = ByteBuffer.wrap(bytes)
+                val total = input.int
+                val offset = input.int
+                if (total == ACK && offset == outgoing.size && bytes.size == 8) {
+                    remoteDone = true
+                    complete()
+                    return
+                }
+                if (total !in 1..MAX || (size != 0 && size != total) ||
+                    offset !in 0 until total || offset % PART != 0 ||
+                    input.remaining() != minOf(PART, total - offset)) return end("invalid")
+                if (incoming != null || parts.containsKey(offset)) return
+                size = total
+                parts[offset] = bytes.copyOfRange(8, bytes.size)
+                if (parts.size == (total + PART - 1) / PART) {
+                    val bundle = ByteArray(total)
+                    for ((at, chunk) in parts) chunk.copyInto(bundle, at)
+                    incoming = bundle
+                    parts.clear()
+                    val ack = ByteBuffer.allocate(8).putInt(ACK).putInt(total).array()
+                    client.sendPayload(id, Payload.fromBytes(ack))
+                        .addOnSuccessListener { localDone = true; complete() }
+                        .addOnFailureListener { end("interrupted") }
                 }
             }
-            resource.close()
-            throw IOException()
-        }
-
-        fun close() {
-            val open = synchronized(this) {
-                stopped = true
-                resources.toList().also { resources.clear() }
-            }
-            open.asReversed().forEach { runCatching { it.close() } }
-        }
-
-        fun run(adapter: BluetoothAdapter, peer: BluetoothDevice, bytes: ByteArray?) {
-            val result: Any? = try {
-                if (bytes == null) receive(adapter, peer) else send(peer, bytes)
-            } catch (_: Exception) {
-                null
-            } finally {
-                close()
-            }
-            main.post {
-                if (active !== this) return@post
-                main.removeCallbacks(timeout)
-                active = null
-                if (result != null) reply.success(result)
-                else reply.error("transfer", "Check pairing and start Receive before Send.", null)
+            override fun onPayloadTransferUpdate(id: String, update: PayloadTransferUpdate) {
+                if (active && endpoint == id && !finished &&
+                    (update.status == PayloadTransferUpdate.Status.FAILURE ||
+                        update.status == PayloadTransferUpdate.Status.CANCELED)) end("interrupted")
             }
         }
 
-        private fun send(peer: BluetoothDevice, bytes: ByteArray): Boolean {
-            val socket = track(peer.createRfcommSocketToServiceRecord(service))
-            socket.connect()
-            val input = DataInputStream(socket.inputStream)
-            check(input.readInt() == READY)
-            check(peer.bondState == BluetoothDevice.BOND_BONDED)
-            val output = DataOutputStream(socket.outputStream)
-            output.writeInt(bytes.size)
-            output.write(bytes)
-            output.flush()
-            check(input.readInt() == RECEIVED)
-            return true
+        private fun complete() {
+            if (active && remoteDone && localDone && incoming != null && !finished) {
+                finished = true
+                main.postDelayed({ end(null) }, 900)
+            }
         }
 
-        private fun receive(adapter: BluetoothAdapter, peer: BluetoothDevice): ByteArray {
-            val server = track(adapter.listenUsingRfcommWithServiceRecord("NEXORA", service))
-            val socket = track(server.accept())
-            server.close()
-            check(socket.remoteDevice == peer && peer.bondState == BluetoothDevice.BOND_BONDED)
-            val output = DataOutputStream(socket.outputStream)
-            output.writeInt(READY)
-            output.flush()
-            val input = DataInputStream(socket.inputStream)
-            val size = input.readInt()
-            require(size in 1..MAX_BYTES)
-            val payload = ByteArray(size)
-            input.readFully(payload)
-            output.writeInt(RECEIVED)
-            output.flush()
-            return payload
+        fun end(error: String?) {
+            if (!active) return
+            current = null
+            main.removeCallbacks(expire)
+            dialog?.dismiss()
+            runCatching {
+                client.stopDiscovery()
+                client.stopAdvertising()
+                client.stopAllEndpoints()
+            }
+            if (error == null && finished && localToken(peer) == local) reply.success(incoming)
+            else reply.error(error ?: "cancelled", "Nearby sync ended", null)
         }
-    }
-
-    private fun stop(code: String, message: String) {
-        val transfer = active ?: return
-        active = null
-        main.removeCallbacks(transfer.timeout)
-        closer.execute { transfer.close() }
-        transfer.reply.error(code, message, null)
     }
 
     fun dispose() {
+        current?.end("cancelled")
         channel.setMethodCallHandler(null)
-        choices.clear()
-        stop("cancelled", "Transfer closed.")
-        worker.shutdownNow()
-        closer.shutdown()
     }
 }

@@ -1,3 +1,5 @@
+import '../../../core/storage/offline_bundle.dart';
+import '../../network/presentation/offline_exchange.dart';
 import 'dart:async';
 import '../../../core/storage/offline_profiles.dart';
 import 'package:flutter/material.dart';
@@ -48,6 +50,16 @@ class PublicProfileScreen extends StatefulWidget {
 
 class _PublicProfileScreenState extends State<PublicProfileScreen> {
   UserProfile? _hydrated;
+  OfflineBundle? _nearby;
+  Future<void> _readNearby()async{
+    if(widget.localPreview||connectionState!=NearbyConnectionState.connected)return;
+    final viewer=NearbyAutoSync.viewer;
+    final author=widget.profile.id;
+    final value=await OfflineBundle.load(viewer,author);
+    if(mounted&&widget.profile.id==author&&viewer==NearbyAutoSync.viewer&&connectionState==NearbyConnectionState.connected){
+      setState(()=>_nearby=value);
+    }
+  }
   DateTime? _saved;
   int? _count;
   int _loadId = 0;
@@ -55,10 +67,15 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
   @override
   void dispose() {
     _retry?.cancel();
+    NearbyAutoSync.revision.removeListener(_readNearby);
     super.dispose();
   }
 
-  UserProfile get profile => _hydrated ?? widget.profile;
+  UserProfile get profile {
+    final card=_nearby?.forPeer(widget.profile.id);
+    if(card==null||(_hydrated!=null&&_saved==null))return _hydrated??widget.profile;
+    return card.copyWith(avatarUrl:card.avatarUrl??widget.profile.avatarUrl);
+  }
   NearbyConnectionState get connectionState => widget.connectionState;
   VoidCallback? get onConnect => widget.onConnect;
   VoidCallback? get onDecline => widget.onDecline;
@@ -68,6 +85,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
   @override
   void initState() {
     super.initState();
+    NearbyAutoSync.revision.addListener(_readNearby);
+    _readNearby();
     _hydrateFromSupabase();
   }
 
@@ -76,6 +95,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.profile.id != widget.profile.id ||
         oldWidget.connectionState != widget.connectionState) {
+      _nearby=null;_readNearby();
       _hydrated = null;
       _saved = null;
       _count = null;
@@ -109,6 +129,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
       }
       return;
     }
+    if(connectionState==NearbyConnectionState.connected&&!shelf.valid)return;
     if (current.roleLabel.endsWith(' card') &&
         connectionState != NearbyConnectionState.connected) return;
     final sync = SupabaseProfileSync(client: Supabase.instance.client);
@@ -409,6 +430,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
               if (isConnected)
                 ProfilePosts(
                   author: profile.id,
+                  nearbyPhotos:_nearby?.photos,
                 ),
               if ((widget.localPreview || isConnected) &&
                   profile.galleryPaths.isNotEmpty) ...[
