@@ -231,6 +231,44 @@ void main() {
     expect(peer, findsNothing);
   });
 
+  testWidgets('Bluetooth controls move to Profile and still work',
+      (tester) async {
+    await tester.pumpWidget(
+      NexoraApp(
+        bleService: _FakeBleService(),
+        localStore: InMemoryLocalStore(),
+        authRepository: _authenticatedRepo(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('My profile'), findsNothing);
+    expect(find.text('Open for 10 min'), findsNothing);
+    await tester.tap(find.text('Start Discovery'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('Profile').last);
+    await tester.pumpAndSettle();
+    final identities = find.text('Profile identities');
+    await tester.ensureVisible(identities);
+    await tester.tap(identities);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Social'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Use this card'));
+    await tester.tap(find.text('Use this card'));
+    await tester.pumpAndSettle();
+    expect(find.text('Social'), findsOneWidget);
+    final availability = find.text('Open for 10 min');
+    await tester.ensureVisible(availability);
+    await tester.tap(availability);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Coffee'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('End · Coffee'));
+    await tester.pumpAndSettle();
+    expect(availability, findsOneWidget);
+  });
+
   testWidgets('toggles discovery start, pause, and stop', (tester) async {
     await tester.pumpWidget(
       NexoraApp(

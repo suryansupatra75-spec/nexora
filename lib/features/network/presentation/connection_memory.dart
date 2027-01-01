@@ -52,7 +52,8 @@ class _MemoryIndexState extends State<MemoryIndex> with WidgetsBindingObserver {
   @override
   void didUpdateWidget(MemoryIndex oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.accountId != widget.accountId || oldWidget.store != widget.store) {
+    if (oldWidget.accountId != widget.accountId ||
+        oldWidget.store != widget.store) {
       _read();
     }
   }
@@ -159,7 +160,9 @@ class _MemoryEditorState extends State<_MemoryEditor> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete private note?'),
-        content: const Text('The note and follow-up will be removed from this device.'),
+        content: const Text(
+          'The note and follow-up will be removed from this device.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -211,7 +214,9 @@ class _MemoryEditorState extends State<_MemoryEditor> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Text('Only you can see this note on this device. Follow-ups appear in Network.'),
+          const Text(
+            'Only you can see this note on this device. Follow-ups appear in Network.',
+          ),
           const SizedBox(height: 20),
           TextFormField(
             decoration: const InputDecoration(labelText: 'Where you met'),
@@ -248,12 +253,16 @@ class _MemoryEditorState extends State<_MemoryEditor> {
                 ? null
                 : IconButton(
                     tooltip: 'Clear follow-up',
-                    onPressed: _busy ? null : () => setState(() => _date = null),
+                    onPressed:
+                        _busy ? null : () => setState(() => _date = null),
                     icon: const Icon(Icons.close_rounded),
                   ),
           ),
           if (_error != null)
-            Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            Text(
+              _error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
           const SizedBox(height: 12),
           ElevatedButton(
             onPressed: _busy

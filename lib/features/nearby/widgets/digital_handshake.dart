@@ -28,23 +28,28 @@ Future<void> showDigitalHandshake({
           stream: repository.changes,
           builder: (context, _) {
             final member = repository.memberById(profile.id);
-            final unavailable = repository.blockedUserIds.contains(profile.id) ||
-                member?.status == ConnectionStatus.rejected;
+            final unavailable =
+                repository.blockedUserIds.contains(profile.id) ||
+                    member?.status == ConnectionStatus.rejected;
             final connected = member?.status == ConnectionStatus.accepted;
-            final waiting = member != null && member.status == ConnectionStatus.pending &&
+            final waiting = member != null &&
+                member.status == ConnectionStatus.pending &&
                 !member.isIncoming;
-            final incoming = member != null && member.status == ConnectionStatus.pending &&
+            final incoming = member != null &&
+                member.status == ConnectionStatus.pending &&
                 member.isIncoming;
-            final canConfirm = !unavailable &&
-                !connected &&
-                !waiting &&
-                onConfirm != null;
+            final canConfirm =
+                !unavailable && !connected && !waiting && onConfirm != null;
             final message = switch (member?.status) {
               _ when unavailable => 'This handshake is unavailable.',
-              ConnectionStatus.accepted => 'Connected! You can now message each other.',
-              ConnectionStatus.pending when waiting => 'Waiting for a reply. You can close this screen and check Network later.',
-              ConnectionStatus.pending => 'They want to connect. Confirm to add each other to your networks.',
-              _ => 'Send a connection request. You’ll connect once both of you agree.',
+              ConnectionStatus.accepted =>
+                'Connected! You can now message each other.',
+              ConnectionStatus.pending when waiting =>
+                'Waiting for a reply. You can close this screen and check Network later.',
+              ConnectionStatus.pending =>
+                'They want to connect. Confirm to add each other to your networks.',
+              _ =>
+                'Send a connection request. You’ll connect once both of you agree.',
             };
             final colors = context.palette;
             return Column(
@@ -115,7 +120,9 @@ Future<void> showDigitalHandshake({
                     width: double.infinity,
                     child: FilledButton.icon(
                       icon: const Icon(Icons.handshake_rounded),
-                      label: Text(incoming ? 'Confirm handshake' : 'Send handshake'),
+                      label: Text(
+                        incoming ? 'Confirm handshake' : 'Send handshake',
+                      ),
                       onPressed: () {
                         final live = repository.memberById(profile.id);
                         if (repository.blockedUserIds.contains(profile.id) ||

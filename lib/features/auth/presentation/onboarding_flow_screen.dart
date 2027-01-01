@@ -25,6 +25,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         _OnboardingStep(
           icon: Icons.radar_rounded,
           accent: context.palette.primary,
+          asset: 'assets/images/nexora_editorial_hero.jpg',
           title: 'Discover People',
           subtitle:
               'Opt-in BLE proximity radar surfaces relevant people nearby '
@@ -43,6 +44,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         _OnboardingStep(
           icon: Icons.explore_outlined,
           accent: context.palette.accent,
+          asset: 'assets/images/nexora_editorial_exchange.jpg',
           title: 'Discover Opportunities',
           subtitle:
               'Post concise I NEED and I OFFER cards to find collaborators, '
@@ -61,6 +63,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         _OnboardingStep(
           icon: Icons.swap_horiz_rounded,
           accent: context.palette.secondary,
+          asset: 'assets/images/nexora_editorial_skills.jpg',
           title: 'Exchange Skills',
           subtitle: 'Share what you can teach and what you want to learn so '
               'matching can surface complementary peers.',
@@ -134,7 +137,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                   setState(() => _currentIndex = index);
                 },
                 itemBuilder: (context, index) {
-                  return _OnboardingPage(step: _steps[index], index: index);
+                  return _OnboardingPage(step: _steps[index]);
                 },
               ),
             ),
@@ -169,6 +172,7 @@ class _OnboardingStep {
   const _OnboardingStep({
     required this.icon,
     required this.accent,
+    required this.asset,
     required this.title,
     required this.subtitle,
     required this.highlights,
@@ -176,6 +180,7 @@ class _OnboardingStep {
 
   final IconData icon;
   final Color accent;
+  final String asset;
   final String title;
   final String subtitle;
   final List<_StepHighlight> highlights;
@@ -189,10 +194,9 @@ class _StepHighlight {
 }
 
 class _OnboardingPage extends StatelessWidget {
-  const _OnboardingPage({required this.step, required this.index});
+  const _OnboardingPage({required this.step});
 
   final _OnboardingStep step;
-  final int index;
 
   @override
   Widget build(BuildContext context) {
@@ -204,14 +208,7 @@ class _OnboardingPage extends StatelessWidget {
           const SizedBox(height: 10),
           EditorialHero(
             height: 200,
-            alignment: Alignment(
-              index == 0
-                  ? -0.7
-                  : index == 1
-                      ? 0.0
-                      : 0.7,
-              0.0,
-            ),
+            asset: step.asset,
           ),
           const SizedBox(height: 22),
           Align(

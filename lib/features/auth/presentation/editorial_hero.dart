@@ -8,9 +8,11 @@ class EditorialHero extends StatelessWidget {
   const EditorialHero({
     super.key,
     this.height = 230,
+    this.asset = 'assets/images/nexora_editorial_hero.jpg',
     this.alignment = Alignment.center,
   });
 
+  final String asset;
   final double height;
   final Alignment alignment;
 
@@ -25,7 +27,7 @@ class EditorialHero extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: Image.asset(
-        'assets/images/nexora_editorial_hero.jpg',
+        asset,
         fit: BoxFit.cover,
         alignment: alignment,
         excludeFromSemantics: true,

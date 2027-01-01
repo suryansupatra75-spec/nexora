@@ -34,7 +34,8 @@ class NearbySignal {
     this.roleLabel = '',
     this.statusLabel = '',
     this.availabilityTag = '',
-    this.openFor='',this.openUntil=0,
+    this.openFor = '',
+    this.openUntil = 0,
     this.handle = '',
     this.avatarPath = '',
     this.skills = const [],
@@ -52,10 +53,11 @@ class NearbySignal {
   final String availabilityTag;
   final String openFor;
   final int openUntil;
-  String openAt(DateTime now){
-    final remaining=openUntil-now.millisecondsSinceEpoch;
-    return remaining>0 && remaining<=600000 ? openFor:'';
+  String openAt(DateTime now) {
+    final remaining = openUntil - now.millisecondsSinceEpoch;
+    return remaining > 0 && remaining <= 600000 ? openFor : '';
   }
+
   final String handle;
   final String avatarPath;
   final List<String> skills;
@@ -71,7 +73,7 @@ class NearbySignal {
     if (bio != other.bio) return true;
     if (roleLabel != other.roleLabel) return true;
     if (statusLabel != other.statusLabel) return true;
-    if (openFor!=other.openFor||openUntil!=other.openUntil)return true;
+    if (openFor != other.openFor || openUntil != other.openUntil) return true;
     if (availabilityTag != other.availabilityTag) return true;
     if (handle != other.handle) return true;
     if (avatarPath != other.avatarPath) return true;
@@ -82,12 +84,18 @@ class NearbySignal {
 
   NearbySignal mergeWith(NearbySignal newer) {
     // A complete card replaces the previous selection, including cleared fields.
-    if(newer.hasPreview && (newer.roleLabel.endsWith(' card')||roleLabel.endsWith(' card'))){
-      return NearbySignal.fromMap({...newer.toJson(),'avatarPath':newer.avatarPath.isEmpty?avatarPath:newer.avatarPath,'openFor':newer.openFor,'openUntil':newer.openUntil});
+    if (newer.hasPreview &&
+        (newer.roleLabel.endsWith(' card') || roleLabel.endsWith(' card'))) {
+      return NearbySignal.fromMap({
+        ...newer.toJson(),
+        'avatarPath': newer.avatarPath.isEmpty ? avatarPath : newer.avatarPath,
+        'openFor': newer.openFor,
+        'openUntil': newer.openUntil,
+      });
     }
     return NearbySignal(
-      openFor:newer.hasPreview?newer.openFor:openFor,
-      openUntil:newer.hasPreview?newer.openUntil:openUntil,
+      openFor: newer.hasPreview ? newer.openFor : openFor,
+      openUntil: newer.hasPreview ? newer.openUntil : openUntil,
       ephemeralId: ephemeralId,
       seenAt: newer.seenAt.isAfter(seenAt) ? newer.seenAt : seenAt,
       approxBand: newer.approxBand.isNotEmpty ? newer.approxBand : approxBand,
@@ -141,8 +149,8 @@ class NearbySignal {
     final band = (map['approxBand'] as String?)?.trim();
     return NearbySignal(
       ephemeralId: id,
-      openFor:(map['openFor'] as String?)??'',
-      openUntil:(map['openUntil'] as int?)??0,
+      openFor: (map['openFor'] as String?) ?? '',
+      openUntil: (map['openUntil'] as int?) ?? 0,
       seenAt: iso != null
           ? DateTime.tryParse(iso) ?? DateTime.now()
           : DateTime.now(),

@@ -273,170 +273,176 @@ class _NetworkScreenState extends State<NetworkScreen> {
         )
         .toList();
 
-    return MemoryIndex(accountId: widget.currentUserId, builder: (notes) {
-      final now = DateTime.now();
-      final due = connections.where((member) => notes[member.id]?.isDue(now) ?? false).toList();
-      return Scaffold(
-      appBar: AppBar(title: const Text('Network')),
-      body: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-              decoration: BoxDecoration(
-                color: context.palette.primary,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Your circle',
-                          style: TextStyle(
-                            color: context.palette.bgSurface,
-                            fontFamily: 'NexoraPoster',
-                            fontSize: 30,
-                            fontWeight: FontWeight.w700,
-                            height: 1.05,
-                            letterSpacing: -.9,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'People you meet. Connections you keep.',
-                          style: TextStyle(
-                            color: context.palette.bgSurface,
-                            fontSize: 12,
-                            height: 1.3,
-                          ),
-                        ),
-                      ],
-                    ),
+    return MemoryIndex(
+      accountId: widget.currentUserId,
+      builder: (notes) {
+        final now = DateTime.now();
+        final due = connections
+            .where((member) => notes[member.id]?.isDue(now) ?? false)
+            .toList();
+        return Scaffold(
+          appBar: AppBar(title: const Text('Network')),
+          body: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                  decoration: BoxDecoration(
+                    color: context.palette.primary,
+                    borderRadius: BorderRadius.circular(18),
                   ),
-                  const SizedBox(width: 12),
-                  Container(
-                    constraints: const BoxConstraints(minWidth: 68),
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 12,
-                      horizontal: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: context.palette.accent,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          '${widget.networkRepository.acceptedConnections.length}',
-                          style: TextStyle(
-                            color: context.palette.textPrimary,
-                            fontFamily: 'NexoraPoster',
-                            fontSize: 32,
-                            fontWeight: FontWeight.w700,
-                            height: 1,
-                            letterSpacing: -.8,
-                          ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Your circle',
+                              style: TextStyle(
+                                color: context.palette.bgSurface,
+                                fontFamily: 'NexoraPoster',
+                                fontSize: 30,
+                                fontWeight: FontWeight.w700,
+                                height: 1.05,
+                                letterSpacing: -.9,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'People you meet. Connections you keep.',
+                              style: TextStyle(
+                                color: context.palette.bgSurface,
+                                fontSize: 12,
+                                height: 1.3,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Connected',
-                          style: TextStyle(
-                            color: context.palette.textPrimary,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search_rounded),
-                suffixIcon: _searchController.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'Clear search',
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() {});
-                        },
-                        icon: const Icon(Icons.close_rounded, size: 18),
                       ),
-                hintText: 'Search connections...',
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Container(
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                color: context.palette.bgSurface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: context.palette.borderSubtle),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _SegmentButton(
-                      label: 'Requests (${requests.length})',
-                      selected: _showRequests,
-                      onTap: () => setState(() => _showRequests = true),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: _SegmentButton(
-                      label: 'Connections (${connections.length})',
-                      selected: !_showRequests,
-                      onTap: () => setState(() => _showRequests = false),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (due.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Card(
-                child: ExpansionTile(
-                  leading: const Icon(Icons.event_available_rounded),
-                  title: Text('Follow-ups due (${due.length})'),
-                  children: [
-                    for (final member in due)
-                      ListTile(
-                        title: Text(member.displayName),
-                        trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: () => _openDetails(member),
+                      const SizedBox(width: 12),
+                      Container(
+                        constraints: const BoxConstraints(minWidth: 68),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 12,
+                          horizontal: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: context.palette.accent,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${widget.networkRepository.acceptedConnections.length}',
+                              style: TextStyle(
+                                color: context.palette.textPrimary,
+                                fontFamily: 'NexoraPoster',
+                                fontSize: 32,
+                                fontWeight: FontWeight.w700,
+                                height: 1,
+                                letterSpacing: -.8,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Connected',
+                              style: TextStyle(
+                                color: context.palette.textPrimary,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-          _showRequests
-              ? _buildRequests(requests)
-              : _buildConnections(connections),
-        ],
-      ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: _searchController.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Clear search',
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() {});
+                            },
+                            icon: const Icon(Icons.close_rounded, size: 18),
+                          ),
+                    hintText: 'Search connections...',
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: context.palette.bgSurface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: context.palette.borderSubtle),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _SegmentButton(
+                          label: 'Requests (${requests.length})',
+                          selected: _showRequests,
+                          onTap: () => setState(() => _showRequests = true),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: _SegmentButton(
+                          label: 'Connections (${connections.length})',
+                          selected: !_showRequests,
+                          onTap: () => setState(() => _showRequests = false),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (due.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Card(
+                    child: ExpansionTile(
+                      leading: const Icon(Icons.event_available_rounded),
+                      title: Text('Follow-ups due (${due.length})'),
+                      children: [
+                        for (final member in due)
+                          ListTile(
+                            title: Text(member.displayName),
+                            trailing: const Icon(Icons.chevron_right_rounded),
+                            onTap: () => _openDetails(member),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              _showRequests
+                  ? _buildRequests(requests)
+                  : _buildConnections(connections),
+            ],
+          ),
+        );
+      },
     );
-    },);
   }
 
   Widget _buildRequests(List<ConnectionMember> requests) {

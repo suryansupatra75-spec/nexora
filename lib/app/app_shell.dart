@@ -70,33 +70,70 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
   StreamSubscription<void>? _networkSub;
   Timer? _autoPauseTimer;
   final _nearby = GlobalKey<NearbyScreenState>();
-  DiscoveryCard _card=const DiscoveryCard();
-  String _topic='';
+  DiscoveryCard _card = const DiscoveryCard();
+  String _topic = '';
   DateTime? _until;
   Timer? _availabilityTimer;
-  Map<String,Object?> _preview(UserProfile profile){
-    final data=_card.preview(profile);
-    if(data.isNotEmpty && _until?.isAfter(DateTime.now())==true){
-      data['openFor']=_topic;
-      data['openUntil']=_until!.millisecondsSinceEpoch;
+  Map<String, Object?> _preview(UserProfile profile) {
+    final data = _card.preview(profile);
+    if (data.isNotEmpty && _until?.isAfter(DateTime.now()) == true) {
+      data['openFor'] = _topic;
+      data['openUntil'] = _until!.millisecondsSinceEpoch;
     }
     return data;
   }
-  Future<void> _publishCard()async{
-    try{
+
+  Future<void> _publishCard() async {
+    try {
       await widget.bleService.updatePublicPreview(_preview(_profile));
-    }catch(_){
-      if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Could not update Bluetooth. Restart discovery to retry.')));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not update Bluetooth. Restart discovery to retry.',
+            ),
+          ),
+        );
+      }
     }
   }
-  void _availability(String topic){
+
+  Future<void> _chooseAvailability() async {
+    if (_until != null) {
+      _availability('');
+      return;
+    }
+    await _nearby.currentState?.syncStatus();
+    if (!mounted || !_profile.isPublic) return;
+    if (_nearby.currentState?.isDiscovering != true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Start discovery in Nearby first.')),
+      );
+      return;
+    }
+    final topic = await chooseAvailability(context);
+    if (!mounted || topic == null) return;
+    await _nearby.currentState?.syncStatus();
+    if (mounted &&
+        _nearby.currentState?.isDiscovering == true &&
+        _profile.isPublic) {
+      _availability(topic);
+    }
+  }
+
+  void _availability(String topic) {
     _availabilityTimer?.cancel();
-    setState((){
-      _topic=topic;
-      _until=topic.isEmpty?null:DateTime.now().add(const Duration(minutes:10));
+    setState(() {
+      _topic = topic;
+      _until = topic.isEmpty
+          ? null
+          : DateTime.now().add(const Duration(minutes: 10));
     });
-    if(topic.isNotEmpty){
-      _availabilityTimer=Timer(const Duration(minutes:10),(){if(mounted)_availability('');});
+    if (topic.isNotEmpty) {
+      _availabilityTimer = Timer(const Duration(minutes: 10), () {
+        if (mounted) _availability('');
+      });
     }
     _publishCard();
   }
@@ -126,7 +163,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         profileStorageKey(widget.user.id),
         {
           ..._profile.toLocalJson(),
-          'discoveryCard':_card.toJson(),
+          'discoveryCard': _card.toJson(),
           ..._avatarSource.cache,
           'needsSync': _dirty,
           'removed': _removed.map((k, v) => MapEntry(k, v.toList())),
@@ -331,7 +368,9 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         ),
       );
       if (result == ConnectionStatus.accepted) {
-        if(mounted && knownPeer?.status==ConnectionStatus.pending)celebrateConnection(context);
+        if (mounted && knownPeer?.status == ConnectionStatus.pending) {
+          celebrateConnection(context);
+        }
         if (action.senderEphemeralId.isNotEmpty) {
           await widget.bleService.sendPeerAction(
             targetEphemeralId: action.senderEphemeralId,
@@ -362,7 +401,9 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         );
       }
     } else if (action.type == 'acc') {
-      if(knownPeer==null||knownPeer.status!=ConnectionStatus.pending||knownPeer.isIncoming)return;
+      if (knownPeer == null ||
+          knownPeer.status != ConnectionStatus.pending ||
+          knownPeer.isIncoming) return;
       await widget.networkRepository.receiveRequestAccepted(
         memberId,
         displayName: name,
@@ -456,7 +497,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     final loaded = UserProfile.fromLocalJson(json);
     if (loaded.id.isNotEmpty && loaded.id != widget.user.id) return;
     if (cached == null && loaded.id != widget.user.id) return;
-    _card=DiscoveryCard.restore(json['discoveryCard']);
+    _card = DiscoveryCard.restore(json['discoveryCard']);
     _dirty = _profileSync != null &&
         (json['needsSync'] == true ||
             (cached == null &&
@@ -607,7 +648,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
       canTeach: next.skills,
       wantToLearn: next.wantedSkills,
     );
-    if (!next.isPublic && _until!=null) _availability('');
+    if (!next.isPublic && _until != null) _availability('');
     if (wasDiscoveryEnabled && !next.discoveryEnabled) {
       _cancelAutoPause();
       _pauseDiscovery();
@@ -623,7 +664,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     } else {
       _cancelAutoPause();
     }
-    if (!active && _until!=null) _availability('');
+    if (!active && _until != null) _availability('');
     _profileSync?.setDiscovery(widget.user.id, active && _profile.isPublic);
     if (_profile.discoveryEnabled == active) return;
     final next = _profile.copyWith(discoveryEnabled: active);
@@ -666,15 +707,7 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
     final screens = <Widget>[
       NearbyScreen(
         key: _nearby,
-        card:_card,
-        openUntil:_until,
-        openFor:_topic,
-        onAvailability:_availability,
-        onCardChanged:(card){
-          setState(()=>_card=card);
-          _cacheProfile();
-          _publishCard();
-        },
+        card: _card,
         prepareAvatar: _prepareAvatar,
         bleService: widget.bleService,
         localStore: widget.localStore,
@@ -714,6 +747,14 @@ class _NexoraAppShellState extends State<NexoraAppShell> {
         user: widget.user,
         profile: _profile,
         onProfileChanged: _updateProfile,
+        card: _card,
+        openFor: _topic,
+        onAvailability: _chooseAvailability,
+        onCardChanged: (card) {
+          setState(() => _card = card);
+          _cacheProfile();
+          _publishCard();
+        },
         mediaPickerService: _mediaPickerService,
         networkRepository: widget.networkRepository,
         latestProfile: () => _profile,

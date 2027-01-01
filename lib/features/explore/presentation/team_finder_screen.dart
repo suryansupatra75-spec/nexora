@@ -63,9 +63,11 @@ class _TeamFinderScreenState extends State<TeamFinderScreen> {
       if (action != null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(wrote
-                ? 'Saved. Refresh to reload your teams.'
-                : 'Could not confirm this change. Refresh and check the role.'),
+            content: Text(
+              wrote
+                  ? 'Saved. Refresh to reload your teams.'
+                  : 'Could not confirm this change. Refresh and check the role.',
+            ),
           ),
         );
       }
@@ -87,7 +89,11 @@ class _TeamFinderScreenState extends State<TeamFinderScreen> {
     }
   }
 
-  Future<void> _decide(Team team, String action, [TeamApplication? person]) async {
+  Future<void> _decide(
+    Team team,
+    String action, [
+    TeamApplication? person,
+  ]) async {
     final label = action == 'close'
         ? 'Delete this listing and all applications?'
         : '${action[0].toUpperCase()}${action.substring(1)} ${person!.name} · ${person.role}?';
@@ -99,16 +105,25 @@ class _TeamFinderScreenState extends State<TeamFinderScreen> {
                 ? const Text('Other applicants for this role will be declined.')
                 : null,
             actions: [
-              TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-              FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Confirm')),
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Confirm'),
+              ),
             ],
           ),
-        ) == true) {
-      await _load(action: {
-        'p_action': action,
-        'p_team': team.id,
-        if (person != null) 'p_person': person.person,
-      });
+        ) ==
+        true) {
+      await _load(
+        action: {
+          'p_action': action,
+          'p_team': team.id,
+          if (person != null) 'p_person': person.person,
+        },
+      );
     }
   }
 
@@ -129,11 +144,13 @@ class _TeamFinderScreenState extends State<TeamFinderScreen> {
         stream: widget.repository.changes,
         builder: (context, _) {
           final peers = widget.repository.radarPeerIds;
-          final teams = _teams.values.where((t) => switch (_view) {
-            _View.radar => peers.contains(t.owner),
-            _View.mine => t.involves(widget.userId),
-            _View.all => true,
-          });
+          final teams = _teams.values.where(
+            (t) => switch (_view) {
+              _View.radar => peers.contains(t.owner),
+              _View.mine => t.involves(widget.userId),
+              _View.all => true,
+            },
+          );
           return RefreshIndicator(
             onRefresh: () => _load(),
             child: ListView(
@@ -150,7 +167,9 @@ class _TeamFinderScreenState extends State<TeamFinderScreen> {
                   children: [
                     for (final view in _View.values)
                       ChoiceChip(
-                        label: Text(['All', 'Seen nearby', 'My teams'][view.index]),
+                        label: Text(
+                          ['All', 'Seen nearby', 'My teams'][view.index],
+                        ),
                         selected: view == _view,
                         onSelected: (_) => setState(() => _view = view),
                       ),
@@ -206,29 +225,37 @@ class _TeamFinderScreenState extends State<TeamFinderScreen> {
                     : owner || team.applications.isNotEmpty
                         ? const Text('Open')
                         : OutlinedButton(
-                            onPressed: _busy ? null : () => _compose(team: team, role: role),
+                            onPressed: _busy
+                                ? null
+                                : () => _compose(team: team, role: role),
                             child: const Text('Apply'),
                           ),
               ),
             for (final person in team.applications) ...[
               const Divider(),
-              Text('${owner ? person.name : 'You'} · ${person.role} · ${person.status}'),
+              Text(
+                '${owner ? person.name : 'You'} · ${person.role} · ${person.status}',
+              ),
               SelectableText(person.pitch),
               Wrap(
                 children: [
                   if (owner && person.status == 'pending') ...[
                     TextButton(
-                      onPressed: _busy ? null : () => _decide(team, 'accept', person),
+                      onPressed:
+                          _busy ? null : () => _decide(team, 'accept', person),
                       child: const Text('Accept'),
                     ),
                     TextButton(
-                      onPressed: _busy ? null : () => _decide(team, 'decline', person),
+                      onPressed:
+                          _busy ? null : () => _decide(team, 'decline', person),
                       child: const Text('Decline'),
                     ),
                   ],
                   if (!owner)
                     TextButton(
-                      onPressed: _busy ? null : () => _decide(team, 'withdraw', person),
+                      onPressed: _busy
+                          ? null
+                          : () => _decide(team, 'withdraw', person),
                       child: const Text('Withdraw'),
                     ),
                 ],
@@ -264,25 +291,32 @@ class _TeamFormState extends State<_TeamForm> {
   Widget build(BuildContext context) {
     final create = widget.team == null;
     return Scaffold(
-      appBar: AppBar(title: Text(create ? 'Start a team' : 'Apply for ${widget.role}')),
+      appBar: AppBar(
+        title: Text(create ? 'Start a team' : 'Apply for ${widget.role}'),
+      ),
       body: Form(
         key: _key,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text(create
-                ? 'Signed-in members will see this listing and your display name.'
-                : 'Only the team lead will see your name and application. Include a way to reach you. One application per team.'),
+            Text(
+              create
+                  ? 'Signed-in members will see this listing and your display name.'
+                  : 'Only the team lead will see your name and application. Include a way to reach you. One application per team.',
+            ),
             const SizedBox(height: 16),
             if (create) ...[
               TextFormField(
                 decoration: const InputDecoration(labelText: 'Team name'),
                 maxLength: 70,
                 onChanged: (s) => _title = s.trim(),
-                validator: (_) => _title.length < 3 ? 'Use at least 3 characters' : null,
+                validator: (_) =>
+                    _title.length < 3 ? 'Use at least 3 characters' : null,
               ),
               TextFormField(
-                decoration: const InputDecoration(labelText: 'Roles, separated by commas'),
+                decoration: const InputDecoration(
+                  labelText: 'Roles, separated by commas',
+                ),
                 maxLength: 302,
                 onChanged: (s) => _roles = s,
                 validator: (_) => Team.parseRoles(_roles) == null
@@ -291,13 +325,14 @@ class _TeamFormState extends State<_TeamForm> {
               ),
             ],
             TextFormField(
-              decoration: InputDecoration(labelText: create ? 'What are you building?' : 'Your pitch'),
+              decoration: InputDecoration(
+                labelText: create ? 'What are you building?' : 'Your pitch',
+              ),
               maxLines: 4,
               maxLength: create ? 500 : 300,
               onChanged: (s) => _body = s.trim(),
-              validator: (_) => _body.length < (create ? 10 : 3)
-                  ? 'Add more detail'
-                  : null,
+              validator: (_) =>
+                  _body.length < (create ? 10 : 3) ? 'Add more detail' : null,
             ),
             FilledButton(
               onPressed: () {

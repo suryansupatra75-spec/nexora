@@ -241,7 +241,11 @@ class _ConnectionDetailsScreenState extends State<ConnectionDetailsScreen> {
                   ),
                 ),
                 if (_loading) const LinearProgressIndicator(),
-                if (visible) ConnectionMemoryCard(accountId: currentUserId, peerId: live.id),
+                if (visible)
+                  ConnectionMemoryCard(
+                    accountId: currentUserId,
+                    peerId: live.id,
+                  ),
                 if (shared != null) ProfilePortfolio(profile: shared),
                 const SizedBox(height: 16),
                 Card(

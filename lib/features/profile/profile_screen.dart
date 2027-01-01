@@ -5,6 +5,7 @@ import '../../core/media/media_picker_service.dart';
 import '../../core/theme/nexora_colors.dart';
 import '../auth/domain/auth_models.dart';
 import '../network/domain/network_models.dart';
+import '../nearby/discovery_card.dart';
 import 'domain/user_profile.dart';
 import 'domain/profile_sections.dart';
 import 'presentation/edit_profile_screen.dart';
@@ -32,6 +33,10 @@ class ProfileScreen extends StatefulWidget {
     this.mediaPickerService,
     this.networkRepository,
     this.latestProfile,
+    this.card = const DiscoveryCard(),
+    this.openFor = '',
+    this.onAvailability,
+    this.onCardChanged,
   });
 
   final AuthRepository authRepository;
@@ -41,6 +46,10 @@ class ProfileScreen extends StatefulWidget {
   final MediaPickerService? mediaPickerService;
   final NetworkRepository? networkRepository;
   final UserProfile Function()? latestProfile;
+  final DiscoveryCard card;
+  final String openFor;
+  final VoidCallback? onAvailability;
+  final ValueChanged<DiscoveryCard>? onCardChanged;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -81,6 +90,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       onTap: edit,
     );
+  }
+
+  Future<void> _chooseCard() async {
+    final choice = await Navigator.push<DiscoveryCard>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CardEditor(profile: _profile, card: widget.card),
+      ),
+    );
+    if (mounted && choice != null) widget.onCardChanged?.call(choice);
   }
 
   Future<void> _openEditProfile(BuildContext context) async {
@@ -579,6 +598,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
             margin: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
               children: [
+                if (widget.onCardChanged != null) ...[
+                  _section(
+                    Icons.badge_outlined,
+                    'Profile identities',
+                    [widget.card.label],
+                    _chooseCard,
+                  ),
+                  const Divider(),
+                ],
+                if (profile.isPublic && widget.onAvailability != null) ...[
+                  _section(
+                    Icons.timer_outlined,
+                    'Availability',
+                    [
+                      widget.openFor.isEmpty
+                          ? 'Open for 10 min'
+                          : 'End · ${widget.openFor}',
+                    ],
+                    widget.onAvailability!,
+                  ),
+                  const Divider(),
+                ],
                 _section(
                   Icons.link_rounded,
                   'Social Links',

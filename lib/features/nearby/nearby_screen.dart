@@ -48,7 +48,7 @@ class NearbyScreen extends StatefulWidget {
     this.prepareAvatar,
     this.onDiscoveryStateChanged,
     this.isTabVisible = true,
-    this.card=const DiscoveryCard(),this.openUntil,this.openFor='',this.onAvailability,this.onCardChanged,
+    this.card = const DiscoveryCard(),
   });
 
   final BleService bleService;
@@ -61,10 +61,6 @@ class NearbyScreen extends StatefulWidget {
   final ValueChanged<bool>? onDiscoveryStateChanged;
   final bool isTabVisible;
   final DiscoveryCard card;
-  final DateTime? openUntil;
-  final String openFor;
-  final ValueChanged<String>? onAvailability;
-  final ValueChanged<DiscoveryCard>? onCardChanged;
 
   @override
   State<NearbyScreen> createState() => NearbyScreenState();
@@ -468,7 +464,9 @@ class NearbyScreenState extends State<NearbyScreen>
         final merged = older.mergeWith(newer);
         byPerson[key] = NearbySignal(
           ephemeralId: newer.ephemeralId,
-          seenAt: merged.seenAt, openFor:merged.openFor,openUntil:merged.openUntil,
+          seenAt: merged.seenAt,
+          openFor: merged.openFor,
+          openUntil: merged.openUntil,
           approxBand: merged.approxBand,
           displayName: merged.displayName,
           headline: merged.headline,
@@ -553,7 +551,8 @@ class NearbyScreenState extends State<NearbyScreen>
       _remotePeerCache[key] = remote;
       setState(() {});
       final repo = widget.networkRepository;
-      if (repo is InMemoryNetworkRepository && !sig.roleLabel.endsWith(' card')) {
+      if (repo is InMemoryNetworkRepository &&
+          !sig.roleLabel.endsWith(' card')) {
         repo.syncMemberPreview(
           displayName: remote.displayName,
           ephemeralId: sig.ephemeralId,
@@ -589,7 +588,9 @@ class NearbyScreenState extends State<NearbyScreen>
   UserProfile _profileFromSignal(NearbySignal sig) {
     final name = sig.displayName.trim();
     final stableId = 'peer_${name.toLowerCase().replaceAll(' ', '_')}';
-    final remote = sig.roleLabel.endsWith(' card')?null:_remotePeerCache[sig.ephemeralId];
+    final remote = sig.roleLabel.endsWith(' card')
+        ? null
+        : _remotePeerCache[sig.ephemeralId];
     final localAvatar = sig.avatarPath.isNotEmpty ? sig.avatarPath : null;
     final remoteAvatar = remote?.avatarUrl;
     final hasRemoteHttps = remoteAvatar != null &&
@@ -779,8 +780,8 @@ class NearbyScreenState extends State<NearbyScreen>
         return Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: NearbyUserCard(
-            networkRepository:widget.networkRepository,
-            signal:_liveTokens.contains(sig.ephemeralId)?sig:null,
+            networkRepository: widget.networkRepository,
+            signal: _liveTokens.contains(sig.ephemeralId) ? sig : null,
             profile: profile,
             thumbnail: sig.avatarPath,
             sharedInterests: shared,
@@ -830,6 +831,8 @@ class NearbyScreenState extends State<NearbyScreen>
     );
   }
 
+  bool get isDiscovering => _state == DiscoveryState.active && !_busy;
+
   Future<void> syncStatus() async {
     if (_busy) return;
     final revision = ++_statusRevision;
@@ -862,7 +865,9 @@ class NearbyScreenState extends State<NearbyScreen>
     try {
       final isPublic = widget.currentProfile?.isPublic ?? true;
       final preview = isPublic
-          ? (widget.currentProfile==null?null:widget.card.preview(widget.currentProfile!))
+          ? (widget.currentProfile == null
+              ? null
+              : widget.card.preview(widget.currentProfile!))
           : const <String, Object?>{};
       final avatar = isPublic ? widget.currentProfile?.avatarUrl : null;
       DiscoveryState next;
@@ -1321,20 +1326,6 @@ class NearbyScreenState extends State<NearbyScreen>
                           ],
                         ],
                       ),
-                      if(widget.currentProfile!=null && widget.onCardChanged!=null)
-                      Wrap(alignment:WrapAlignment.center,spacing:6,children:[
-                        TextButton.icon(icon:const Icon(Icons.badge_outlined,size:18),label:Text(widget.card.label),onPressed:_busy?null:()async{
-                          final choice=await Navigator.push<DiscoveryCard>(context,MaterialPageRoute(builder:(_)=>CardEditor(profile:widget.currentProfile!,card:widget.card)));
-                          if(choice!=null&&mounted)widget.onCardChanged?.call(choice);
-                        }),
-                        if(widget.currentProfile!.isPublic&&widget.onAvailability!=null)
-                        TextButton.icon(icon:const Icon(Icons.timer_outlined,size:18),label:Text(widget.openUntil==null?'Open for 10 min':'End · ${widget.openFor}'),onPressed:_busy?null:()async{
-                          if(widget.openUntil!=null){widget.onAvailability?.call('');return;}
-                          if(!isActive){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Start discovery to share your status.')));return;}
-                          final topic=await chooseAvailability(context);
-                          if(mounted&&topic!=null&&_state==DiscoveryState.active&&widget.currentProfile?.isPublic==true)widget.onAvailability?.call(topic);
-                        }),
-                      ]),
                     ],
                   );
                   if (constraints.maxWidth >= 540) {
@@ -1462,13 +1453,16 @@ class NearbyScreenState extends State<NearbyScreen>
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: NearbyUserCard(
-                  networkRepository:widget.networkRepository,
-                  onDecline:connState==NearbyConnectionState.incoming?()=>_sendDecline(profile):null,
+                  networkRepository: widget.networkRepository,
+                  onDecline: connState == NearbyConnectionState.incoming
+                      ? () => _sendDecline(profile)
+                      : null,
                   profile: profile,
                   sharedInterests: shared,
                   connectionState: connState,
                   onViewProfile: () => _openPublicProfile(profile, shared),
-                  onConnect: (connState == NearbyConnectionState.none||connState==NearbyConnectionState.incoming) &&
+                  onConnect: (connState == NearbyConnectionState.none ||
+                              connState == NearbyConnectionState.incoming) &&
                           widget.networkRepository != null
                       ? () => _sendConnect(profile, shared)
                       : null,

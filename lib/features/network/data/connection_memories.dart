@@ -25,8 +25,7 @@ class ConnectionMemory {
       promise.trim().isEmpty &&
       followUp == null;
 
-  bool isDue(DateTime today) =>
-      followUp != null && !followUp!.isAfter(today);
+  bool isDue(DateTime today) => followUp != null && !followUp!.isAfter(today);
 
   Map<String, dynamic> toJson() => {
         'place': place,
@@ -61,7 +60,8 @@ class ConnectionMemories {
     return {
       for (final entry in data.entries)
         if (entry.value is Map<String, dynamic>)
-          entry.key: ConnectionMemory.fromJson(entry.value as Map<String, dynamic>),
+          entry.key:
+              ConnectionMemory.fromJson(entry.value as Map<String, dynamic>),
     };
   }
 
@@ -80,7 +80,10 @@ class ConnectionMemories {
         stored.length != data.length ||
         (memory == null
             ? stored.containsKey(peerId)
-            : !mapEquals(stored[peerId] as Map<String, dynamic>?, memory.toJson()))) {
+            : !mapEquals(
+                stored[peerId] as Map<String, dynamic>?,
+                memory.toJson(),
+              ))) {
       throw StateError('Could not verify saved connection memory');
     }
     revision.value++;

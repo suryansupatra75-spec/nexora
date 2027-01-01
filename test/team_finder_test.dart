@@ -43,7 +43,10 @@ void main() {
     expect(Team.parseRoles('Founder, Designer '), ['Founder', 'Designer']);
     expect(Team.parseRoles('Founder, founder'), isNull);
     expect(Team.parseRoles('Founder,'), isNull);
-    expect(Team.parseRoles(List.generate(9, (i) => 'Role $i').join(',')), isNull);
+    expect(
+      Team.parseRoles(List.generate(9, (i) => 'Role $i').join(',')),
+      isNull,
+    );
   });
 
   for (final user in ['guest', 'host']) {
@@ -51,9 +54,11 @@ void main() {
       final board = _Board(user);
       final repo = InMemoryExploreRepository();
       addTearDown(repo.dispose);
-      await tester.pumpWidget(MaterialApp(
-        home: TeamFinderScreen(userId: user, repository: repo, board: board),
-      ));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TeamFinderScreen(userId: user, repository: repo, board: board),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Filled'), findsOneWidget);
       if (user == 'guest') {

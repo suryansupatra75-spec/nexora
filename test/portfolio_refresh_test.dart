@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/core/storage/local_store.dart';
 import 'package:nexora/core/supabase/profile_portfolio.dart';
 import 'package:nexora/core/widgets/nexora_logo.dart';
+import 'package:nexora/features/auth/presentation/editorial_hero.dart';
 import 'package:nexora/features/auth/presentation/onboarding_flow_screen.dart';
 import 'package:nexora/features/profile/domain/profile_sections.dart';
 import 'package:nexora/features/profile/domain/user_profile.dart';
@@ -114,10 +115,18 @@ void main() {
     );
     await tester.drag(find.byType(PageView), const Offset(-700, 0));
     await tester.pumpAndSettle();
+    String art() =>
+        tester.widget<EditorialHero>(find.byType(EditorialHero)).asset;
     expect(find.text('Discover People'), findsOneWidget);
+    expect(art(), endsWith('_hero.jpg'));
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
     expect(find.text('Discover Opportunities'), findsOneWidget);
+    expect(art(), endsWith('_exchange.jpg'));
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('Exchange Skills'), findsOneWidget);
+    expect(art(), endsWith('_skills.jpg'));
     expect(completed, isFalse);
   });
 

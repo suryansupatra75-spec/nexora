@@ -21,7 +21,9 @@ class TeamBoard {
       'team_board',
       params: {'p_offset': offset},
     );
-    return data.map((row) => Team.fromJson(row as Map<String, dynamic>)).toList();
+    return data
+        .map((row) => Team.fromJson(row as Map<String, dynamic>))
+        .toList();
   }
 
   Future<void> act(Map<String, dynamic> params) async {
