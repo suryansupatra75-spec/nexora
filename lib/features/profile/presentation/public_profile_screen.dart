@@ -50,10 +50,13 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
   UserProfile? _hydrated;
   DateTime? _saved;
   int? _count;
-  int _loadId=0;
+  int _loadId = 0;
   Timer? _retry;
   @override
-  void dispose(){_retry?.cancel();super.dispose();}
+  void dispose() {
+    _retry?.cancel();
+    super.dispose();
+  }
 
   UserProfile get profile => _hydrated ?? widget.profile;
   NearbyConnectionState get connectionState => widget.connectionState;
@@ -73,7 +76,9 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.profile.id != widget.profile.id ||
         oldWidget.connectionState != widget.connectionState) {
-      _hydrated = null;_saved=null;_count=null;
+      _hydrated = null;
+      _saved = null;
+      _count = null;
       _hydrateFromSupabase();
     }
   }
@@ -82,18 +87,25 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
     _retry?.cancel();
     if (widget.localPreview || !SupabaseConfig.isInitialized) return;
     final current = widget.profile;
-    final request=++_loadId;
-    final shelf=OfflineProfiles(OfflineProfiles.account,current.id);
-    if(connectionState==NearbyConnectionState.connected&&shelf.valid){
-      var online=false;
-      await shelf.load(current,(p,saved,count){
-        online=saved==null;
-        if(mounted&&request==_loadId&&widget.profile.id==p.id&&connectionState==NearbyConnectionState.connected){
-          setState((){_hydrated=p;_saved=saved;_count=count;});
+    final request = ++_loadId;
+    final shelf = OfflineProfiles(OfflineProfiles.account, current.id);
+    if (connectionState == NearbyConnectionState.connected && shelf.valid) {
+      var online = false;
+      await shelf.load(current, (p, saved, count) {
+        online = saved == null;
+        if (mounted &&
+            request == _loadId &&
+            widget.profile.id == p.id &&
+            connectionState == NearbyConnectionState.connected) {
+          setState(() {
+            _hydrated = p;
+            _saved = saved;
+            _count = count;
+          });
         }
       });
-      if(!online&&mounted&&request==_loadId){
-        _retry=Timer(const Duration(minutes:1),_hydrateFromSupabase);
+      if (!online && mounted && request == _loadId) {
+        _retry = Timer(const Duration(minutes: 1), _hydrateFromSupabase);
       }
       return;
     }
@@ -101,7 +113,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
         connectionState != NearbyConnectionState.connected) return;
     final sync = SupabaseProfileSync(client: Supabase.instance.client);
     final remote = await sync.fetchPeerProfile(fallback: current);
-    if (mounted && request==_loadId &&
+    if (mounted &&
+        request == _loadId &&
         widget.profile.id == current.id &&
         (!current.roleLabel.endsWith(' card') ||
             connectionState == NearbyConnectionState.connected)) {
@@ -249,8 +262,15 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                     ),
                   ),
                   if (profile.isPublic && (isConnected || widget.localPreview))
-                    ConnectionBadge(id: profile.id, direct: isConnected,localCount:_count),
-                  if(_saved!=null)Text('Saved offline · ${MaterialLocalizations.of(context).formatShortDate(_saved!)}'),
+                    ConnectionBadge(
+                      id: profile.id,
+                      direct: isConnected,
+                      localCount: _count,
+                    ),
+                  if (_saved != null)
+                    Text(
+                      'Saved offline · ${MaterialLocalizations.of(context).formatShortDate(_saved!)}',
+                    ),
                   if (profile.isPublic && profile.headline.isNotEmpty) ...[
                     const SizedBox(height: 6),
                     Text(

@@ -23,7 +23,8 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       final repo = InMemoryNetworkRepository(initialMembers: const [peer]);
       addTearDown(repo.dispose);
       final calls = <String>[];
@@ -79,7 +80,10 @@ void main() {
       await tester.pumpAndSettle();
       await tap('Sky');
       expect(calls, ['devices']);
-      expect(tester.widget<OutlinedButton>(find.byType(OutlinedButton)).onPressed, isNull);
+      expect(
+        tester.widget<OutlinedButton>(find.byType(OutlinedButton)).onPressed,
+        isNull,
+      );
       await tap('I checked with Sam that Sky is their phone');
       if (mode == 'send') {
         await tap('Review before sending');

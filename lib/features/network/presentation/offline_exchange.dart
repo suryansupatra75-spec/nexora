@@ -181,10 +181,13 @@ class _ExchangePageState extends State<_ExchangePage> {
             );
           } else {
             _transferring = true;
-            bytes = await _channel.invokeMethod<Uint8List>('receive', {'id': _id});
+            bytes =
+                await _channel.invokeMethod<Uint8List>('receive', {'id': _id});
           }
           if (!_allowed) return;
-          if (bytes == null || bytes.isEmpty || bytes.length > OfflineBundle.maxBytes) {
+          if (bytes == null ||
+              bytes.isEmpty ||
+              bytes.length > OfflineBundle.maxBytes) {
             throw const FormatException();
           }
           final bundle = OfflineBundle.decode(bytes);
@@ -295,7 +298,9 @@ class _ExchangePageState extends State<_ExchangePage> {
                   '${preview.photos.length} photo posts',
                 ),
                 if (sending && _posts && preview.photos.isEmpty)
-                  const Text('No saved photo posts. Only the profile will be sent.'),
+                  const Text(
+                    'No saved photo posts. Only the profile will be sent.',
+                  ),
                 if (preview.photos.isNotEmpty)
                   Wrap(
                     spacing: 6,
@@ -345,7 +350,10 @@ class _ExchangePageState extends State<_ExchangePage> {
                       for (final entry in _devices.entries)
                         DropdownMenuItem(
                           value: entry.key,
-                          child: Text(entry.value, overflow: TextOverflow.ellipsis),
+                          child: Text(
+                            entry.value,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                     ],
                     onChanged: (id) => setState(() {
@@ -363,15 +371,19 @@ class _ExchangePageState extends State<_ExchangePage> {
                 else if (device != null) ...[
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Text('I checked with $peer that $device is their phone'),
+                    title: Text(
+                      'I checked with $peer that $device is their phone',
+                    ),
                     value: _verified,
-                    onChanged: (value) => setState(() => _verified = value == true),
+                    onChanged: (value) =>
+                        setState(() => _verified = value == true),
                   ),
                   if (_exchange.me.isPublic) ...[
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text('Include up to 3 recent photo posts'),
-                      subtitle: const Text('Only posts saved from your profile'),
+                      subtitle:
+                          const Text('Only posts saved from your profile'),
                       value: _posts,
                       onChanged: (value) => setState(() => _posts = value),
                     ),

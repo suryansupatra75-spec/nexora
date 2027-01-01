@@ -40,18 +40,24 @@ class _ProfilePostsState extends State<ProfilePosts> {
   int _revision = 0;
   Timer? _retry;
   DateTime? _saved;
-  Map<String,String> _images={};
+  Map<String, String> _images = {};
   @override
-  void dispose(){
+  void dispose() {
     _retry?.cancel();
     _revision++;
     super.dispose();
   }
-  void _retryLater(){
+
+  void _retryLater() {
     _retry?.cancel();
-    _retry=Timer(const Duration(minutes:1),(){
-      if(mounted&&!_busy&&WidgetsBinding.instance.lifecycleState==AppLifecycleState.resumed)_load();
-      else if(mounted)_retryLater();
+    _retry = Timer(const Duration(minutes: 1), () {
+      if (mounted &&
+          !_busy &&
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        _load();
+      } else if (mounted) {
+        _retryLater();
+      }
     });
   }
 
@@ -71,7 +77,9 @@ class _ProfilePostsState extends State<ProfilePosts> {
   void didUpdateWidget(covariant ProfilePosts oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.author != oldWidget.author || widget.own != oldWidget.own) {
-      _photos = [];_saved=null;_images={};
+      _photos = [];
+      _saved = null;
+      _images = {};
       _opportunities = [];
       _failed = false;
       _busy = false;
@@ -82,76 +90,132 @@ class _ProfilePostsState extends State<ProfilePosts> {
 
   Future<void> _load() async {
     _retry?.cancel();
-    final revision=++_revision;
-    if(!_ready)return;
-    final author=widget.author;
-    final own=widget.own;
-    final shelf=OfflineProfiles(OfflineProfiles.account,author);
-    if(!shelf.valid)return;
-    final version=OfflineVault.generation;
-    bool current()=>mounted&&revision==_revision&&shelf.valid;
-    setState(()=>_busy=true);
-    try{
-      final cached=await shelf.saved('posts');
-      if(!current())return;
-      if(cached!=null&&version==OfflineVault.generation){
-        setState((){
-          _images=Map<String,String>.from(cached['images'] as Map);
-          _photos=_images.keys.toList();
+    final revision = ++_revision;
+    if (!_ready) return;
+    final author = widget.author;
+    final own = widget.own;
+    final shelf = OfflineProfiles(OfflineProfiles.account, author);
+    if (!shelf.valid) return;
+    final version = OfflineVault.generation;
+    bool current() => mounted && revision == _revision && shelf.valid;
+    setState(() => _busy = true);
+    try {
+      final cached = await shelf.saved('posts');
+      if (!current()) return;
+      if (cached != null && version == OfflineVault.generation) {
+        setState(() {
+          _images = Map<String, String>.from(cached['images'] as Map);
+          _photos = _images.keys.toList();
           _downloads.clear();
-          _opportunities=(cached['posts'] as List).cast<Map<String,dynamic>>();
-          _saved=DateTime.fromMillisecondsSinceEpoch(cached['saved'] as int);
+          _opportunities =
+              (cached['posts'] as List).cast<Map<String, dynamic>>();
+          _saved = DateTime.fromMillisecondsSinceEpoch(cached['saved'] as int);
         });
       }
-      if(await shelf.access()==null){
-        if(current())setState((){_images={};_photos=[];_opportunities=[];_downloads.clear();_saved=null;_failed=false;});
+      if (await shelf.access() == null) {
+        if (current()) {
+          setState(() {
+            _images = {};
+            _photos = [];
+            _opportunities = [];
+            _downloads.clear();
+            _saved = null;
+            _failed = false;
+          });
+        }
         return;
       }
-      if(!current())return;
-      final bucket=_client.storage.from('profile-posts');
-      final objects=await bucket.list(path:author,searchOptions:const SearchOptions(limit:100,sortBy:SortBy(column:'created_at',order:'desc'))).timeout(OfflineProfiles.wait);
-      final photos=objects.where((e)=>RegExp(r'^[a-f0-9-]{36}\.(jpg|png|webp)$').hasMatch(e.name)).map((e)=>'$author/${e.name}').toList();
-      if(!current())return;
-      final images=<String,String>{for(final path in photos.take(6))if(_images.containsKey(path))path:_images[path]!};
-      setState((){
-        _photos=photos;_images=images;_downloads.clear();
+      if (!current()) return;
+      final bucket = _client.storage.from('profile-posts');
+      final objects = await bucket
+          .list(
+            path: author,
+            searchOptions: const SearchOptions(
+              limit: 100,
+              sortBy: SortBy(column: 'created_at', order: 'desc'),
+            ),
+          )
+          .timeout(OfflineProfiles.wait);
+      final photos = objects
+          .where(
+            (e) => RegExp(r'^[a-f0-9-]{36}\.(jpg|png|webp)$').hasMatch(e.name),
+          )
+          .map((e) => '$author/${e.name}')
+          .toList();
+      if (!current()) return;
+      final images = <String, String>{
+        for (final path in photos.take(6))
+          if (_images.containsKey(path)) path: _images[path]!,
+      };
+      setState(() {
+        _photos = photos;
+        _images = images;
+        _downloads.clear();
       });
-      final rows=await _client.from('opportunities').select('title,description,kind,visible_nearby').eq('author_id',author).eq('is_active',true).order('created_at',ascending:false).limit(20).timeout(OfflineProfiles.wait);
-      if(!current())return;
-      final opportunities=rows.where((row)=>own||row['visible_nearby']==true).toList();
-      setState((){_opportunities=opportunities;_failed=false;_saved=null;});
-      Future<void> persist()=>shelf.store('posts',{'images':images,'posts':opportunities},version);
+      final rows = await _client
+          .from('opportunities')
+          .select('title,description,kind,visible_nearby')
+          .eq('author_id', author)
+          .eq('is_active', true)
+          .order('created_at', ascending: false)
+          .limit(20)
+          .timeout(OfflineProfiles.wait);
+      if (!current()) return;
+      final opportunities =
+          rows.where((row) => own || row['visible_nearby'] == true).toList();
+      setState(() {
+        _opportunities = opportunities;
+        _failed = false;
+        _saved = null;
+      });
+      Future<void> persist() => shelf.store(
+            'posts',
+            {'images': images, 'posts': opportunities},
+            version,
+          );
       await persist();
-      for(final path in photos.take(6)){
-        if(!current()||version!=OfflineVault.generation)return;
-        if(images.containsKey(path))continue;
-        try{
-          final bytes=await _download(path);
-          final jpeg=await OfflineVault.thumbnail(bytes);
-          if(!current())return;
-          if(jpeg!=null){
-            images[path]=base64Encode(jpeg);
+      for (final path in photos.take(6)) {
+        if (!current() || version != OfflineVault.generation) return;
+        if (images.containsKey(path)) continue;
+        try {
+          final bytes = await _download(path);
+          final jpeg = await OfflineVault.thumbnail(bytes);
+          if (!current()) return;
+          if (jpeg != null) {
+            images[path] = base64Encode(jpeg);
             await persist();
           }
-        }catch(_){_retryLater();break;}
+        } catch (_) {
+          _retryLater();
+          break;
+        }
       }
-    }catch(_){
-      if(current()){
-        setState(()=>_failed=true);
+    } catch (_) {
+      if (current()) {
+        setState(() => _failed = true);
         _retryLater();
       }
-    }finally{
-      if(mounted&&revision==_revision)setState(()=>_busy=false);
+    } finally {
+      if (mounted && revision == _revision) setState(() => _busy = false);
     }
   }
 
-  Future<Uint8List> _download(String path){
-    if(_downloads.length>=6&&!_downloads.containsKey(path))_downloads.remove(_downloads.keys.first);
-    return _downloads.putIfAbsent(path,()async{
-      final cached=_images[path];
-      if(_saved!=null&&cached!=null)return base64Decode(cached);
-      try{return await _client.storage.from('profile-posts').download(path).timeout(OfflineProfiles.wait);}
-      catch(_){if(cached!=null)return base64Decode(cached);rethrow;}
+  Future<Uint8List> _download(String path) {
+    if (_downloads.length >= 6 && !_downloads.containsKey(path)) {
+      _downloads.remove(_downloads.keys.first);
+    }
+    return _downloads.putIfAbsent(path, () async {
+      final cached = _images[path];
+      if (_saved != null && cached != null) return base64Decode(cached);
+      try {
+        return await _client.storage
+            .from('profile-posts')
+            .download(path)
+            .timeout(OfflineProfiles.wait);
+      } catch (_) {
+        if (cached != null) return base64Decode(cached);
+        rethrow;
+      }
     });
   }
 
@@ -216,9 +280,15 @@ class _ProfilePostsState extends State<ProfilePosts> {
       final bucket = _client.storage.from('profile-posts');
       if (remove != null) {
         await bucket.remove([remove]);
-        final shelf=OfflineProfiles(OfflineProfiles.account,author);
-        if(shelf.valid)await OfflineVault.purge('${shelf.prefix}posts');
-        if(mounted&&author==widget.author)setState((){_photos.remove(remove);_images.remove(remove);_downloads.remove(remove);});
+        final shelf = OfflineProfiles(OfflineProfiles.account, author);
+        if (shelf.valid) await OfflineVault.purge('${shelf.prefix}posts');
+        if (mounted && author == widget.author) {
+          setState(() {
+            _photos.remove(remove);
+            _images.remove(remove);
+            _downloads.remove(remove);
+          });
+        }
       } else {
         final file = File(imported!);
         if (await file.length() > MediaPickerService.maxFileBytes) {
@@ -264,7 +334,7 @@ class _ProfilePostsState extends State<ProfilePosts> {
   }
 
   Widget _photo(String path) {
-    final bytes=_download(path);
+    final bytes = _download(path);
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -346,13 +416,20 @@ class _ProfilePostsState extends State<ProfilePosts> {
                 ),
             ],
           ),
-          if (_busy&&_photos.isEmpty&&_opportunities.isEmpty) const ShimmerBlock(),
-          if(_saved!=null)Text('Saved offline · ${MaterialLocalizations.of(context).formatShortDate(_saved!)}'),
+          if (_busy && _photos.isEmpty && _opportunities.isEmpty)
+            const ShimmerBlock(),
+          if (_saved != null)
+            Text(
+              'Saved offline · ${MaterialLocalizations.of(context).formatShortDate(_saved!)}',
+            ),
           if (!_ready)
             const Text('Posts need a linked online profile.')
-          else if (_failed&&_saved==null)
+          else if (_failed && _saved == null)
             const Text('No offline copy available. Refresh when connected.')
-          else if (!_busy && !_failed && _photos.isEmpty && _opportunities.isEmpty)
+          else if (!_busy &&
+              !_failed &&
+              _photos.isEmpty &&
+              _opportunities.isEmpty)
             Text(
               widget.own
                   ? 'Publish a photo or post an opportunity in Explore.'

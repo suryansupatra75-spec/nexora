@@ -40,10 +40,19 @@ class ProfilePhotoView extends StatelessWidget {
     if (trimmed.isEmpty) {
       return _buildFallback(context);
     }
-    if(trimmed.startsWith('snapshot:')){
-      try{
-        return Image.memory(base64Decode(trimmed.substring(9)),width:width,height:height,fit:fit,cacheWidth:cacheWidth,errorBuilder:(_,__,___)=>_buildFallback(context));
-      }catch(_){return _buildFallback(context);}
+    if (trimmed.startsWith('snapshot:')) {
+      try {
+        return Image.memory(
+          base64Decode(trimmed.substring(9)),
+          width: width,
+          height: height,
+          fit: fit,
+          cacheWidth: cacheWidth,
+          errorBuilder: (_, __, ___) => _buildFallback(context),
+        );
+      } catch (_) {
+        return _buildFallback(context);
+      }
     }
     final lower = trimmed.toLowerCase();
     if (lower.startsWith('https://')) {

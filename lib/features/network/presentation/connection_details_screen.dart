@@ -4,9 +4,7 @@ import '../../../core/storage/offline_bundle.dart';
 import 'package:flutter/material.dart';
 import 'package:nexora/core/widgets/nexora_refresh.dart';
 
-
 import '../../../core/config/supabase_config.dart';
-
 
 import '../../../core/ble/ble_service.dart';
 import '../../../core/theme/nexora_colors.dart';
@@ -53,34 +51,71 @@ class _ConnectionDetailsScreenState extends State<ConnectionDetailsScreen> {
   DateTime? _saved;
   OfflineBundle? _direct;
 
-  bool get _allowed=>networkRepository.memberById(member.id)?.status==ConnectionStatus.accepted&&!networkRepository.blockedUserIds.contains(member.id);
-  Future<void> _readDirect()async{
-    if(!_allowed)return;
-    final card=await OfflineBundle.load(currentUserId,member.id);
-    if(mounted&&_allowed)setState(()=>_direct=card);
+  bool get _allowed =>
+      networkRepository.memberById(member.id)?.status ==
+          ConnectionStatus.accepted &&
+      !networkRepository.blockedUserIds.contains(member.id);
+  Future<void> _readDirect() async {
+    if (!_allowed) return;
+    final card = await OfflineBundle.load(currentUserId, member.id);
+    if (mounted && _allowed) setState(() => _direct = card);
   }
 
-  Widget _received(OfflineBundle card){
-    final p=card.profile;
-    return Card(child:ExpansionTile(
-      leading:const Icon(Icons.offline_pin_outlined),
-      title:const Text('Saved Bluetooth card'),
-      subtitle:Text('${p.displayName} · ${card.photos.length} photo posts'),
-      childrenPadding:const EdgeInsets.all(12),
-      children:[
-        const Text('Shared directly by a paired device. Account details are self-reported.'),
-        if(p.headline.isNotEmpty)Text(p.headline),
-        if(p.bio.isNotEmpty)Text(p.bio),
-        if(card.photos.isNotEmpty)SizedBox(height:145,child:ListView(scrollDirection:Axis.horizontal,children:[
-          for(final photo in card.photos)Padding(padding:const EdgeInsets.all(4),child:InkWell(onTap:()=>showDialog<void>(context:context,builder:(_)=>Dialog(child:InteractiveViewer(child:Image.memory(photo)))),child:Image.memory(photo,width:135,fit:BoxFit.cover))),
-        ])),
-        ProfilePortfolio(profile:p),
-        TextButton(onPressed:()async{
-          await OfflineVault.purge('${OfflineVault.prefix(currentUserId,member.id)}direct');
-          if(mounted)setState(()=>_direct=null);
-        },child:const Text('Remove saved card')),
-      ],
-    ));
+  Widget _received(OfflineBundle card) {
+    final p = card.profile;
+    return Card(
+      child: ExpansionTile(
+        leading: const Icon(Icons.offline_pin_outlined),
+        title: const Text('Saved Bluetooth card'),
+        subtitle: Text('${p.displayName} · ${card.photos.length} photo posts'),
+        childrenPadding: const EdgeInsets.all(12),
+        children: [
+          const Text(
+            'Shared directly by a paired device. Account details are self-reported.',
+          ),
+          if (p.headline.isNotEmpty) Text(p.headline),
+          if (p.bio.isNotEmpty) Text(p.bio),
+          if (card.photos.isNotEmpty)
+            SizedBox(
+              height: 145,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  for (final photo in card.photos)
+                    Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: InkWell(
+                        onTap: () => showDialog<void>(
+                          context: context,
+                          builder: (_) => Dialog(
+                            child: InteractiveViewer(
+                              child: Image.memory(photo),
+                            ),
+                          ),
+                        ),
+                        child: Image.memory(
+                          photo,
+                          width: 135,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ProfilePortfolio(profile: p),
+          TextButton(
+            onPressed: () async {
+              await OfflineVault.purge(
+                '${OfflineVault.prefix(currentUserId, member.id)}direct',
+              );
+              if (mounted) setState(() => _direct = null);
+            },
+            child: const Text('Remove saved card'),
+          ),
+        ],
+      ),
+    );
   }
 
   UserProfile _preview(ConnectionMember m) => UserProfile(
@@ -107,15 +142,21 @@ class _ConnectionDetailsScreenState extends State<ConnectionDetailsScreen> {
         !SupabaseConfig.isInitialized ||
         live.status != ConnectionStatus.accepted ||
         networkRepository.blockedUserIds.contains(live.id)) return;
-    final shelf=OfflineProfiles(currentUserId,live.id);
-    if(!shelf.valid||!_allowed)return;
-    setState(()=>_loading=true);
-    try{
-      await shelf.load(_preview(live),(p,saved,_){
-        if(!mounted||!_allowed)return;
-        setState((){_details=p;_saved=saved;if(!p.isPublic)_direct=null;});
+    final shelf = OfflineProfiles(currentUserId, live.id);
+    if (!shelf.valid || !_allowed) return;
+    setState(() => _loading = true);
+    try {
+      await shelf.load(_preview(live), (p, saved, _) {
+        if (!mounted || !_allowed) return;
+        setState(() {
+          _details = p;
+          _saved = saved;
+          if (!p.isPublic) _direct = null;
+        });
       });
-    }finally{if(mounted)setState(()=>_loading=false);}
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   Future<void> _openSafety(
@@ -138,7 +179,8 @@ class _ConnectionDetailsScreenState extends State<ConnectionDetailsScreen> {
       stream: networkRepository.changes,
       builder: (context, _) {
         final live = networkRepository.memberById(member.id) ?? member;
-        final visible = _allowed && live.status == ConnectionStatus.accepted &&
+        final visible = _allowed &&
+            live.status == ConnectionStatus.accepted &&
             !networkRepository.blockedUserIds.contains(live.id);
         final shared = visible ? _details ?? _preview(live) : null;
         return Scaffold(
@@ -237,7 +279,15 @@ class _ConnectionDetailsScreenState extends State<ConnectionDetailsScreen> {
                                       builder: (_) => StreamBuilder<void>(
                                         stream: networkRepository.changes,
                                         builder: (ctx, _) {
-                                          if(!_allowed)return const Scaffold(body:Center(child:Text('Connection unavailable')));
+                                          if (!_allowed) {
+                                            return const Scaffold(
+                                              body: Center(
+                                                child: Text(
+                                                  'Connection unavailable',
+                                                ),
+                                              ),
+                                            );
+                                          }
                                           final current = networkRepository
                                                   .memberById(member.id) ??
                                               live;
@@ -279,10 +329,20 @@ class _ConnectionDetailsScreenState extends State<ConnectionDetailsScreen> {
                   ),
                 ),
                 if (_loading) const LinearProgressIndicator(),
-                if(visible&&_saved!=null)Text('Saved offline · ${MaterialLocalizations.of(context).formatShortDate(_saved!)}'),
-                if(visible&&currentProfile!=null&&currentProfile!.id==currentUserId)
-                  OfflineExchange(me:currentProfile!,peer:live,repository:networkRepository,onSaved:_readDirect),
-                if(visible&&_direct!=null)_received(_direct!),
+                if (visible && _saved != null)
+                  Text(
+                    'Saved offline · ${MaterialLocalizations.of(context).formatShortDate(_saved!)}',
+                  ),
+                if (visible &&
+                    currentProfile != null &&
+                    currentProfile!.id == currentUserId)
+                  OfflineExchange(
+                    me: currentProfile!,
+                    peer: live,
+                    repository: networkRepository,
+                    onSaved: _readDirect,
+                  ),
+                if (visible && _direct != null) _received(_direct!),
                 if (visible)
                   ConnectionMemoryCard(
                     accountId: currentUserId,
