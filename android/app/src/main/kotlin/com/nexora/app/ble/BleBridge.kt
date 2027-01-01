@@ -104,6 +104,9 @@ class BleBridge(
     private var localPreviewBytes: ByteArray = ByteArray(0)
     @Volatile
     private var localAvatarBytes: ByteArray = ByteArray(0)
+    // Main-thread only. The public GATT image is a tiny WebP, while the
+    // authenticated exchange expects JPEG and can carry a larger portrait.
+    private var syncPortrait = ByteArray(0)
     @Volatile
     private var blockedNames: Set<String> = emptySet()
 
@@ -142,7 +145,7 @@ class BleBridge(
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "autoSyncAvatar" -> result.success(
-                if (state == STATE_ACTIVE && localPreviewBytes.isNotEmpty()) localAvatarBytes else null
+                if (state == STATE_ACTIVE && localPreviewBytes.isNotEmpty()) syncPortrait else null
             )
             "getStatus" -> result.success(mapOf("state" to resolveCurrentState()))
             "startDiscovery" -> handleStartDiscovery(call, result)
@@ -191,12 +194,15 @@ class BleBridge(
             "updateLocalAvatar" -> {
                 val avatarPath = call.argument<String>("avatarPath")
                 val gen = localAvatarGen.incrementAndGet()
-                if (avatarPath.isNullOrBlank()) localAvatarBytes = ByteArray(0)
+                localAvatarBytes = ByteArray(0)
+                syncPortrait = ByteArray(0)
                 Thread {
-                    val compressed = compressAvatarThumbnail(avatarPath)
+                    val portrait = ByteArrayOutputStream()
+                    val compressed = compressAvatarThumbnail(avatarPath, portrait)
                     mainHandler.post {
                         if (gen == localAvatarGen.get()) {
                             localAvatarBytes = compressed
+                            syncPortrait = portrait.toByteArray()
                             Log.i(TAG, "Local BLE avatar ready: ${compressed.size} bytes")
                         }
                         result.success(compressed.isNotEmpty())
@@ -415,6 +421,7 @@ class BleBridge(
         if (previewBytes.isEmpty()) {
             localAvatarGen.incrementAndGet()
             localAvatarBytes = ByteArray(0)
+            syncPortrait = ByteArray(0)
         }
 
         startGattServer(manager)
@@ -1337,7 +1344,7 @@ class BleBridge(
     }
 
     @Suppress("DEPRECATION")
-    private fun compressAvatarThumbnail(rawPath: String?): ByteArray {
+    private fun compressAvatarThumbnail(rawPath: String?, portrait: ByteArrayOutputStream): ByteArray {
         val cleaned = rawPath?.trim().orEmpty().removePrefix("file://")
         if (cleaned.isEmpty() || cleaned.startsWith("https://")) return ByteArray(0)
         return try {
@@ -1358,6 +1365,8 @@ class BleBridge(
             val decoded = applyExifOrientation(file.absolutePath, rawDecoded)
             val square = centerCropSquare(decoded)
 
+            if (!square.compress(Bitmap.CompressFormat.JPEG, 88, portrait) ||
+                portrait.size() > 180 * 1024) portrait.reset()
             val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 Bitmap.CompressFormat.WEBP_LOSSY
             } else {

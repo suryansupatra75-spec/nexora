@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/core/storage/offline_bundle.dart';
@@ -7,8 +8,29 @@ import 'package:nexora/features/network/data/in_memory_network_repository.dart';
 import 'package:nexora/features/network/domain/network_models.dart';
 import 'package:nexora/features/network/presentation/offline_exchange.dart';
 import 'package:nexora/features/profile/domain/user_profile.dart';
+import 'package:nexora/features/profile/presentation/profile_posts.dart';
 
 void main() {
+  testWidgets('Synced posts open without a cloud session', (tester) async {
+    final image = base64Decode(
+      'R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ProfilePosts(author: 'nearby', nearbyPhotos: [image]),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Synced nearby'), findsOneWidget);
+    expect(find.byType(Image), findsOneWidget);
+    expect(find.byTooltip('Delete photo post'), findsNothing);
+    await tester.tap(find.byType(Image));
+    await tester.pump();
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+  });
+
   const channel = MethodChannel('com.nexora.app/exchange');
   const ble = MethodChannel('com.nexora.app/ble');
   const me = UserProfile(id: 'me', displayName: 'Robin');
