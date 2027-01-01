@@ -249,12 +249,22 @@ void main() {
     await tester.tap(find.text('Profile').last);
     await tester.pumpAndSettle();
     final identities = find.text('Profile identities');
-    await tester.ensureVisible(identities);
+    await tester.dragUntilVisible(
+      identities,
+      find.byType(ListView).first,
+      const Offset(0, -180),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(identities);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Social'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Use this card'));
+    await tester.dragUntilVisible(
+      find.text('Use this card'),
+      find.byType(ListView).first,
+      const Offset(0, -140),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Use this card'));
     await tester.pumpAndSettle();
     expect(find.text('Social'), findsOneWidget);
